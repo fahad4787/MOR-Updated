@@ -1,0 +1,79 @@
+<%= render 'timezone_notice' %>
+<%= form_tag :action => 'generate_invoices_status' do %>
+    <%= _('Please_select_period_to_generate_invoices') %>:
+    <br/>
+    <br/>
+    <% date_from = Time.mktime(session[:year_from], session[:month_from], session[:day_from]) %>
+    <% date_till = Time.mktime(session[:year_till], session[:month_till], session[:day_till]) %>
+    <%= _('Period') %>: <%= render 'shared/date_picker', options: {
+                                                                    name: 'invoice_period',
+                                                                    date_from: date_from,
+                                                                    date_till: date_till,
+                                                                    prefix_from: 'date_from',
+                                                                    prefix_till: 'date_till',
+                                                                    select_values: DatePicker.default_values.except(:today, :this_week, :this_month, :this_year, :year_to_date)
+                                                                  } %>
+
+    <%= select_date(date_from, { end_year: Date.today.year + 1, prefix: 'date_from' }, { hidden: true }) %>
+    <%= select_date(date_till, { end_year: Date.today.year + 1, prefix: 'date_till' }, { hidden: true }) %>
+
+    <br/>
+    <br/>
+    <%= _('Issue_date') %>: <%= select_date(Time.now(), :end_year => Date.today.year+1, :prefix => "date_issue") %>
+    <br/>
+    <br/>
+    <%= _('currency') %>: <%= select_tag(:currency, options_for_select(@options[:currencies], @options[:default_currency]) ) %>
+    <br/>
+    <br/>
+    <table>
+      <tr>
+        <td onclick="hideSubmitButton()"><%= radio_button "invoice", "type", "postpaid", checked: (@type == 'postpaid') %></td>
+        <td><%= _('Postpaid') %></td>
+        <td></td>
+      </tr>
+      <tr>
+        <td onclick="hideSubmitButton()"><%= radio_button "invoice", "type", "prepaid", checked: (@type == 'prepaid') %></td>
+        <td><%= _('Prepaid') %></td>
+        <td></td>
+      </tr>
+      <tr>
+        <td onclick="hideSubmitButton()"><%= radio_button "invoice", "type", "user", checked: (@type == 'user') %></td>
+        <td><%= _("User") %></td>
+        <td><%= render 'shared/live_search_field', object: @search_user, object_id: '-2', object_name: 'User', action_url: {controller: :users, action: :get_users_map, options: {show_admin: true} } %></td>
+        <td id="user_not_selected_info" style="display: none">
+          <%= b_exclamation + _('Please_select_User') %>
+        </td>
+      </tr>
+    </table>
+    <br/>
+    <%= submit_tag _('Generate'), :onclick => "return confirm('#{_('Are_you_sure')}');new Ajax.Updater('', '#{Web_Dir}/accounting/change_session_flag', Element.toggle('spinner'), Element.toggle('spinner2'));",
+                   data: {confirm: _('are_you_sure')}, :method => :post, data: { disable_with: _('Processing..') }, id: 'submit' %>
+<% end %>
+<script type="text/javascript">
+  new Form.Element.EventObserver('s_user', hideSubmitButton);
+
+  function hideSubmitButton(){
+    var user_id = $("s_user_id");
+    if(user_id.value === '-2' && $('invoice_type_user').checked){
+      $('submit').disabled = true;
+      $('user_not_selected_info').show();
+    } else {
+      $('submit').disabled = false;
+      $('user_not_selected_info').hide();
+    }
+  }
+</script>
+<script type="text/javascript">
+  jQuery(document).ready(function($){
+    change_days($('#date_issue_year').val(), $('#date_issue_month').val(), 'date_issue');
+
+    $('#date_issue_month').change(function(){
+      change_days($('#date_issue_year').val(), $(this).val(), 'date_issue');
+    });
+
+    $('#date_issue_year').change(function(){
+      change_days($(this).val(), $('#date_issue_month').val(), 'date_issue');
+    });
+
+  });
+</script>

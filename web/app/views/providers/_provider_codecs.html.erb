@@ -1,0 +1,28 @@
+<%= javascript_include_tag 'sortable.js' %>
+<% acc_write_prov = !accountant? || (accountant? && accountant_can_write?('manage_provider')) %>
+<ul class="sortable_list" id="cod_cod" style="list-style-type: none;margin-left: 0px;padding-left: 0px;" data-url="<%= url_for controller: :providers, ctype: ctype, action: :providercodecs_sort, id: provider ? provider.id : -1 %>">
+
+
+  <% codecs.each_with_index do |codec, index| %>
+
+      <li id="item_<%= codec.id %>" style="height: 18px; ">
+        <div id="prov_ind_<%= index %>">
+          <% if acc_write_prov %>
+            <% if provider %>
+                <%= check_box_tag 'codec['+codec.name+']', "1", provider.codec?(codec.name), :onchange => "new Ajax.Updater('#{ctype}_items', '#{Web_Dir}/providers/providercodecs_sort/#{provider.id}?codec_id=#{codec.id}&ctype=#{ctype}&val='+this.checked, {asynchronous:true, evalScripts:true, parameters:jQuery('.sortable_list').sortable('serialize')}); " %> <%= codec.long_name %>
+            <% else %>
+                <%= check_box_tag 'codec['+codec.name+']', "1", (provider_code(codec.name).to_i == 1), :onchange => "new Ajax.Updater('#{ctype}_items', '#{Web_Dir}/providers/providercodecs_sort/#{-1}?codec_id=#{codec.id}&ctype=#{ctype}&val='+this.checked, {asynchronous:true, evalScripts:true, parameters:jQuery('.sortable_list').sortable('serialize')}); " %> <%= codec.long_name %>
+            <% end %>
+          <% else %>
+            <% if provider %>
+                <%= check_box_tag 'codec['+codec.name+']', "1", provider.codec?(codec.name) %> <%= codec.long_name %>
+            <% else %>
+                <%= check_box_tag 'codec['+codec.name+']', "1", (provider_code(codec.name).to_i == 1) %> <%= codec.long_name %>
+            <% end %>
+          <% end %>
+        </div>
+      </li>
+  <% end %>
+</ul>
+
+

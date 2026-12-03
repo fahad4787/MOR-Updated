@@ -1,0 +1,131 @@
+<%= javascript_include_tag "jqwidgets/jqxdata.js" %>
+<%= javascript_include_tag "jqwidgets/jqxbuttons.js" %>
+<%= javascript_include_tag "jqwidgets/jqxscrollbar.js" %>
+<%= javascript_include_tag "jqwidgets/jqxmenu.js" %>
+<%= javascript_include_tag "jqwidgets/jqxgrid.js" %>
+<%= javascript_include_tag "jqwidgets/jqxgrid.selection.js" %>
+<%= javascript_include_tag "jqwidgets/jqxgrid.columnsresize.js" %>
+<%= javascript_include_tag "jqwidgets/jqxpanel.js" %>
+<%= javascript_include_tag "jqwidgets/jqxlistbox.js" %>
+
+<table width="30%">
+  <tr>
+    <td>
+      <table width='100%' class='simple'>
+        <tr class='row2'>
+          <th align='left'><%= _('Details') %></th>
+          <td align='right'></td>
+        </tr>
+
+        <tr class='row1'>
+          <td align='left'><%= _('user') %>:</td>
+          <td align='right' id='user'><%= (accountant? and session[:acc_user_manage].to_i.zero?) ? nice_user(@user) : link_nice_user_if_own(@user) %></td>
+        </tr>
+
+        <tr class='row2'>
+          <td align='left'><%= _('Device') %>:</td>
+          <td align='right' id='device'><%= @device.device_type %>/<%= @device.name %></td>
+        </tr>
+
+        <tr class='row1'>
+          <td align='left'><%= _('Destination') %>:</td>
+          <td align='right' id='dest'><%= @dst %></td>
+        </tr>
+
+        <tr class='row2'>
+          <td align='left'><%= _('Source') %>:</td>
+          <td align='right' id='dest'><%= @src %></td>
+        </tr>
+
+        <tr class='row1'>
+          <td align='left'><%= _('Call_Time') %>:</td>
+          <td align='right' id='call_time' nowrap><%= nice_date_time(session_from_datetime) %>
+            (<%= {'WD' => _('Workday'), 'FD' => _('Freeday')}[@daytype] %>)
+          </td>
+        </tr>
+        <tr class='row2'>
+          <td align='left'><%= _('Allow_loss_calls') %>:</td>
+          <td align='right' id='user_allow_loss_calls'><%= @user.allow_loss_calls.to_i == 1 ? _('_Yes') : _('_No') %></td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<br/>
+<h4><%= _('Call_Tracing') %></h4>
+<div id="call_tracing_log"></div>
+<br/><br/>
+
+<%= form_tag(action: :call_tracing_user, user: @user.id, device: params[:device], destination: params[:destination], source: params[:source], date_from: params[:date_from], server: params[:server]) do %>
+    <div>
+      <%= submit_tag _('Trace_Call_again'), data: {disable_with: _('Processing..')} %>
+    </div>
+<% end %>
+
+
+<script type="text/javascript">
+    $j(document).ready(function () {
+        var source =
+        {
+            type: 'GET',
+            datatype: 'json',
+            datafields: [
+                { name: 'ct_type', type: 'string' },
+                { name: 'ct_message', type: 'string' },
+                { name: 'ct_type_color', type: 'number' }
+            ],
+            url: '<%= "#{Web_Dir}/functions/retrieve_call_tracing_log?uuid=#{@call_tracing_uuid}" %>'
+        };
+
+        var dataadapter = new $j.jqx.dataAdapter(source);
+
+        var log_text_color = function (row, columnfield, value, defaulthtml, columnproperties) {
+            var ct_type_color = dataadapter.records[row].ct_type_color;
+
+            switch (ct_type_color) {
+                case 1:
+                    return '<span style="margin: 4px; float: ' + columnproperties.cellsalign + '; color: #a5a5a5;">' + value + '</span>';
+                    break;
+                case 2:
+                    return '<span style="margin: 4px; float: ' + columnproperties.cellsalign + '; color: #ff0000;">' + value + '</span>';
+                    break;
+                case 3:
+                    return '<span style="margin: 4px; float: ' + columnproperties.cellsalign + '; color: #409C08;">' + value + '</span>';
+                    break;
+            }
+        };
+
+        $j("#call_tracing_log").jqxGrid(
+                {
+                    source: dataadapter,
+                    width: '70%',
+                    autorowheight: true,
+                    autoheight: true,
+                    altrows: true,
+                    selectionmode: 'multiplecellsadvanced',
+                    handlekeyboardnavigation: function (event) {
+                        var key = event.charCode ? event.charCode : event.keyCode ? event.keyCode : 0;
+                        if (key == 86 && event.ctrlKey == true) {
+                            return true;
+                        }
+                    },
+                    columns: [
+                        { text: "<%= _('TYPE') %>", datafield: 'ct_type', width: '75px', cellsrenderer: log_text_color },
+                        { text: "<%= _('MESSAGE') %>", datafield: 'ct_message', cellsrenderer: log_text_color }
+                    ]
+                });
+
+        var localizationobj = {};
+        localizationobj.emptydatastring = "No Data found, Trace Call again.";
+        var hidden_columns = ['ct_type', 'ct_message'];
+        $j('#call_tracing_log').on('bindingcomplete', function (event) {
+            $j("#call_tracing_log").jqxGrid('localizestrings', localizationobj);
+            if (jQuery.isEmptyObject(dataadapter.records)) {
+                hidden_columns.forEach(function(item) {
+                    $j("#call_tracing_log").jqxGrid('hidecolumn', item);
+                });
+            }
+        });
+    });
+</script>

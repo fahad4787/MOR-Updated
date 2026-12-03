@@ -1,0 +1,74 @@
+<table class="maintable" width="100%">
+  <thead>
+    <tr>
+      <th rowspan="2"><%= _('Code') %></th>
+    	<th rowspan="2" align="left"><%= _('Mismatch_Type') %></th>
+
+    	<th colspan="2"><%= _('Local+External') %></th>
+    	<th colspan="3"><%= _('Calls') %></th>
+    	<th colspan="3"><%= _('Billsec') %></th>
+    	<th colspan="3"><%= _('Price') %></th>
+    	<th rowspan="2"><%= _('Details') %></th>
+    </tr>
+    <tr>
+    	<th align="right"><%= _('Calls') %></th>
+    	<th align="right"><%= _('Calls') %>/<%= _('Total') %> %</th>
+
+    	<th align="right"><%= _('Local') %></th>
+    	<th align="right"><%= _('External') %></th>
+    	<th align="right"><%= _('Delta') %></th>
+
+    	<th><%= _('Local') %></th>
+    	<th><%= _('External') %></th>
+    	<th><%= _('Delta') %></th>
+
+    	<th align="right"><%= _('Local') %></th>
+    	<th align="right"><%= _('External') %></th>
+      <th align="right"><%= _('Delta') %></th>
+  	</tr>
+  </thead>
+  <tbody>
+    <% @dispute_groups.each_with_index do |group, index| %>
+      <tr class="row<%= (index % 2 + 1) %>">
+        <td id="group-<%= group[:code] %>-code" align="center" class="<%= CdrDisputesHelper.cell_class(group[:code].to_i) %>">
+          <%= CdrDisputesHelper.special_code?(group[:code]) ? '' : group[:code] %>
+        </td>
+
+        <td id="group-<%= group[:code] %>-mismatch" align="left" class=" <%= CdrDisputesHelper.special_code?(group[:code]) ? 'bold' : '' %>">
+          <%= group[:mismatch_type] %>
+        </td>
+
+        <td id="group-<%= group[:code] %>-calls" align="right"><%= group[:loc_and_ext] %></td>
+        <td id="group-<%= group[:code] %>-calls-perc" align="right"><%= group[:loc_and_ext_perc] %></td>
+
+        <td id="group-<%= group[:code] %>-loc-calls" align="right"><%= group[:loc] %></td>
+        <td id="group-<%= group[:code] %>-ext-calls" align="right"><%= group[:ext] %></td>
+        <td id="group-<%= group[:code] %>-dt-calls" align="right"><%= group[:dt_calls] %></td>
+
+        <td id="group-<%= group[:code] %>-loc-billsec" align="center">
+          <%= group[:loc_billsec] ? nice_time(group[:loc_billsec], true, @formatting[:time_format]) : '-' %>
+        </td>
+        <td id="group-<%= group[:code] %>-ext-billsec" align="center">
+          <%= group[:ext_billsec] ? nice_time(group[:ext_billsec], true, @formatting[:time_format]) : '-' %>
+        </td>
+        <td id="group-<%= group[:code] %>-dt-billsec" align="center">
+          <%= group[:dt_billsec] ? nice_time(group[:dt_billsec], true, @formatting[:time_format]) : '-' %>
+        </td>
+
+        <td id="group-<%= group[:code] %>-loc-price" align="right">
+          <%= group[:loc_price] ? nice_number(group[:loc_price]) : '-' %>
+        </td>
+        <td id="group-<%= group[:code] %>-ext-price" align="right">
+          <%= group[:ext_price] ? nice_number(group[:ext_price]) : '-' %>
+        </td>
+        <td id="group-<%= group[:code] %>-dt-price" align="right">
+          <%= group[:ext_price] ? nice_number(group[:dt_price]) : '-' %>
+        </td>
+
+        <td id="group-<%= group[:code] %>-details" align="center">
+          <%= link_to b_chart_bar, {action: :detailed_report, id: @dispute.id, code: group[:code], search_on: 1, order_by: 'mismatch_type', page: 1}, {target: '_blank'} %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

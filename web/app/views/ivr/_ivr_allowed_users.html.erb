@@ -1,0 +1,79 @@
+<table class="maintable" id="allowed_users">
+  <tr>
+    <th align="left" style="min-width: 250px;max-width: 500px;"><b><%= _('Users') %>:</b></th>
+    <th></th>
+  </tr>
+  <tr>
+    <td align="left"> <%= render 'shared/live_search_field', object: '',
+      object_id: -2,
+      object_name: 'user',
+      action_url: {
+        controller: :users,
+        action: :get_users_map,
+        options: {
+          show_owned_users_only: true,
+          hide_accountants: true
+        }
+      } %>
+
+    </td>
+    <td width='20px' align="center"><%= image_submit_tag 'icons/add.png', title: _('Add'), id: 'add_user' %></td>
+  </tr>
+  <% allowed_users.each do |user| %>
+  <tr>
+    <td width="20px" align="left"><%= link_to user.nice_name, {controller: :users, action: :edit, id: user.id} %></td>
+    <td id="user_row" align="center" user_id="<%= user.id %>" style="cursor:pointer;"> <%= image_submit_tag 'icons/delete.png', title: _('Delete'), class: 'delete_user' %></td>
+  </tr>
+  <% end %>
+</table>
+<script type="text/javascript">
+  jQuery(document).ready(function($){
+    var all = $('#all_users_can_use_it');
+    var allowedUsers = $('#allowed_users');
+    var addUser = $('#add_user');
+    var toogleAll = function(){
+      if(all.prop("checked") == false){
+        allowedUsers.show();
+      }else{
+        allowedUsers.hide();
+      }
+    }
+    $("table#allowed_users").on("click",".delete_user" ,function(){
+      $(this).closest("tr").remove();
+      var id = $(this).parent().attr("user_id");
+      sendRequest('delete', id);
+    });
+    toogleAll();
+    all.click(toogleAll);
+    addUser.click(function(){
+      sendRequest('add', $('#s_user_id').val());
+    });
+    function sendRequest(action, user_id) {
+      jQuery.ajax({
+        type: "GET",
+        url: "<%= Web_Dir %>/ivr/add_allowed_user?s_action=" + action + "&user_id=" + user_id + "&ivr=<%= ivr_id %>",
+        dataType: "json",
+        beforeSend: function (xhr) {
+          // Security concerns
+          xhr.setRequestHeader("X-CSRF-Token", jQuery("meta[name='csrf-token']").attr("content"));
+         },
+         success: function(data, status, xhrs) {
+          if(action != "delete" && data.data.status == "add"){
+           reWriteTable(data.data);
+           $('#s_user').val('');
+          }
+         }
+        });
+    }
+
+    function reWriteTable(data){
+      var htmlRow = '<tr>' +
+      '<td width="20px" align="left"><a href="<%= Web_Dir %>/users/edit/' + data.user_id + '">' + data.nicename + '</td>' +
+      '<td align="center" id="user_row" user_id="'+ data.user_id + '" style="cursor:pointer;"><%= image_submit_tag 'icons/delete.png', title: _('Delete'), class: 'delete_user' %></td>' +
+      '</tr>';
+      allowedUsers.append(htmlRow);
+    }
+
+  });
+
+</script>

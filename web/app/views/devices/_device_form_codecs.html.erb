@@ -1,0 +1,49 @@
+<%= javascript_include_tag 'sortable.js' %>
+<tr>
+  <td colspan="2" class="bottom_border">
+    <b><%= _('Codecs') %></b> &nbsp; (<%= _('Drag_and_drop') %>)
+  </td>
+</tr>
+<tr>
+  <td colspan="2" height="10"></td>
+</tr>
+<tr>
+  <td valign="top">
+    <table class="simple" id="cod_cod" style="list-style-type: none;margin-left: 0px;padding-left: 0px;">
+      <tr>
+        <td>
+          <div class="simple"><%= _('Audio') %></div>
+        </td>
+      </tr>
+      <% if device_type == "FAX" %>
+          <tr>
+            <td>
+              <%= render '/devices/device_codecs', :device => device, :codecs => audio_codecs[0, 2], :ctype => 'audio', :device_type => device_type %>
+            </td>
+          </tr>
+      <% else %>
+          <tr>
+            <td>
+              <%= render '/devices/device_codecs', :device => device, :codecs => audio_codecs, :ctype => 'audio', :device_type => device_type %>
+            </td>
+          </tr>
+      <% end %>
+    </table>
+  </td>
+  <% if not device_type == "FAX" %>
+      <td valign="top">
+        <table class="simple">
+          <tr>
+            <td>
+              <div class="simple"><%= _('Video') %></div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <%= render '/devices/device_codecs', :device => device, :codecs => video_codecs, :ctype => 'video', :device_type => device_type %>
+            </td>
+          </tr>
+        </table>
+      </td>
+      </tr>
+  <% end %>

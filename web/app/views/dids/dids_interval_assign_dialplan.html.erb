@@ -1,0 +1,107 @@
+<%= render 'bulk_management_header', from: @from, till: @till, user: @user, device: @device, dids: @dids, pattern: @pattern  %>
+<% unless @dids.size.to_i < 1 %>
+    <table class="maintable" width="50%">
+      <tr>
+        <th align="left">    <%= _('Assign_to_dialplan') %>    </th>
+      </tr>
+      <tr class="row1">
+        <td>
+          <br/><%= b_forward %><%= _('Assign_to_dialplan_extended') %>
+          <br/><br/>
+
+
+          <% if not @ccdps.empty? %>
+              <%= form_tag({:action => 'assign_to_dp'}.merge(@opts)) do %>
+                  <b><%= _('Calling_cards_dialplan') %>:</b>
+                  <select name="dp_id">
+                    <% for dp in @ccdps %>
+                        <option value=<%= dp.id %>> <%= dp.name %> </option>
+                    <% end %>
+                  </select>
+                  <%= submit_tag _('Assign'), data: { disable_with: _('Processing..') }, :id => 'callinc_cards_dp', :onclick => "return confirm('#{_('Are_you_sure')}');", data: {confirm: _('Are_you_sure')} %>
+              <% end %>
+          <% end %>
+
+
+
+          <% if not @abpdps.empty? %>
+              <%= form_tag({:action => 'assign_to_dp'}.merge(@opts)) do %>
+                  <b><%= _('Authorization_by_pin_dialplan') %>:</b>
+                  <select name="dp_id">
+                    <% for dp in @abpdps %>
+                        <option value=<%= dp.id %>> <%= dp.name %> </option>
+                    <% end %>
+                  </select>
+                  <%= submit_tag _('Assign'), :id => "assign_to_dp_pin", data: { disable_with: _('Processing..') }, :onclick => "return confirm('#{_('Are_you_sure')}');", data: {confirm: _('Are_you_sure')}, :id => 'pin_pd' %>
+              <% end %>
+          <% end %>
+
+
+          <% unless @cbdps.empty? %>
+              <%= form_tag({:action => 'assign_to_dp'}.merge(@opts)) do %>
+                  <b><%= _('Callback_dialplan') %>:</b>
+                  <select name="dp_id">
+                    <% for dp in @cbdps %>
+                        <option value=<%= dp.id %>> <%= dp.name %> </option>
+                    <% end %>
+                  </select>
+                  <%= submit_tag _('Assign'), :id => "assign_to_dp_callback", data: { disable_with: _('Processing..') }, :onclick => "return confirm('#{_('Are_you_sure')}');", data: {confirm: _('Are_you_sure')}, :id => 'callback_pd' %>
+              <% end %>
+          <% end %>
+
+
+          <% if not @qfddps.empty? %>
+              <%= form_tag({:action => 'assign_to_dp'}.merge(@opts)) do %>
+                  <b><%= _('Quick_Forwards_dialplan') %></b>
+                  <select name="dp_id" >
+                    <% for dp in @qfddps %>
+                      <option value=<%= dp.id %>> <%= dp.name %> </option>
+                    <% end %>
+                   </select>
+                  <%= submit_tag _('Assign'), data: { disable_with: _('Processing..') }, :onclick => "return confirm('#{_('Are_you_sure')}');", data: {confirm: _('Are_you_sure')}, :id => 'fovard_pd' %>
+              <% end %>
+              <br/>
+          <% end %>
+
+
+          <% if not @pbxfdps.empty? %>
+              <%= form_tag({:action => 'assign_to_dp'}.merge(@opts)) do %>
+                  <b><%= _('PBX_Functions_dialplan') %></b>
+                  <select name="dp_id">
+                    <% for dp in @pbxfdps %>
+                        <option value=<%= dp.id %>> <%= dp.data2 %>
+                          - <%= dp.pbxfunction.name if dp.pbxfunction %> </option>
+                    <% end %>
+                  </select>
+                  <%= submit_tag _('Assign'), data: { disable_with: _('Processing..') }, :onclick => "return confirm('#{_('Are_you_sure')}');", data: {confirm: _('Are_you_sure')}, :id => 'pbx_pd' %>
+              <% end %>
+              <br/>
+          <% end %>
+
+          <% if @ivrs.size > 0 %>
+              <%= form_tag({:action => 'assign_to_dp'}.merge(@opts)) do %>
+                  <b><%= _('Ivr_Dialplan') %></b>
+                  <select name="dp_id">
+                    <% for dp in @ivrs %>
+                        <option value=<%= dp.id %>><%= dp.name %> </option>
+                    <% end %>
+                  </select>
+                  <%= submit_tag _('Assign'), data: { disable_with: _('Processing..') }, :onclick => "return confirm('#{_('Are_you_sure')}');", data: {confirm: _('Are_you_sure')}, :id => 'ivr_pd' %>
+              <% end %>
+          <% end %>
+
+          <% if @queues.size > 0 %>
+              <%= form_tag({:action => 'assign_to_dp'}.merge(@opts)) do %>
+                  <b><%= _('Queue_dialplan') %>:</b>
+                  <select name="dp_id">
+                    <% for dp in @queues %>
+                        <option value=<%= dp.id %>><%= dp.name %> </option>
+                    <% end %>
+                  </select>
+                  <%= submit_tag _('Assign'), data: { disable_with: _('Processing..') }, :onclick => "return confirm('#{_('Are_you_sure')}');", data: {confirm: _('Are_you_sure')}, :id => 'queue_pd' %>
+              <% end %>
+          <% end %>
+        </td>
+      </tr>
+    </table>
+<% end %>

@@ -1,0 +1,29 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_blf')) %>
+<%= link_to b_back + _('Back'), action: :list %>
+<br/><br/>
+<% if can_write %>
+  <%= link_to b_add + _('Subscribe_Device'), action: :subscribe_device_new, id: @blf_group.id %>
+<br/><br/>
+<% end %>
+<table class="maintable" width="50%">
+  <tr>
+    <% unless user? %>
+        <th align="left"><%= _('User') %></th>
+    <% end %>
+    <th align="left"><%= _('Device') %></th>
+    <th width="5%"></th>
+  </tr>
+  <% @blf_group_subscriptions.each_with_index do |subscribed_device, index| %>
+      <tr class="row<%= (index % 2 + 1) %>">
+        <% unless user? %>
+            <td align="left" id="user_<%= subscribed_device.id %>"><%= subscribed_device.device.user.nice_name %></td>
+        <% end %>
+        <td align="left" id="device_<%= subscribed_device.id %>"><%= nice_device_no_pic(subscribed_device.device) %><%= " - #{subscribed_device.device.description}" if subscribed_device.device.description.present? %></td>
+        <td align="center" id="destroy_<%= subscribed_device.id %>">
+          <% if can_write %>
+            <%= link_to b_delete, {action: :subscribe_device_destroy, id: @blf_group.id, device_id: subscribed_device.id}, {data: {confirm: _('are_you_sure')}, method: :post, id: "delete_link_#{subscribed_device.id}"} %>
+          <% end %>
+        </td>
+      </tr>
+  <% end %>
+</table>

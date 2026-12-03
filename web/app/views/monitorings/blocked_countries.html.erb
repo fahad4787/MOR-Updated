@@ -1,0 +1,40 @@
+<!-- GOOGLE CHARTS -->
+<iframe src="<%= url_for action: :blocked_countries_map %>" width="35%" style="min-width:700px;height:360px" frameBorder="0"></iframe>
+
+<br/><br/>
+
+<%= form_tag action: :blocked_countries_update do %>
+  <table class="maintable" width="35%" style="min-width: 700px;">
+    <tr>
+      <th align="center"><%= check_box_tag 'mark_all', 1, false, onclick: 'toggleAll();' %></th>
+      <th align="left">&nbsp;<%= _('Country') %></th>
+      <th align="left">&nbsp;<%= _('Code') %></th>
+    </tr>
+      <% @countries.try(:each_with_index) do |country, index| %>
+        <tr class="row<%= (index % 2 + 1) %>">
+          <td id="cb_status_<%= country.id %>" align="center">
+            <%= check_box_tag "cb_state_ids[#{country.id}]", 1, country.state.to_i == 1, class: 'state' %>
+          </td>
+          <td id="cb_name_<%= country.id %>" align="left">
+            &nbsp;&nbsp;<%= draw_flag country.code %>&nbsp;&nbsp;<%= country.name %>
+          </td>
+          <td id="cb_code_<%= country.id %>" align="left">
+            &nbsp;<%= country.iso3166code %>
+          </td>
+        </tr>
+      <% end %>
+  </table>
+
+  <br/>
+  <%= submit_tag _('Save'), onclick: "return confirm('#{_('Are_you_sure')}');" %>
+<% end %>
+
+<script type="text/javascript">
+  function toggleAll() {
+    var cbx = document.getElementsByClassName('state');
+    var mark_all = document.getElementById('mark_all');
+    for (var i = 0; i < cbx.length; i++) {
+      cbx[i].checked = mark_all.checked
+    }
+  }
+</script>

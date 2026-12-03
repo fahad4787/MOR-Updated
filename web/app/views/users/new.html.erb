@@ -1,0 +1,64 @@
+<% if show_reseller_users_restriction %>
+  <%= raw b_info + _('reseller_users_restriction') %>
+  <br><br>
+<% end %>
+
+<%= form_tag(:action => 'create') do %>
+  <%= render 'form',
+        user: @user,
+        username_length: @username_length,
+        password_length: @password_length,
+        count_rs: @count_rs,
+        count_rspro: @count_rspro,
+        groups: @groups,
+        groups_resellers: @groups_resellers,
+        groups_simple_user: @groups_simple_user,
+        tariffs: @tariffs,
+        lcrs: @lcrs,
+        create_own_providers: @create_own_providers,
+        responsible_accountants: @responsible_accountants,
+        bl_global_threshold_2: @bl_global_threshold_2,
+        bl_global_threshold_3: @bl_global_threshold_3,
+        bl_default_lcr: @bl_default_lcr,
+        bl_default_lcr_2: @bl_default_lcr_2,
+        bl_default_lcr_3: @bl_default_lcr_3,
+        countries: @countries,
+        blacklists_on: @blacklists_on,
+        total_recordings_size: @total_recordings_size,
+        bl_global_threshold: @bl_global_threshold,
+        total_recordings_size: @total_recordings_size,
+        selected_user_users_number: @selected_user_users_number,
+        pbx_pools: @pbx_pools,
+        allow_edit: @allow_edit,
+        bl_global_setting: @bl_global_setting,
+        i: @i,
+        default_user_form: false,
+        warning_email: @warning_email,
+        default_country_id: @default_country_id,
+        disallow_email_editing: @disallow_email_editing,
+        warning_balance_email_send_log: @warning_balance_email_send_log,
+        number_pools: @number_pools,
+        servers: @servers,
+        new_user: true
+  %>
+
+  <%= submit_tag _('Create'), data: { disable_with: _('Processing..') }, :id => 'commit' %>
+<% end %>
+<script type="text/javascript">
+    var commit = $('commit');
+    var simple_user_groups = <%= (admin? || reseller? || accountant?) && @groups_simple_user.present? %>;
+
+    if (<%= !reseller? %>) {
+        Disab('<%= @user.usertype %>');
+    } else {
+        if (commit != null) {
+            if (simple_user_groups == false) {
+                commit.disabled = true;
+            } else {
+                commit.disabled = false;
+            }
+        }
+    }
+</script>
+<br>
+

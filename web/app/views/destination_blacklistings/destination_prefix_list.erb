@@ -1,0 +1,88 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('monitorings_manage')) %>
+<div align="left" class="nb">
+  <%= form_tag action: :destination_prefix_list do %>
+      <table id="search_details" class="simple bordered" style="padding: 0 3px;">
+        <tr>
+          <td><%= _('Prefix') %>:</td>
+          <td><%= text_field_tag :number, @options[:search][:number], class: 'input' %></td>
+            <td>
+              <%= (link_to b_cross + _('Clear_search'), action: 'destination_prefix_list', clear: 1) if @options[:show_clear] %>
+            </td>
+        </tr>
+        <tr>
+          <td><%= _('Score') %>:</td>
+          <td><%= text_field_tag :score, @options[:search][:score], class: 'input' %></td>
+        </tr>
+        <tr>
+          <td colspan="9">
+            <br/>
+            <%= submit_tag _('Search'), data: {disable_with: _('Processing..')} %>
+          </td>
+        </tr>
+      </table>
+  <% end %>
+</div>
+
+<br>
+<%= form_tag action: 'prefix_add' do %>
+<table>
+  <tr>
+    <% if @total_numbers_size > 0 %>
+      <% if can_write %>
+        <td>
+          <%= link_to( b_cross + _('Delete_all_Numbers'), {action: 'destroy_all_prefix'}, data: {confirm: _('are_you_sure')}) %>
+        </td>
+      <% end %>
+    <% end %>
+  </tr>
+</table>
+<br />
+<% if @total_pages > 1 %>
+  <br>
+  <%= page_select_header(@options[:page], @total_pages, nil, @options) %>
+  <br>
+<% end %>
+<% if !can_write %>
+  <fieldset disabled class="no-border" style="margin-left:-6px">
+<% end %>
+  <table class="maintable">
+    <tr align="left">
+      <th style="min-width: 250px;max-width: 500px;"><%= nice_list_order('value', _('Prefix'), @options) %></th>
+      <th style="min-width: 250px;max-width: 500px;"><%= nice_list_order('score', _('Score'), @options) %></th>
+      <% if can_write %>
+        <th ></th>
+        <% if @total_numbers_size > 0 %>
+          <th colspan=4></th>
+        <% end %>
+      <% end %>
+    </tr>
+  <% if @total_numbers_size > 0 %>
+    <% @numbers.each_with_index do |num, i| %>
+      <tr align="left" class="row<%= (i % 2 + 1).to_s %>">
+        <td id="number_<%= num.id %>">
+          <%= num.value %>
+        </td>
+        <td>
+          <%= num.score %>
+        </td>
+        <% if can_write %>
+          <td align="center"><%= link_to b_edit, {action: :prefix_edit, id: num.id}  %></td>
+          <td width='20px'  id="delete_<%= num.id %>" align="center"><%= link_to b_delete, {action: 'dst_prefix_destroy', id: num.id}, {data: {confirm: _('are_you_sure')}, method: :post, id: "delete_link_#{num.id}"} %></td>
+        <% end %>
+      </tr>
+    <% end %>
+  <% end %>
+       <tr>
+        <th align="left"><%= text_field_tag 'value', '', class: 'input', size: 25, maxlength: 50 %></th>
+        <th align="left"><%= text_field_tag 'score', '', class: 'input', size: 17, maxlength: 30 %></th>
+        <% if can_write %>
+          <th align="center" colspan=3><%= image_submit_tag 'icons/add.png', title: _('Add') %></th>
+        <% end %>
+      </tr>
+  </table>
+<% if !can_write %>
+  </fieldset>
+<% end %>
+<br />
+<%= page_select_header(@options[:page], @total_pages, nil, @options) %>
+<% end %>

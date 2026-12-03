@@ -1,0 +1,235 @@
+<table width="100%" class="bordered">
+  <tr>
+    <td width="50%" align="center" rowspan="2">
+      <table class="maintable" width="70%">
+        <tr>
+          <th align="left"><%= _('ANSWERED') %></th>
+          <td align="right"><%= answered %></td>
+          <td align="right"><%= asr_calls %> %</td>
+        </tr>
+        <tr>
+          <th align="left"><%= _('NO_ANSWER') %></th>
+          <td align="right"><%= no_answer %></td>
+          <td align="right"><%= no_answer_calls_pr %> %</td>
+        </tr>
+        <tr>
+          <th align="left"><%= _('BUSY') %></th>
+          <td align="right"><%= busy %></td>
+          <td align="right"><%= busy_calls_pr %> %</td>
+        </tr>
+        <tr>
+          <th align="left"><%= _('FAILED') %></th>
+          <td align="right"><%= failed %></td>
+          <td align="right"><%= failed_calls_pr %> %</td>
+        </tr>
+      </table>
+    </td>
+      <td align="center" width="50%">
+        <h3><%= _('Disposition') %></h3>
+      </td>
+      <% if total_calls.to_i > 0 %>
+        <tr>
+          <div id="calls_per_day"></div>
+            <td align="center">
+              <div id="calls_by_disposition_chart"></div>
+            </td>
+        </tr>
+      <% else %>
+        <tr>
+          <td align="center">
+            <div>No result</div>
+          </td>
+        </tr>
+      <% end %>
+</table>
+<br/>
+<table width="100%" class="bordered">
+  <tr>
+    <td valign="top">
+      <table%>
+        <tr>
+          <td align="center" width="33%">
+              <h3><%= _('avg_call_time') + ' (s)' %></h3>
+          </td>
+            <td align="center" width="33%">
+              <h3><%= _('ASR') + ': ' + "#{asr_calls} %"%></h3>
+          </td>
+          <% if (can_see_finances? || accountant?) && can_see_all_finances?%>
+            <td align="center" width="33%">
+              <h3><%= _('Profit') %></h3>
+          </td>
+          <% end%>
+        </tr>
+        <tr>
+          <% if total_calls.to_i > 0 %>
+            <td align="center">
+              <div id="avg_call_time" width="33%"></div>
+            </td>
+            <td align="center">
+              <div id="asr_graph" width="33%"></div>
+            </td>
+            <% if (can_see_finances? || accountant?) && can_see_all_finances?%>
+              <td width="33%">
+                <div id="profit_graph"></div>
+              </td>
+            <% end %>
+          <% else %>
+            <td align="center">
+              <div>No result</div>
+            </td>
+            <td align="center">
+              <div>No result</div>
+            </td>
+            <% if (can_see_finances? || accountant?) && can_see_all_finances? %>
+              <td  align="center">
+                <div>No result</div>
+              </td>
+            <% end %>
+          <%end%>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<script type="text/javascript">
+  $j(document).ready(function ($) {
+
+    // Load the Visualization API and the corechart package.
+    google.charts.load('42', {'packages':['corechart']});
+
+    // Set a callback to run when the Google Visualization API is loaded.
+    google.charts.setOnLoadCallback(drawCharts);
+
+    function resizeArray(array, size) {
+
+      if (array.length <= size) {
+        return;
+      }
+
+      var tmpArray = [];
+      var delta = Math.floor(array.length / size);
+
+      for (i = 0; i < array.length; i = i + delta) {
+        tmpArray.push(array[i]);
+      }
+
+      while (array.length > 0) {
+        array.pop();
+      }
+
+      for (i = 0; i < tmpArray.length; i++) {
+        array.push(tmpArray[i]);
+      }
+
+    }
+
+    // Callback that creates and populates a data tables,
+    // instantiates the pie charts, passes in the data and draws charts
+    function drawCharts() {
+
+      // Create the data table for calls by disposition
+      var dataChart1 = new google.visualization.DataTable();
+      dataChart1.addColumn('string', 'disposition');
+      dataChart1.addColumn('number', 'calls');
+      dataChart1.addRows([<%= raw disposition_graph %>]);
+
+      // Create the data table for calls per day
+      var dataChart2 = new google.visualization.DataTable();
+      dataChart2.addColumn('date', 'date');
+      dataChart2.addColumn('number', 'calls');
+      dataChart2.addColumn({type: 'string', role: 'tooltip'});
+      dataChart2.addRows([<%= raw avg_calltime %>]);
+
+      // Create the data table for ASR graph
+      var dataChart3 = new google.visualization.DataTable();
+      dataChart3.addColumn('date', 'date');
+      dataChart3.addColumn('number', 'calls');
+      dataChart3.addColumn({type: 'string', role: 'tooltip'});
+      dataChart3.addRows([<%= raw asr_graph %>]);
+
+      // Create the data table for Profit graph
+      var dataChart4 = new google.visualization.DataTable();
+      dataChart4.addColumn('date', 'date');
+      dataChart4.addColumn('number', '<%= _('User_Price') %>');
+      dataChart4.addColumn('number', '<%= _('Price') %>');
+      dataChart4.addRows([<%= raw profit_graph %>]);
+
+      // This is made if graph has only one value
+      if ([<%= raw avg_calltime %>].length === 1 ) {
+      var ticks = [];
+        for (var i = 0; i < dataChart2.getNumberOfRows(); i++) {
+          ticks.push(dataChart2.getValue(i, 0));
+        }
+          resizeArray(ticks, 5);
+      };
+
+      // Pie chart options
+      var optionsPie = {
+        'height': 220,
+        'pieHole': 0.4,
+        'chartArea': {
+          'width': '80%',
+          'height': '90%',
+          'top': 10
+        },
+        'legend': {
+          'position': 'right',
+          'alignment': 'top'
+        },
+        'sliceVisibilityThreshold': 0
+      };
+
+      // Histogram chart options
+      var optionsLines = {
+        'height': 300,
+        'width': '33%',
+        'chartArea': {
+          'width': '85%',
+          'height': '50%',
+          'top': 10,
+          'bottom': 40
+        },
+        'legend': { 'position': 'none' },
+        'vAxis': { 'gridlines': { 'count': 5 } },
+        'hAxis' : {
+          'format': '<%= session[:date_format].present? ? session[:date_format].gsub('%', '').sub('Y', 'yyyy').sub('d', 'dd').sub('m', 'MM') : 'yyyy-MM-dd' %>',
+          'gridlines': { 'color': '#fff' },
+          'ticks': ticks
+        }
+      };
+
+      // Area Chart chart options
+      var optionsChartArea = {
+        'height': 300,
+        'width': '33%',
+        'chartArea': {
+          'width': '85%',
+          'height': '50%',
+          'top': 10,
+          'bottom': 40,
+          'rigth': 20
+        },
+        legend: {position: 'bottom'},
+        'hAxis' : {
+          'format': '<%= session[:date_format].present? ? session[:date_format].gsub('%', '').sub('Y', 'yyyy').sub('d', 'dd').sub('m', 'MM') : 'yyyy-MM-dd' %>',
+          'gridlines': { 'color': '#fff' },
+          'ticks': ticks
+        }
+      };
+
+      // Instantiate and draw our charts, passing in some options.
+      var chart = new google.visualization.PieChart(document.getElementById('calls_by_disposition_chart'));
+      chart.draw(dataChart1, optionsPie);
+
+      var chart = new google.visualization.ColumnChart(document.getElementById('avg_call_time'));
+      chart.draw(dataChart2, optionsLines);
+
+      var chart = new google.visualization.ColumnChart(document.getElementById('asr_graph'));
+      chart.draw(dataChart3, optionsLines);
+
+      var chart = new google.visualization.AreaChart(document.getElementById('profit_graph'));
+      chart.draw(dataChart4, optionsChartArea);
+    }
+  });
+</script>

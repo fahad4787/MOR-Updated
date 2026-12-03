@@ -1,0 +1,20 @@
+<%= link_to b_add + _('Add_new_Quality_Routing'), action: :new%>
+<br/><br/>
+<table class="maintable" width="100%">
+  <tr>
+    <th align="left"><%= _('Name') %></th>
+    <th align="left"><%= _('Quality_Index_Formula') %></th>
+    <th align="left"><%= _('Used') %></th>
+    <th width="5%"></th>
+    <th width="5%"></th>
+  </tr>
+  <% @qrs.each_with_index do |qr, index| %>
+      <tr class="row<%= (index % 2 + 1) %>">
+        <td align="left" id="name_<%= qr.id %>"><%= qr.name %></td>
+        <td align="left" id="formula_<%= qr.id %>"><%= qr.formula %></td>
+        <td align="left" id="used_<%= qr.id %>"><%= qr.used %></td>
+        <td align="center" id="edit_<%= qr.id %>"><%= link_to b_edit, {action: :edit, id: qr.id} %></td>
+        <td align="center" id="destroy_<%= qr.id %>"><%= link_to b_delete, {action: :destroy, id: qr.id}, {data: {confirm: _('are_you_sure')}, method: :post, id: "delete_link_#{qr.id}"} %></td>
+      </tr>
+  <% end %>
+</table>

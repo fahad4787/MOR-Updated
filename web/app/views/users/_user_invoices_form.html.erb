@@ -1,0 +1,64 @@
+    <table class='simple'>
+      <tr>
+        <td colspan='2' height='10'></td>
+      </tr>
+      <tr>
+      <% if params[:action] != 'personal_details' %>
+          <tr>
+            <td><%= _('Generate_invoices') %>:</td>
+            <td id='user_generate_invoice'><%= check_box_tag 'user[generate_invoice]', '1', user.generate_invoice.to_i == 1 %></td>
+          </tr>
+          <tr>
+            <td><%= _('Show_zero_calls') %>:</td>
+            <td><%= check_box_tag 'show_zero_calls', '1', user.invoice_zero_calls.to_i == 1 %> </td>
+          </tr>
+          <tr>
+            <td><%= _('Generate_empty_Invoices') %>:</td>
+            <td><%= check_box_tag 'generate_empty_invoices', '1', user.generate_empty_invoices.to_i == 1 %> </td>
+          </tr>
+      <% end %>
+      <tr>
+        <td></br><b><%= _('Invoice_types') %>:</b></td>
+      </tr>
+      <tr>
+        <td><%= _('invoice_xlsx') %>:</td>
+        <td><%= check_box_tag :xlsx, '512', i[8] == 512 %> </td>
+      </tr>
+
+
+      <tr>
+        <td></td>
+        <th><%= _('PDF') %></th>
+        <th><%= _('CSV') %></th>
+      </tr>
+      <tr>
+        <td><%= _('Simplified') %>:</td>
+        <td><%= check_box_tag :simplified_pdf, '2', i[0] == 2 %></td>
+        <td><%= check_box_tag :simplified_csv, '4', i[1] == 4 %></td>
+      </tr>
+      <tr>
+        <td><%= _('Detailed') %>:</td>
+        <td><%= check_box_tag :i2, '8', i[2] == 8 %></td>
+        <td><%= check_box_tag :i3, '16', i[3] == 16 %></td>
+      </tr>
+        <tr id='invoice_by_caller_id'>
+          <td><%= _('By_CallerID') %>:</td>
+          <% disable_callerid = user.hide_callerid.to_i == 1%>
+          <td><%= check_box_tag :i4, '32', i[4] == 32, disabled: disable_callerid %></td>
+          <td ><%= check_box_tag :i6, '128', i[6] == 128, disabled: disable_callerid %></td>
+        </tr>
+        <tr id='invoice_by_destination'>
+          <td><%= _('By_destinations') %>:</td>
+          <td></td>
+          <td><%= check_box_tag :i5, '64', i[5] == 64 %></td>
+        </tr>
+        <tr id='invoice_by_calls'>
+          <td><%= _('Calls') %>:</td>
+          <td></td>
+          <td><%= check_box_tag :i7, '256', i[7] == 256 %></td>
+        </tr>
+      </tr>
+      <tr>
+        <td colspan='2' height='10'></td>
+      </tr>
+    </table>

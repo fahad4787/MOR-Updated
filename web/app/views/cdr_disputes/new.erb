@@ -1,0 +1,5 @@
+<%= form_for @dispute, url: {action: :create} do |f| %>
+    <%= render 'form',  f: f, currencies: @currencies, templates: @templates, dispute: @dispute, providers: @providers %>
+    <br>
+    <%= f.submit _('Save_and_proceed_to_import'), data: {disable_with: _('Processing..')} %>
+<% end %>

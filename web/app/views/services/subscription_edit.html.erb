@@ -1,0 +1,126 @@
+<div class="nb"><%= b_user + _('user') %>: <%= link_nice_user(@user) %></div>
+<br>
+
+<%= form_tag :action => 'subscription_update', :id => @sub, :s_memo => @search_memo, :s_service => @search_service, :s_user => @search_user, :s_device => @search_device, :s_date_from => @search_date_from, :s_date_till => @search_date_till, :page => @page, :back => @back do %>
+  <table class="simple">
+    <tr>
+      <td><%= _('Service') %>:</td>
+      <td> <%= @sub.service.name if @sub.service %> </td>
+    </tr>
+    <% if not accountant? or (accountant? and current_user.accountant_allow_read('see_financial_data')) %>
+    <tr>
+      <td><%= _('Price') %>:</td>
+      <td><%= nice_number @sub.service.price %> <%= current_user.currency.name %>  </td>
+    </tr>
+    <% end %>
+    <tr>
+      <td> <%= _('Memo') %>:</td>
+      <td> <%= text_field_tag 'memo', @sub.memo, "class" => "input", :size => "50", :maxlength => "150" %>   </td>
+    </tr>
+    <tr>
+      <td><%= _('Discount') %>:</td>
+      <td><%= text_field_tag 'discount_percent', @sub.discount_percent, class: 'input', size: 10, maxlength: 6, id: 'subscription_discount' %>&nbsp;%</td>
+    </tr>
+    <tr>
+      <td> <%= _('Added') %>:</td>
+      <td> <%= nice_date_time @sub.added %>   </td>
+    </tr>
+    <tr>
+      <td colspan= "2"> <%= b_info %> <%= _('Activation_start') + " and " + _('Activation_end') + " " + _('values_in_system_time_zone') %>: <%= nice_system_time_string %> </td>
+    </tr>
+    <tr>
+      <td> <%= _('Activation_start') %>:</td>
+      <td>
+        <%= select_datetime(@sub.activation_start, :start_year => Time.zone.now.year-1, :end_year => Time.zone.now.year+10, :prefix => "activation_start", :use_month_numbers => false) %>
+      </td>
+    </tr>
+    <tr>
+      <% if @sub.service and (@sub.service.servicetype != 'one_time_fee') %>
+        <td>  <%= _('Activation_end') %>:</td>
+        <td>
+          <%= select_datetime(@sub.activation_end.nil? ? Time.zone.now : @sub.activation_end, :start_year => Time.zone.now.year-1, :end_year => Time.zone.now.year+10, :prefix => "activation_end", :use_month_numbers => false) %>
+          <% if @sub.service.servicetype != 'dynamic_flat_rate' %>
+              <%= check_box_tag 'until_canceled',1 ,@sub.activation_end.blank?, onchange: 'no_end(this)' %> <%= _('until_canceled') %>?
+          <% end %>
+        </td>
+      <% end %>
+    </tr>
+    <tr id="no_expire_checkbox">
+      <td><%= _('subscription_no_expire') %>:</td>
+      <td><%= check_box_tag 'no_expire', 1, @sub.no_expire == 1 %></td>
+    </tr>
+  </table>
+  <br/>
+  <%= submit_tag _('Save_changes'), data: { disable_with: _('Processing..') } %>
+<% end %>
+
+<script type="text/javascript">
+
+    <% if @sub.activation_end.blank? %>
+        $('activation_end_year').disabled = true;
+        $('activation_end_month').disabled = true;
+        $('activation_end_day').disabled = true;
+        $('activation_end_hour').disabled = true;
+        $('activation_end_minute').disabled = true;
+    <% end %>
+
+    function no_end(checkbox) {
+        if (checkbox.checked) {
+            $('activation_end_year').disabled = true;
+            $('activation_end_month').disabled = true;
+            $('activation_end_day').disabled = true;
+            $('activation_end_hour').disabled = true;
+            $('activation_end_minute').disabled = true;
+        }
+        else if (<%= @sub.service.servicetype == 'flat_rate' %>)
+        {
+            $('activation_end_year').disabled = false;
+            $('activation_end_month').disabled = false;
+        }
+        else if (<%= @sub.service.servicetype == 'dynamic_flat_rate' %>)
+        {
+            $('activation_start_year').disabled = true;
+            $('activation_start_month').disabled = true;
+
+            $('activation_end_year').disabled = true;
+            $('activation_end_month').disabled = true;
+        }
+        else
+        {
+            $('activation_end_year').disabled = false;
+            $('activation_end_month').disabled = false;
+            $('activation_end_day').disabled = false;
+            $('activation_end_hour').disabled = false;
+            $('activation_end_minute').disabled = false;
+        }
+    }
+
+    <% if @sub.service.servicetype.to_s == 'flat_rate'  %>
+        $('activation_start_day').disabled = true;
+        $('activation_start_hour').disabled = true;
+        $('activation_start_minute').disabled = true;
+
+        $('activation_end_day').disabled = true;
+        $('activation_end_hour').disabled = true;
+        $('activation_end_minute').disabled = true;
+
+        $('no_expire_checkbox').style.visibility = 'visible';
+    <% elsif @sub.service.servicetype.to_s == 'dynamic_flat_rate' %>
+        $('activation_start_year').disabled = true;
+        $('activation_start_month').disabled = true;
+        $('activation_start_day').disabled = true;
+        $('activation_start_hour').disabled = true;
+        $('activation_start_minute').disabled = true;
+
+        $('activation_end_year').disabled = true;
+        $('activation_end_month').disabled = true;
+        $('activation_end_day').disabled = true;
+        $('activation_end_hour').disabled = true;
+        $('activation_end_minute').disabled = true;
+
+        $('no_expire_checkbox').style.visibility = 'visible';
+        $('no_expire').disabled = true;
+    <% else %>
+        $('no_expire_checkbox').style.visibility = 'hidden';
+    <% end %>
+</script>

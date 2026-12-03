@@ -1,0 +1,38 @@
+<% width = 720 if !width %>
+<table class="simple" width="100%">
+  <tr>
+    <td width="30"></td>
+    <td colspan="2">
+      <% hide_dest = Confline.get_value("Hide_Destination_End", session[:user_id]).to_i -%>
+      <% settings_group(_("Hide_Destinations_Ends"), "dhtmlgoodies_tab_privacy_hide_number", width, 90) { %>
+      <tr>
+        <td></td>
+        <td><b><%= _("_Yes") %>/<%= _("_No") %></b></td>
+      </tr>
+      <tr>
+        <td><b><%= _("GUI") %></b></td>
+        <td><%= radio_button_tag :hide_destination_ends_gui, "1", SqlExport.checked_possition?(hide_dest, 1) %>
+          <%= radio_button_tag :hide_destination_ends_gui, "0", !SqlExport.checked_possition?(hide_dest, 1) %></td>
+      </tr>
+      <tr>
+        <td><b><%= _("CSV") %></b></td>
+        <td><%= radio_button_tag :hide_destination_ends_csv, "2", SqlExport.checked_possition?(hide_dest, 2) %>
+          <%= radio_button_tag :hide_destination_ends_csv, "0", !SqlExport.checked_possition?(hide_dest, 2) %></td>
+      </tr>
+      <tr>
+        <td><b><%= _("PDF") %></b></td>
+        <td><%= radio_button_tag :hide_destination_ends_pdf, "4", SqlExport.checked_possition?(hide_dest, 3) %>
+          <%= radio_button_tag :hide_destination_ends_pdf, "0", !SqlExport.checked_possition?(hide_dest, 3) %></td>
+      </tr>
+  <% } %>
+  </td>
+  </tr>
+  <%= raw settings_empty_row %>
+  <%= raw settings_empty_row %>
+   <tr>
+     <td width="30"></td>
+     <td style='width: 30%'><b><%= _("GDPR_Activated") %></b></td>
+     <td><%= check_box_tag('gdpr_activated', '1', Confline.get_value('GDPR_Activated', 0).to_i == 1) %></td>
+   </tr>
+
+</table>

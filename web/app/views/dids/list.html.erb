@@ -1,0 +1,318 @@
+<%= javascript_include_tag "wz_tooltip" %>
+
+<%= form_tag :action => params[:action] do %>
+  <table width="830px" class="bordered simple">
+    <tr>
+      <td>
+        <%= hidden_field_tag 'search_on', 1 %>
+        <%= _('DID') + ':' %>
+      </td>
+      <td style="position: relative;">
+        <input title="DID live search" type="text" size="20" id="s_did"
+               name="s_did" autocomplete="off" value="<%=raw @search_did.to_s %>" />
+        <table id="did_list" style='margin-left:2px;margin-top:0px;position:absolute;width:130px;border-width: 1px;border-image: initial;-webkit-box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;background-clip: initial;background-color: rgb(255, 255, 255);background-position: initial initial;background-repeat: initial initial;'></table>
+      </td>
+      <td>
+        <%= _('Status') + ':' %>
+      </td>
+      <td>
+        <select id="s_status" name="s_status" style="max-width: 80px">
+          <option id="s_status_all" value=""> <%= _('All') %> </option>
+          <option id="s_status_free" value="free" <%= "selected" if @search_status == "free" %>> <%= _('Free') %> </option>
+          <option id="s_status_rese" value="reserved" <%= "selected" if @search_status == "reserved" %>> <%= _('Reserved') %> </option>
+          <option id="s_status_acti" value="active" <%= "selected" if @search_status == "active" %>> <%= _('Active') %> </option>
+          <option id="s_status_clos" value="closed" <%= "selected" if @search_status == "closed" %>> <%= _('Closed') %> </option>
+          <option id="s_status_term" value="terminated" <%= "selected" if @search_status == "terminated" %>> <%= _('Terminated') %> </option>
+        </select>
+      </td>
+      <td><%= _('User_type') %>:</td>
+      <td><%= select_tag(:s_usertype, options_for_select(usertype_options, @search_usertype))%></td>
+      <td align="right" width='100px'>
+        <% if session[:dids_search] == 1 %>
+          <%= link_to b_cross + _('Clear_search'), :action => 'list', :clean => 1%>
+        <% end %> &nbsp
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <%= _('Owner') + ':' %>
+      </td>
+      <td>
+        <input title="DID live search" type="text" size="20" id="s_did_owner" name="s_did_owner" autocomplete="off" value="<%=raw @search_did_owner.to_s %>" />
+        <table id="did_owner_list" style='margin-left:2px;margin-top:0px;position:absolute;width:130px;border-width: 1px;border-image: initial;-webkit-box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;background-clip: initial;background-color: rgb(255, 255, 255);background-position: initial initial;background-repeat: initial initial;'></table>
+      </td>
+      <td>
+        <%= _('Dialplan') + ':' %>
+      </td>
+      <td>
+        <select id="s_dialplan" name="s_dialplan" style="max-width: 100px">
+            <option value="" selected> <%= _('All') %></option>
+            <% for dialplan in @dialplans %>
+              <option value='<%= dialplan.id %>' <%= "selected" if @search_dialplan.to_i == dialplan.id %>> <%= h(dialplan.name) %> </option>
+            <% end %>
+        </select>
+      </td>
+      <td><%= "#{_('User_Balance')} #{_('From').downcase}" %>:</td>
+      <td>
+        <%= text_field_tag :s_userbalance_from, @search_userbalance_from, style: 'width: 60px' %>
+        &nbsp;<%= _('Till').downcase %>:&nbsp;
+        <%= text_field_tag :s_userbalance_till, @search_userbalance_till, style: 'width: 60px' %>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <%= _('User') + ':' %>
+      </td>
+      <td>
+         <%= render 'shared/live_search_field', object: @search_user, object_id: @search_user_id, object_name: 'User', action_url: {:controller => :users, :action => :get_users_map } %>
+      </td>
+      <td>
+        <%= _('Device') + ':' %>
+      </td>
+      <td>
+        <span id="device_list_span">
+          <%= select_tag("s_device", options_for_select([[_('All'), ""]] +@devices.map { |d| [nice_device(d, {:image => false}), d.id.to_s] }, @search_device.to_s), :style => "max-width:100px") %>
+          <script type="text/javascript">
+            new Form.Element.EventObserver('s_user', function(element, value) {new Ajax.Updater('device_list_span', '<%= Web_Dir %>/devices/ajax_get_user_devices', {evalScripts:true, onComplete:function(request){Element.hide('spinner');}, onLoading:function(request){Element.show('spinner');}, parameters:'user_id=' + encodeURIComponent($('s_user_id').value) + '&default=<%= @search_device.to_i.to_s %>&all=true&fax=true'})})
+          </script>
+        </span>
+      </td>
+      <td><%= _('User_Status') %>:</td>
+      <td><%= select_tag(:s_userstatus, options_for_select(userstatus_options, @search_userstatus))%></td>
+    </tr>
+    <tr>
+      <td>
+	<% unless current_user.usertype == "reseller" %>
+          <%= _('Provider') + ':' %>
+        <% end %>
+      </td>
+      <td>
+        <% unless current_user.usertype == "reseller" %>
+          <select id="s_provider" name="s_provider" style="max-width: 100px" >
+            <option value="" selected> <%= _('All') %></option>
+            <% for provider in @providers %>
+              <option value='<%= provider.id %>' <%= "selected" if @search_provider.to_i == provider.id %>> <%= h(provider.name) %> </option>
+            <% end %>
+        <% end %>
+        </select>
+      </td>
+      <td>
+        <%= _('Language') + ':' %>
+      </td>
+      <td>
+        <select id="s_language" name="s_language">
+          <option value="all" selected> <%= _('All') %></option>
+          <% for lang in @languages %>
+            <option value="<%= lang['language'] %>" <%= "selected" if @search_language == lang['language'] %>> <%= lang['language'] %> </option>
+          <% end %>
+        </select>
+      </td>
+    </tr>
+    <tr>
+      <td colspan='2'>
+        <%= submit_tag _('Search'), data: { disable_with: _('Processing..') } %> <%= @v%>
+      </td>
+      <td nowrap>
+        <%= _('hide_terminated_dids') %>:
+      </td>
+      <td>
+        <%= hidden_field_tag('s_hide_terminated_dids', '0') %>
+        <%= check_box_tag('s_hide_terminated_dids', '1', @search_hide_terminated_dids.to_i == 1) %>
+      </td>
+    </tr>
+  </table>
+<% end %>
+<br/>
+
+<table width="100%">
+  <tr>
+    <td>
+      <% unless session[:usertype] == "accountant" and session[:acc_manage_dids_opt_1] != 2 %>
+          <% if allow_manage_dids? %>
+              <%= link_to b_add + _('New_did'), :action => 'new' %>
+          <% end %>
+          <%= link_to b_edit + _('Bulk_management'), :action => 'bulk_management' %>
+      <% end %>
+    </td>
+    <td align='right'>
+      <% unless reseller? %>
+          <a href="<%= Web_Dir %>/dids/list?csv=1" onclick="clickAndDisable(this);"><%=b_csv + _('Export_to_csv')%></a>
+          <script>
+            function clickAndDisable(link) {
+                link.classList.add('no-hover');
+                link.onclick = function(event) {
+                    event.preventDefault();
+                }
+            }
+          </script>
+      <% end %>
+    </td>
+  </tr>
+</table>
+<br/>
+
+<% if @total_pages > 1 %>
+  <br/>
+    <%= render 'page_select_header', page: @page, total_pages: @total_pages, page_select_header_id: @page_select_header_id, search_did: @search_did, search_did_owner: @search_did_owner, search_provider: @search_provider, search_language: @search_language, search_status: @search_status, search_user: @search_user, seach_device: @seach_device %>
+  <br/>
+<% end %>
+<%= "<br>".html_safe if @total_pages > 1 %>
+
+<table class="maintable" width="100%">
+  <tr>
+    <th align="left"><%=sortable_list_header("ID", _('ID'), @options) %></th>
+    <th align="left"><%=sortable_list_header("DID", _('DID'), @options) %></th>
+    <% unless reseller? %>
+        <th align="left" <%= tooltip(_('DID_Provider'), _('DID_Provider_Explanation')) %>><%=sortable_list_header("Provider", _('Provider'), @options) %></th>
+    <% end %>
+    <th align="left"><%=sortable_list_header("Language", _('Language'),@options) %></th>
+    <th align="left"><%=sortable_list_header("Status", _('Status'), @options) %></th>
+    <% unless reseller? %>
+        <th align="left"><%= sortable_list_header('Reseller', _('Reseller'), @options) %></th>
+    <% end %>
+    <th align="left"><%= sortable_list_header('Owner', _('Owner'), @options) %></th>
+    <th align="left"><%=sortable_list_header("Device", _('Device'), @options) %></th>
+<%# unless reseller? %>
+    <th align="left"><%=sortable_list_header("Dialplan", _('Dialplan'), @options) %></th>
+<%# end %>
+    <% unless reseller? %>
+      <th align="right"><%=sortable_list_header("Simultaneous_Call_limit", _('Simultaneous_Call_limit'), @options) %></th>
+    <% end %>
+    <th align="left"><%=sortable_list_header("Comment", _('Comment'), @options) %></th>
+    <th align="left"><%=sortable_list_header("Tone_zone", _('Tone_zone'), @options) %></th>
+    <th align="left"><%=sortable_list_header('Active_from', _('Active_from'), @options) %></th>
+    <th align="left"><%=sortable_list_header('Active_till', _('Active_till'), @options) %></th>
+    <% if @show_did_rates %>
+        <th align="center"><%= _('Rates') %></th>
+    <% end %>
+    <% unless session[:usertype] == "accountant" and session[:acc_manage_dids_opt_1] != 2 %>
+        <th></th>
+        <% unless reseller? %>
+            <th></th>
+        <% end %>
+    <% end %>
+  </tr>
+
+  <% @dids.each_with_index { |did, i| %>
+      <tr class="row<%= (i % 2 + 1).to_s %>">
+        <%
+           text_class="n"
+           did.provider_id != 0 ? provider = did.provider : provider = nil
+           if ['Reserved', 'Terminated', 'Active'].include?(did.status.capitalize)
+             user = did.user
+             device = did.device
+           else
+             did.user_id != 0 ? user = did.user : user = nil
+             did.device_id != 0 ? device = did.device : device = nil
+           end
+        -%>
+        <td id="did_id<%= did.id %>" align="left"><%= link_to did.id, :controller => "dids", :action => "edit", :id => did.id if provider %></td>
+        <td id="did_<%= did.id %>" align="left"><%= link_to did.did, :controller => "dids", :action => "edit", :id => did.id if provider %></td>
+        <% unless reseller? %>
+            <% if session[:usertype] == "accountant" %>
+
+                <td id="provider_<%= did.id %>" align="left"> <%= provider_name(provider) if provider %> </td>
+            <% else %>
+                <td id="provider_<%= did.id %>" align="left"> <%= link_to provider.name, :controller => "providers", :action => "edit", :id => did.provider_id if provider %> </td>
+            <% end %>
+        <% end %>
+        <td id="language_<%= did.id %>" align="left"><%= link_to did.language, controller: :dids, action: :edit, id: did.id if provider %></td>
+        <td id="status_<%= did.id %>" align="left">
+          <%=
+            if did.reseller_id > 0 && !reseller? && did.status.to_s == 'free' then
+              'Reserved'
+            else
+              did.status.capitalize
+            end
+          %>
+        </td>
+        <% unless reseller? %>
+            <td id="reseller_<%= did.id %>" align="left"><%= raw did_reseller_info(did) %></td>
+        <% end %>
+        <td id="user_<%= did.id %>" align="left"><%= raw did_user_info(did, user) %></td>
+        <td id="device_<%= did.id %>" align="left"><%= raw format_device(did, device, user).html_safe %></td>
+        <%# unless reseller? %>
+        <% if current_user.usertype == 'accountant' and did.dialplan and (did.dialplan.dptype != "queue" or session[:acc_manage_queues].to_i != 2) %>
+            <td id="dialplan_<%= did.id %>" align="left"><%= did.dialplan.name + " (" + did.dialplan.dptype + ")" if did.dialplan %></td>
+        <% else %>
+            <td id="dialplan_<%= did.id %>" align="left"><%= format_dialplan(did) %></td>
+        <% end %>
+        <%# end %>
+        <% unless reseller? %>
+          <td id="call_litmit_<%= did.id %>" align="right"><%= show_call_limit(did) %></td>
+        <% end %>
+        <% if reseller? %>
+            <td id="comment_<%= did.id %>" class="<%= text_class %>" align="left" <%= raw tooltip('', did.reseller_comment.to_s) if did.reseller_comment.to_s.length > 25 %>><%= did.comment_short %></td>
+        <% else %>
+            <td id="comment_<%= did.id %>" class="<%= text_class %>" align="left" <%= raw tooltip('', did.comment.to_s) if did.comment.to_s.length > 25 %>><%= did.comment_short %></td>
+        <% end %>
+        <td id="time_zone_<%= did.id %>" align="left"><%= link_to did.tonezone ? did.tonezone : '', :controller => "dids", :action => "edit", :id => did.id %></td>
+        <td id="active_from_<%= did.id %>" align="left"> <%= nice_date_time(did.active_from) %></td>
+        <td id="active_till_<%= did.id %>" align="left"> <%= nice_date_time(did.active_till) %></td>
+        <% if @show_did_rates %>
+            <td id="rates_<%= did.id %>" align="center"> <%= link_to(b_rates + _('Rates'), {:controller => :did_rates, :action => :index, :id => did}, {:id => "rates_link_"+did.id.to_s}) %></td>
+        <% end %>
+
+        <% unless session[:usertype] == "accountant" and session[:acc_manage_dids_opt_1] != 2 %>
+            <td id="edit_<%= did.id %>" align="center"><%= link_to(b_edit, {:action => 'edit', :id => did}, {:id => "edit_link_"+did.id.to_s}) %></td>
+            <% unless reseller? %>
+                <% if did.status == "terminated"
+                     can_delete = did.find_if_used_in_calls ? true : false
+                   else
+                     can_delete = true
+                   end
+                   queue = AstQueue.where(:failover_action => "did", :failover_data => did.id).first
+                   if !queue.blank? and can_delete
+                     can_delete = false
+                   end %>
+                <td id="delete_<%= did.id %>" align="center" <%= tooltip(_('Cannot_delete_did'), (did.status == "terminated" ? _('Cannot_delete_did_associated_with_calls') : _('Cannot_delete_did_associated_with_queues'))) if not can_delete %>>
+                  <% if did.status == "terminated" and can_delete %>
+                      <%= link_to(b_delete, {:action => 'destroy', :id => did}, {data: {confirm: _('Are_you_sure')}, :method => :post, :id => "delete_link_"+did.id.to_s}) %></td>
+                  <% elsif not can_delete %>
+                      <%= b_exclamation %>
+                  <% end %>
+            <% end %>
+        <% end %>
+      </tr>
+  <% } %>
+</table>
+<br/>
+<% if @total_pages > 1 %>
+  <br/>
+    <%= render 'page_select_header', page: @page, total_pages: @total_pages, page_select_header_id: @page_select_header_id, search_did: @search_did, search_did_owner: @search_did_owner, search_provider: @search_provider, search_language: @search_language, search_status: @search_status, search_user: @search_user, seach_device: @seach_device %>
+  <br/>
+<% end %>
+
+<%= raw(iwantto_list(@iwantto_links)).html_safe %>
+
+<script type='text/javascript'>
+    Event.observe(window, 'load',  function() {
+        Event.observe($('s_did'), 'click', function(){
+            if ($('s_did').value == "") {
+                $('did_list').innerHTML = "";
+                <%=raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'empty_click=true'") %>
+            }
+            Event.observe($('s_did'), 'keyup', function(){
+                $('did_list').innerHTML = "";
+                <%=raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'did_livesearch='+$('s_did').value") %>
+            });
+            Event.observe($('did_list'), 'mouseover', function(){
+                var el = document.getElementById('did_list').getElementsByTagName('td');
+                for(var i=0;i<el.length;i++){
+                    el[i].onclick=function(){
+                        if (this.id != -2) {
+                            document.getElementById('s_did').value = this.innerHTML
+                            <%= raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'did_livesearch='") %>
+                        }
+                    }
+                    el[i].onmouseover=function(){
+                        this.style.backgroundColor="#BBBBBB";
+                    }
+                    el[i].onmouseout=function(){
+                        this.style.backgroundColor="rgb(255, 255, 255)";
+                    }
+                }
+            });
+        });
+    });
+</script>

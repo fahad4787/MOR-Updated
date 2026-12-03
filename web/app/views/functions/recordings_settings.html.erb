@@ -1,0 +1,82 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('recordings_manage')) %>
+
+<%= form_tag action: :recordings_settings_update do %>
+  <fieldset <%= 'disabled' unless can_write %> class="no-border">
+    <table class="simple" style="white-space: nowrap;">
+      <tr>
+        <td colspan="3"><b><%= _('Show_in_the_File_Name') %>:</b></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 20px;"><b><%= _('Date___Time') %></b></td>
+        <td></td>
+        <td><%= check_box_tag('recordings_addon_show_in_file_name_date_time', '1', Confline.get_value('recordings_addon_show_in_file_name_date_time', corrected_user_id).to_i == 1) %></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 20px;"><b><%= _('From_User') %></b></td>
+        <td></td>
+        <td><%= check_box_tag('recordings_addon_show_in_file_name_from_user', '1', Confline.get_value('recordings_addon_show_in_file_name_from_user', corrected_user_id).to_i == 1) %></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 20px;"><b><%= _('Source_Number_CallerID') %></b></td>
+        <td></td>
+        <td><%= check_box_tag('recordings_addon_show_in_file_name_source_number', '1', Confline.get_value('recordings_addon_show_in_file_name_source_number', corrected_user_id).to_i == 1) %></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 20px;"><b><%= _('To_User') %></b></td>
+        <td></td>
+        <td><%= check_box_tag('recordings_addon_show_in_file_name_to_user', '1', Confline.get_value('recordings_addon_show_in_file_name_to_user', corrected_user_id).to_i == 1) %></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 20px;"><b><%= _('Destination_Number') %></b></td>
+        <td></td>
+        <td><%= check_box_tag('recordings_addon_show_in_file_name_destination_number', '1', Confline.get_value('recordings_addon_show_in_file_name_destination_number', corrected_user_id).to_i == 1) %></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 20px;"><b><%= _('_UniqueID') %></b></td>
+        <td></td>
+        <td><%= check_box_tag('recordings_addon_show_in_file_name_uniqueid', '1', Confline.get_value('recordings_addon_show_in_file_name_uniqueid', corrected_user_id).to_i == 1) %></td>
+      </tr>
+      <tr style="height: 15px">
+        <td colspan="3"></td>
+      </tr>
+      <tr>
+        <td><b><%= _('Show_recordings_with_zero_billsec') %>:</b></td>
+        <td></td>
+        <td><%= check_box_tag('show_recordings_with_zero_billsec', '1', Confline.get_value('Show_recordings_with_zero_billsec', corrected_user_id).to_i == 1) %></td>
+      </tr>
+      <tr>
+        <td><b><%= _('Delete_Recordings_older_than') %>:</b></td>
+        <td></td>
+        <td><%= text_field_tag('delete_recordings_older_than', ((Confline.where(name: 'Delete_recordings_older_than', owner_id: corrected_user_id).first.try(:value) || 0).to_i), class: 'input', size: 5, maxlength: 4) %> <%= _('days_0_disabled') %></td>
+      </tr>
+      <tr style="height: 15px">
+        <td colspan="3"></td>
+      </tr>
+      <tr>
+        <td><b><%= _('Use_external_Server') %>:</b></td>
+        <td></td>
+        <td><%= check_box_tag('ra_use_external_server', '1', Confline.get_value('Recordings_addon_Use_External_Server', corrected_user_id).to_i == 1) %></td>
+      </tr>
+      <tr>
+        <td><b><%= _('Recordings_Server') %>:</b></td>
+        <td><b><%= _('IP') %>:</b></td>
+        <td><%= text_field_tag('ra_ip', Confline.get_value('Recordings_addon_IP', corrected_user_id), class: 'input', size: 35, maxlength: 15) %></td>
+      </tr>
+      <tr>
+        <td></td>
+        <td><b><%= _('Port') %>:</b></td>
+        <td><%= text_field_tag('ra_port', Confline.get_value('Recordings_addon_Port', corrected_user_id), class: 'input', size: 5, maxlength: 5) %></td>
+      </tr>
+      <tr>
+        <td></td>
+        <td><b><%= _('Login') %>:</b></td>
+        <td><%= text_field_tag('ra_login', Confline.get_value('Recordings_addon_Login', corrected_user_id), class: 'input', size: 35, maxlength: 255) %></td>
+      </tr>
+    </table>
+    <%= hidden_field_tag('indirect', 1) %>
+    <br/><br/>
+    <% if can_write %>
+      <%= submit_tag _('Save_changes'), data: { disable_with: _('Processing..') } %>
+    <% end %>
+  </fieldset>
+<% end %>

@@ -1,0 +1,77 @@
+<% if session[:acc_provider_deviations].to_i > 1 || admin? %>
+  <%= link_to b_add + _('Add_new_Provider_Deviation_Observer'), action: :new %>
+  <br/><br/>
+<% end %>
+
+<table class="maintable" width="100%">
+  <thead>
+    <tr>
+      <th rowspan="2" align="center"><%= _('ID') %></th>
+      <th align="left" rowspan="2"><%= _('LCR') %></th>
+      <th align="left" rowspan="2"><%= _('Main_Provider') %></th>
+      <th colspan="2" align="center"><%= _('Tolerated_Deviation') %></th>
+      <th colspan="2" align="center"><%= _('periodic_check') %></th>
+      <th rowspan="2"></th>
+      <th rowspan="2"></th>
+      <th rowspan="2"></th>
+    </tr>
+    <tr>
+      <th align="right"><%= _('ASR') %></th>
+      <th align="right"><%= _('ACD') %></th>
+      <th align="right"><%= "#{_('Check_every')} (#{_('min')})" %></th>
+      <th align="right"><%= "#{_('Check_last')} (#{_('min')})" %></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @deviations.each_with_index do |dev, index| %>
+      <tr class="row<%= (index % 2 + 1) %>">
+        <td id="<%= dev.id%>-id" align="center"><%= dev.id %></td>
+        <td id="<%= dev.id%>-lcr">
+          <% if dev.lcr %>
+            <% if session[:acc_manage_lcr].to_i == 2 || admin? %>
+              <%= link_to dev.lcr.name, controller: :lcrs, action: :providers_list, id: dev.lcr_id %>
+            <% else %>
+              <%= dev.lcr.name %>
+            <% end %>
+          <% else %>
+            <%= _('Lcr_was_not_found') %>
+          <% end %>
+        </td>
+        <td id="<%= dev.id%>-main-provider">
+          <% if dev.main_active? %>
+            <% if session[:acc_manage_provider].to_i == 2 || admin? %>
+              <%= provider_name_or_link(dev.provider) %>
+            <% else %>
+              <%= dev.provider.name %>
+            <% end %>
+          <% else %>
+            <%= _('Provider_Not_Found') %>
+          <% end %>
+        </td>
+        <td id="<%= dev.id%>-asr-deviation" align="right">
+          <%= dev.asr_deviation %>&nbsp;%
+        </td>
+        <td id="<%= dev.id%>-acd-deviation" align="right">
+          <%= dev.acd_deviation %>&nbsp;%
+        </td>
+        <td id="<%= dev.id%>-check-period" align="right">
+          <%= dev.check_period %>
+        </td>
+        <td id="<%= dev.id%>-check-since" align="right">
+          <%= dev.check_since %>
+        </td>
+        <td id="<%= dev.id%>-details" align="center">
+          <%= link_to b_chart_bar, action: :details, id: dev.id %>
+        </td>
+        <td id="<%= dev.id%>-edit" align="center">
+          <%= link_to b_edit, action: :edit, id: dev.id %>
+        </td>
+        <td id="<%= dev.id%>-delete" align="center">
+          <% if session[:acc_provider_deviations].to_i > 1 || admin? %>
+            <%= link_to b_delete, {action: :destroy, id: dev.id}, {data: {confirm: _('are_you_sure')}, method: :post, id: "delete_link_#{dev.id}"} %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

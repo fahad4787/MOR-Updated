@@ -1,0 +1,15 @@
+<%= form_tag(action: :number_update, id: @number.id) do %>
+    <table class="simple">
+      <tr>
+      <td><%= _('Number') %> :</td>
+      	<td id="number"><%= text_field 'number', 'value', size: '19', class: 'input' %></td>
+      </tr>
+       <tr>
+      <td><%= _('Score') %> :</td>
+      	<td id="score"><%= text_field 'number', 'score', size: '19', class: 'input' %></td>
+      </tr>
+    </table>
+    <br/><br/>
+    <%= submit_tag(_('Update'), data: { disable_with: _('Processing..') }) %>
+<% end %>
+<br/><br/>

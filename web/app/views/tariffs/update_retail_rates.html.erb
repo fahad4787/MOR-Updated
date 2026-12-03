@@ -1,0 +1,54 @@
+<%= form_tag :action => 'update_action_retail_rates', id: @tariff.id do %>
+ <table class="simple">
+   <tr>
+     <td colspan="2"  class="bottom_border"><%= link_nice_tariff(@tariff).html_safe %></td>
+   </tr>
+   <tr>
+     <td height="10" colspan="2"></td>
+   </tr>
+   <tr>
+      <td><%= _('tariff_name') %>: </td>
+      <td><%= text_field_tag 'name', '', class: 'input', size: 15 %></td>
+   </tr>
+   <tr>
+      <td><%= _('Add_to_all_minutes') %>: </td>
+      <td><%= text_field_tag 'default_m_amount', '', class: 'input', size: 6, maxlength: 4 %></td>
+   </tr>
+   <tr>
+     <td><%= _('Add_tol_all_events') %>: </td>
+     <td><%= text_field_tag 'default_e_amount', '', class: 'input', size: 6, maxlength: 4 %></td>
+   </tr>
+   <tr>
+     <td> <%= submit_tag _('Make_tariff'), data: { disable_with: _('Processing..') } %></td>
+     <td></td>
+   </tr>
+ </table>
+<% end %>
+<br />
+<br />
+<%= link_to b_back + _('Back_to_tariffs'), :action => 'list'%>
+<script type="text/javascript">
+  jQuery(document).ready(function($){
+    var addMinute = $('#add_one_more_minute');
+    var addEvent = $('#add_one_more_event');
+    var event = $('#event_table');
+    var minute = $('#minute_table');
+    var minuteNumber = 4;
+    addMinute.click(function(){
+      reWriteTable(minute, minuteNumber, '<%= _('Add_to_minute') %>');
+      minuteNumber += 1;
+    });
+    var eventNumber = 4;
+    addEvent.click(function(){
+      reWriteTable(event, eventNumber, '<%= _('Add_to_event') %>');
+      eventNumber += 1;
+    });
+    function reWriteTable(table, number, text){
+      var htmlRow = '<tr>' +
+      '<td>'+ text + ' ' + number + ': </td>' +
+      '<td><%= text_field_tag "m_amount[]", '', class: 'input', size: 6, maxlength: 4 %></td>' +
+      '</tr>';
+      table.append(htmlRow);
+    }
+  })
+</script>

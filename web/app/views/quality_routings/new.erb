@@ -1,0 +1,5 @@
+<%= form_for @qr, url: {action: :create, id: @qr.id} do |f| %>
+    <%= render 'form', f: f %>
+    <br/>
+    <%= submit_tag _('Create'), data: {disable_with: _('Processing..')} %>
+<% end %>

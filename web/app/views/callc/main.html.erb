@@ -1,0 +1,238 @@
+<table class="nb" width="100%">
+  <tr>
+    <td width="45%" valign="top" id="hello">
+      <br/>
+      <%= _('hello') %>, <%= @username %>
+      <br/>
+      <br/>
+
+      <%= raw session[:frontpage_text].to_s.html_safe.encode("UTF-8", :invalid => :replace, :undef => :replace, :replace => "?") %>
+
+      <% if sms_active? && Confline.get_value("Send_SMS_from_Front_page").to_i == 1 && current_user.can_send_sms? %>
+          <br/>
+          <br/>
+          <br/>
+          <br/>
+          <%= raw session[:frontpage_sms_text].to_s.html_safe %>
+          <br/>
+          <%= render :file => "/sms/sms" %>
+      <% end %>
+
+      <% if @user.postpaid == 0 or (@user.postpaid == 1 and Confline.get_value("Hide_payment_options_for_postpaid_users", 0).to_i == 0) or admin? %>
+
+          <% if  @pp_enabled == 1 or @wm_enabled == 1 or (@vouch_enabled == 1 && !admin?) or @lp_enabled == 1 or @cp_enabled == 1 or @ob_enabled == 1 %>
+              <br/>
+              <br/>
+              <br/>
+              <br/>
+              <%= _('We_accept') + ':' if @show_gateways %>
+          <% end %>
+
+          <% if @vouch_enabled == 1 && !admin? %>
+              <br/>
+              <br/>
+              <%= link_to image_tag("/images/logo/vouchers_logo.png", :style => 'border-style:none', :title => "Vouchers"), :controller => "vouchers", :action => "voucher_use" if @show_gateways %>
+          <% end %>
+
+          <% if @pp_enabled == 1 %>
+              <br/>
+              <br/>
+              <%= link_to image_tag("/images/logo/paypal_logo.gif", :style => 'border-style:none', :title => "PayPal", :width => '190'), :controller => "payments", :action => "paypal" if @show_gateways %>
+          <% end %>
+
+          <% if @wm_enabled == 1 %>
+              <br/>
+              <br/>
+              <%= link_to image_tag("/images/logo/webmoney_logo.gif", :style => 'border-style:none', :title => "WebMoney", :width => '190'), :controller => "payments", :action => "webmoney" if @show_gateways %>
+          <% end %>
+
+          <% if @lp_enabled == 1 %>
+              <br/>
+              <br/>
+              <%= link_to image_tag("/images/logo/linkpoint_logo.jpg", :style => 'border-style:none', :title => "LinkPoint", :width => '190'), :controller => "payments", :action => "linkpoint" if @show_gateways %>
+          <% end %>
+
+          <% if  @cp_enabled == 1 %>
+              <br/>
+              <br/>
+              <%= link_to image_tag("/images/logo/cyberplat_logo.gif", :style => 'border-style:none', :title => "Cyberplat") + image_tag("/images/logo/cyberplat_logo.jpg", :style => 'border-style:none', :title => "Cyberplat"), :controller => "payments", :action => "cyberplat" if @show_gateways %>
+          <% end %>
+
+          <% if  @ob_enabled == 1 %>
+              <br/>
+              <br/>
+              <table>
+                <tr>
+                  <td>
+                    <%= link_to image_tag("/images/logo/ouroboros_logo.jpg", :style => 'border-style:none', :title => "Ouroboros", :width => '190'), :controller => "payments", :action => "ouroboros" if @show_gateways %>
+                  </td>
+                </tr>
+                <% if @ob_link_name.to_s != "" and @ob_link_url.to_s != "" %>
+                    <tr>
+                      <td align="center">
+                        <a href="<%= nice_web(@ob_link_url.to_s) %>" target="cont"><%= @ob_link_name.to_s %></a>
+                      </td>
+                    </tr>
+                <% end %>
+              </table>
+          <% end %>
+
+          <% if @paysera_enabled == 1 %>
+              <br/>
+              <br/>
+              <%= link_to image_tag("/images/logo/paysera_logo.png", style: 'border-style:none', title: 'Paysera', width: 190), controller: :payments, action: :paysera if @show_gateways %>
+          <% end %>
+
+          <% if @show_gateways %>
+              <% if @engine.size > 0 %>
+                  <% test_env = Confline.get_value("test_production_environment") %>
+                  <table>
+                    <% @enabled_engines.each do |engine, gateways| %>
+                        <% gateways.each do |name, gateway| %>
+                            <% if test_env == "true" %>
+                                <% if gateway.settings['testing'] %>
+                                    <tr>
+                                      <td>
+                                        <br/>
+                                        <br/>
+                                        <%= gateway_link(name, engine, gateway) %>
+                                      </td>
+                                    </tr>
+                                <% end %>
+                            <% else %>
+                                <% unless gateway.settings['testing'] %>
+                                    <tr>
+                                      <td>
+                                        <br/>
+                                        <br/>
+                                        <%= gateway_link(name, engine, gateway) %>
+                                      </td>
+                                    </tr>
+                                <% end %>
+                            <% end %>
+                        <% end %>
+                    <% end %>
+                  </table>
+              <% end %>
+          <% end %>
+      <% end %>
+
+    </td>
+
+    <td valign="top">
+
+      <% if !partner? %>
+          <% if Confline.get_value('Hide_quick_stats').to_i == 0 %>
+              <% no_load = load_ok?(true) %>
+             <% flash_present = flash[:notice].present? || flash[:status].present? || flash[:first_login].present? %>
+              <div id="quick_stats" style="width: 60%; margin-top: 13px; float: left; <%= 'display: inline-block; min-width: 600px;' if detailed_quick_stats_active? %>">
+                <b><%= _('Quick_stats') %></b>&nbsp;<%= link_to(b_refresh + _('Refresh'), '#', id: 'qs_refresh') if flash_present %>
+                  <%= image_tag('290.gif', alt: 'loading', id: 'stat_spinner', border: 0, style: 'margin: 200px; display: none;') %>
+                <% if no_load %>
+                    <div id='show_quick_stats'></div>
+                    <div id='quick_stats_active_calls'></div>
+                    <% if admin? %>
+                        <div id='quick_stats_technical_info'></div>
+                    <% end %>
+                <% end %>
+              </div>
+
+              <div id="addons" style="width: 30%; margin-top: 47px; float: left;">
+              <% if admin? %>
+              <b style="margin-left: 3px;"><%= _('Addons').upcase %></b>&nbsp;
+              <table id="addons_table" width="90%" style="margin-top: 5px;">
+              <tr>
+                <%= addon_dashboard('Advanced_Routing', ar_active?, 'http://wiki.kolmisoft.com/index.php/Advanced_Routing_Addon') %>
+              </tr>
+               <tr>
+                <%= addon_dashboard('Auto_Dialer', ad_active?, 'http://wiki.kolmisoft.com/index.php/Auto-Dialer_Addon') %>
+              </tr>
+               <tr>
+                <%= addon_dashboard('Callback', callback_active?, 'http://wiki.kolmisoft.com/index.php/Callback') %>
+              </tr>
+               <tr>
+                <%= addon_dashboard('Calling_Cards', calling_cards_active?, 'http://wiki.kolmisoft.com/index.php/Calling_Cards_Addon') %>
+              </tr>
+               <tr>
+                <%= addon_dashboard('Call_Shop', call_shop_active?, 'http://wiki.kolmisoft.com/index.php/Call_Shop_Addon') %>
+              </tr>
+               <tr>
+                <%= addon_dashboard('Monitorings', monitorings_addon_active?, 'http://wiki.kolmisoft.com/index.php/Monitorings_Addon') %>
+              </tr>
+               <tr>
+                <%= addon_dashboard('Payments_Gateways', payment_gateway_active?, 'http://wiki.kolmisoft.com/index.php/Payment_Gateway_Addon') %>
+              </tr>
+               <tr>
+                <%= addon_dashboard('Pbx_functions', pbx_active?, 'http://wiki.kolmisoft.com/index.php/PBX_Functions_Addon') %>
+              </tr>
+               <tr>
+                <%= addon_dashboard('Provider_billing', provider_billing_active?, 'http://wiki.kolmisoft.com/index.php/Provider_Billing_Addon') %>
+              </tr>
+               <tr>
+                <%= addon_dashboard('Recordings', rec_active?, 'http://wiki.kolmisoft.com/index.php/Recordings_Addon') %>
+              </tr>
+               <tr>
+                <%= addon_dashboard('Resellers', reseller_active?, 'http://wiki.kolmisoft.com/index.php/Reseller_Addon') %>
+              </tr>
+               <tr>
+                <%= addon_dashboard('ml_reseller', multi_level_reseller_active?, 'http://wiki.kolmisoft.com/index.php/Multi-Level_Resellers_Addon') %>
+              </tr>
+               <tr>
+                <%= addon_dashboard('reseller_pro', reseller_pro_active?, 'http://wiki.kolmisoft.com/index.php/Reseller_Pro_Addon') %>
+              </tr>
+              </table>
+              <% end %>
+              </div>
+
+              <script type="text/javascript">
+                   if (<%= !flash_present %>) {
+                       if (<%= admin? %>) {
+                           $j('#quick_stats_technical_info').load('<%= Web_Dir %>/callc/quick_stats_technical_info');
+                       }
+                       $j('#show_quick_stats').load('<%= Web_Dir %>/callc/main_quick_stats', function() { active_calls_refresh(); quick_stats_refresh(); });
+                   } else {
+                       $j('#qs_refresh').click(function () {
+                           $j('#stat_spinner').show();
+
+                           if (<%= admin? %>) {
+                               $j('#quick_stats_technical_info').load('<%= Web_Dir %>/callc/quick_stats_technical_info');
+                           }
+                           $j('#show_quick_stats').load('<%= Web_Dir %>/callc/main_quick_stats', function() { $j('#stat_spinner').hide(); active_calls_refresh(); });
+                       });
+                   }
+
+                  function quick_stats_refresh() {
+                      setInterval(function(){
+                          $j.ajax({
+                              url: '<%= Web_Dir %>/callc/main_quick_stats',
+                              type: 'get',
+                              cache: false,
+                              success: function(returnData) {
+                                  $j("#show_quick_stats").html(returnData);
+                              }
+                          });
+                      }, 10000);
+                  }
+
+                  function active_calls_refresh() {
+                      if (<%= no_load && allow_manage_providers? %>) {
+                          $j('#quick_stats_active_calls').load('<%= Web_Dir %>/callc/quick_stats_active_calls');
+
+                          setInterval(function() {
+                              $j.ajax({
+                                  url: '<%= Web_Dir %>/callc/quick_stats_active_calls',
+                                  type: 'get',
+                                  cache: false,
+                                  success: function(returnData) {
+                                      $j('#quick_stats_active_calls').html(returnData);
+                                  }
+                              });
+                          }, <%= (session[:active_calls_refresh_interval].to_i < 3 ? 3 : session[:active_calls_refresh_interval].to_i) * 1000 %>);
+                      }
+                  }
+              </script>
+          <% end %>
+      <% end %>
+    </td>
+  </tr>
+</table>

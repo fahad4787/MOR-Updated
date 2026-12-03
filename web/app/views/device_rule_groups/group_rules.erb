@@ -1,0 +1,7 @@
+<br/>
+<br/>
+<b><%= _('Device_Rule_Group') %></b>: <%= @device_rule_group.name %>
+<br/>
+<br/>
+<%= render 'device_group_rules', name: _('Device_rules_dst'), rules: @rules_dst, devicerulegroup_id: @device_rule_group.id, type: 'dst' %>
+<%= render 'device_group_rules', name: _('Device_rules_src'), rules: @rules_src, devicerulegroup_id: @device_rule_group, type: 'src' %>

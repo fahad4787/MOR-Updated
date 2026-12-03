@@ -1,0 +1,44 @@
+<%= _('Device_Rule_Group') + ": " +@device_rule_group.name %>
+<br><br>
+
+<table width="50%" class="maintable">
+  <tr>
+    <th align="left"><%= _('User') %>/<%= _('Provider') %></th>
+    <th align="left"><%= _('Device') %></th>
+    <th align="left"><%= _('Device_Rule_Group') %></th>
+  </tr>
+  <% i = 0 %>
+  <% for device in @device_rule_group.devices %>
+      <tr class="row<%= (i % 2 + 1).to_s %>">
+
+        <% user = device.user %>
+
+        <td id="nice_user_<%= device.id %>" align="left">
+          <%= nice_user(user) if user %> <%= b_provider + device.provider.name if device.user_id == -1 and device.provider %>
+        </td>
+        <td id="link_nice_device_<%= device.id %>" align="left">
+        <% if (accountant? && session[:acc_device_manage].to_i != 0) || (!accountant? && (user && user.owner_id.to_i == 0 || device.user_id == -1 && device.provider)) %>
+          <%= link_nice_device(device) %>
+        <% else %>
+          <%= nice_device(device) %>
+        <% end %>
+        </td>
+          <%= form_tag action: :rule_group_change, id: device.id do %>
+              <td align="left">
+                <select id="select_device_rule_group_id_<%= device.id %>" name="rule_group">
+                  <% for dev in @device_rule_groups %>
+                      <option value=<%= dev.id %> <%= "selected" if dev.id == @device_rule_group.id %>> <%= dev.name %> </option>
+                  <% end %>
+                </select>
+                <% if (accountant? && session[:acc_manage_device].to_i == 2) || admin? || reseller? %>
+                  <%= image_submit_tag 'icons/check.png', {:title => _('Change'), :id => "submit_#{device.id}"} %>
+                <% end %>
+              </td>
+          <% end %>
+
+      </tr>
+      <% i += 1 %>
+  <% end %>
+</table>
+
+<br><br>

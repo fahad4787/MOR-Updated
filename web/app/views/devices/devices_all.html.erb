@@ -1,0 +1,178 @@
+
+<table width="100%">
+  <tr>
+    <td align="left">
+      <%= b_bullet_green(_('Device_Status_Ok')) + _('OK') %>
+      <%= b_bullet_yellow(_('Device_Status_Lagged')) + _('LAGGED') %>
+      <%= b_bullet_red(_('Device_Status_Unreachable')) + _('UNREACHABLE') %>
+      <%= b_bullet_black(_('Device_Status_Unknown')) + _('UNKNOWN') %>
+      <%= b_bullet_white(_('Device_Status_Unmonitored')) + _('Unmonitored') %>
+    </td>
+    <td align="right">
+      <%= link_to_function(b_search + _('Search'), "Element.toggle('search_details')") %>
+    </td>
+  </tr>
+</table>
+
+
+<%= form_tag :action => 'devices_all' do %>
+    <div id="search_details" <%= raw "style='display:none;'" if !@search %>>
+      <br/>
+      <table width="100%" class="simple">
+        <tr>
+          <td>
+            <%= _('Description') %>
+            : <%= text_field_tag('s_description', @options[:search_description], "class" => "input", :size => "15", :maxlength => "30") %>
+            <% unless session[:usertype] == "accountant" && session[:acc_device_edit_opt_1] == 0 %>
+              <%= _('Extension') %>
+              : <%= text_field_tag 's_extension', @options[:search_extension], "class" => "input", :size => "15", :maxlength => "30" %>
+            <% end %>
+            <%= _('Username') %>
+            : <%= text_field_tag 's_username', @options[:search_username], "class" => "input", :size => "15", :maxlength => "30" %>
+            <%= _('IP') %>
+            : <%= text_field_tag 's_host', @options[:search_host], "class" => "input", :size => "15", :maxlength => "30" %>
+            <%= _('CLI') %>
+            : <%= text_field_tag 's_cli', @options[:search_cli], "class" => "input", :size => "15", :maxlength => "30" %>
+            <% unless session[:usertype] == "accountant" && session[:acc_device_pin].to_i == 0 %>
+              <%= _('PIN') %>
+              : <%= text_field_tag 's_pin', @options[:search_pin], "class" => "input", :size => "15", :maxlength => "255", :disabled => !!@options[:search_pinless] %>
+              <%= _('Pinless') + '?' %> <%= check_box_tag 's_pinless', @options[:search_pinless], !!@options[:search_pinless], :onclick => "if($(s_pinless).checked) { $(s_pin).disabled = true; $(s_pin).value = '' } else { $(s_pin).disabled = false; }" %>
+            <% end %>
+            <%= submit_tag _('Search'), data: { disable_with: _('Processing..') }, :id => 'search_devices_all' %>
+          </td>
+          <td align="right">
+            <%= link_to b_cross + _('Clear_search'), :action => 'devices_all', :clean => 1 if @search %>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <br/>
+<% end %>
+
+<% if false %>
+<%# if admin? || reseller? || partner? || (accountant_can_write?('user_manage') && accountant_can_write?('device_manage')) %>
+    <table>
+      <tr style="height: 25px">
+        <td nowrap>
+          <%= link_to b_user_go(_('Reassign_Device_to_another_User')) + ' ' + _('Reassign_Device_to_another_User'), action: :reassignation_to_user %>
+        </td>
+      </tr>
+    </table>
+<% end %>
+
+<%= page_select_header(@options[:page], @total_pages) if @total_pages > 1 %>
+<br/>
+
+<table width="100%" class="maintable">
+  <tr>
+    <th id="id_header" align="left"> <%= ordered_list_header("devices.id", "acc", "Acc", @options) %> </th>
+    <th id="reg_status" align="left"></th>
+    <th id="user_header" align="left"> <%= ordered_list_header("nice_user", "user", "User", @options) %> </th>
+    <th id="descriptio_header" align="left"> <%= ordered_list_header("devices.description", "description", "Description", @options) %> </th>
+    <% unless session[:usertype] == "accountant" && session[:acc_device_pin].to_i == 0 %>
+      <th id="pin_header" align="center"> <%= ordered_list_header("devices.pin", "pin", "PIN", @options) %> </th>
+    <% end %>
+    <th id="device_type_header" align="center" colspan=2> <%= ordered_list_header("devices.device_type", "type", "Type", @options) %> </th>
+    <% unless session[:usertype] == "accountant" && session[:acc_device_edit_opt_1] == 0 %>
+      <th id="extension_header" align="left"> <%= ordered_list_header("devices.extension", "extension", "Extension", @options) %> </th>
+    <% end %>
+    <th id="name_header" align="left"> <%= ordered_list_header("devices.name", "username", "Username", @options) %> </th>
+    <% unless (session[:usertype] == "accountant" && session[:acc_device_password].to_i == 0) %>
+      <th id="secret_header" align="left"> <%= ordered_list_header("devices.secret", "secret", "Password", @options) %> </th>
+    <% end %>
+    <% unless session[:usertype] == "accountant" && session[:acc_device_edit_opt_3] == 0 && session[:acc_device_edit_opt_4] == 0 %>
+      <th id="calledid_header" align="left"> <%= ordered_list_header("devices.callerid", "cid", "CallerID", @options) %> </th>
+    <% end %>
+    <% unless (session[:usertype] == 'accountant' && session[:acc_device_edit_opt_2] == 0) || Confline.get_value('Show_ip_in_device_list').to_i == 0 %>
+      <th id="ip_header" align="left"> <%= ordered_list_header('devices.host', 'host', 'Hostanme/IP', @options) %> </th>
+    <% end %>
+    <% unless session[:usertype] == 'accountant' && session[:acc_device_manage].to_i == 0%>
+      <th id="rules_header" align="center"><%= _('Rules') %></th>
+    <% end %>
+    <% if ((pbx_active? && !accountant?) || (accountant? && pbx_active? && accountant_can_read?('manage_pbx_functions'))) %>
+      <th id="callflow_header" align="center"> <%= _('Call_Flow') %> </th>
+    <% end %>
+    <% unless session[:usertype] == "accountant" && session[:acc_manage_dids_opt_1].to_i == 0 %>
+      <th id="did_header" align="center">    <%= _('Dids') %> </th>
+    <% end %>
+    <th id="cli_header" align="center">    <%= _('CLIs') %> </th>
+    <th id="view_header"></th>
+    <% unless session[:usertype] == "accountant" && session[:acc_device_manage].to_i == 0 %>
+      <th id="edit_header"></th>
+      <th id="hide_header"></th>
+      <th id="delete_header"></th>
+    <% end %>
+  </tr>
+  <% users_cache = {} -%>
+  <% @devices.each_with_index { |device, i| -%>
+      <% device.user = users_cache[device.user_id] ||= device.user -%>
+      <% device.user.owner = users_cache[device.user.owner_id] ||= device.user.owner -%>
+
+      <tr class="row<%= (i % 2 + 1).to_s %>">
+      <% text_class = device.hide_from_user.to_i == 0 ? 'n' : 'n_disabled' %>
+        <td id="id_<%= device.id %>" class="<%= text_class %>"><%= device.id %></td>
+        <td id="status_<%= device.id %>" align="center"> <%= device_reg_status(device.reg_status.to_s) %> </td>
+        <td id="user_<%= device.id %>" class="<%= text_class %>"><%= link_nice_device_user(device) %></td>
+        <td id="description_<%= device.id %>"class="<%= text_class %>">
+          <%= device.description %>&nbsp;<%= link_to(b_exclamation, {controller: :monitorings, action: :blocked_ips}, link_tooltip(_('Device_IP_is_blocked'), _('More_details_in_Monitorings_Blocked_IPs_page'))) if admin? && device.blocked_ip_status %>
+        </td>
+
+        <% unless session[:usertype] == "accountant" && session[:acc_device_pin].to_i == 0 %>
+          <td id="pin_<%= device.id %>" class="<%= text_class %>"><%= device.pin %></td>
+        <% end %>
+
+        <td id="device_pic_<%= device.id %>" align="center" class="<%= text_class %>"><%= nice_device_pic(device) %></td>
+        <td id="device_type_<%= device.id %>" class="<%= text_class %>"><%= print_tech(device.device_type) %></td>
+
+        <% unless session[:usertype] == "accountant" && session[:acc_device_edit_opt_1] == 0 %>
+          <td id="extension_<%= device.id %>" class="<%= text_class %>"><%= device.extension %></td>
+        <% end %>
+
+        <td id="name_<%= device.id %>" class="<%= text_class %>"><%= device.name if device.show_username? %></td>
+        <% unless (session[:usertype] == "accountant" && session[:acc_device_password].to_i == 0) %>
+          <td id="secret_<%= device.id %>" class="<%= text_class %>"><%= device.secret if device.device_type != 'Virtual' %></td>
+        <% end %>
+
+        <% if session[:usertype] == 'accountant'%>
+           <% if session[:acc_device_edit_opt_3] != 0 && session[:acc_device_edit_opt_4] != 0 %>
+             <td id="calledid_<%= device.id %>" class="<%= text_class %>"><%= h device.callerid %></td>
+           <% elsif session[:acc_device_edit_opt_3] != 0 %>
+              <td id="calledid_<%= device.id %>" class="<%= text_class %>"><%= h device.callerid[/<(.*?)>/, 0] %></td>
+
+           <% elsif session[:acc_device_edit_opt_4] != 0 %>
+              <td id="calledid_<%= device.id %>" class="<%= text_class %>"><%= h device.callerid[/<(.*?)>/, 1] %></td>
+           <% end %>
+        <% else %>
+          <td id="calledid_<%= device.id %>" class="<%= text_class %>"><%= h device.callerid %></td>
+        <% end %>
+        <% unless (session[:usertype] == 'accountant' && session[:acc_device_edit_opt_2] == 0) || Confline.get_value('Show_ip_in_device_list').to_i == 0 %>
+           <td id="ip_<%= device.id %>" class="<%= text_class %>"><%= h device_ip_hostname(device) %></td>
+        <% end %>
+        <% unless session[:usertype] == 'accountant' && session[:acc_device_manage].to_i == 0%>
+          <td id="rules_<%= device.id %>" align="center"><%= link_to b_rules(_('Device_rules')), {:controller => :device_rules, :action => :list, :id => device.id}, {:id => "rules_link_"+device.id.to_s} %></td>
+        <% end %>
+          <% if ((pbx_active? && !accountant?) || (accountant? && pbx_active? && accountant_can_read?('manage_pbx_functions'))) %>
+              <td id="callflow_<%= device.id %>" align="center"><%= link_to b_callflow, {:action => "callflow", :id => device.id}, {:id => "callflow_link_"+ device.id.to_s} %></td>
+          <% end %>
+        <% unless session[:usertype] == "accountant" && session[:acc_manage_dids_opt_1].to_i == 0 %>
+          <td id="did_<%= device.id %>" align="center"><%= link_to b_did, {:action => "device_dids", :id => device.id}, {:id => "did_link_"+ device.id.to_s} %></td>
+        <% end %>
+        <td id="cli_<%= device.id %>" align="center"><%= link_to b_cli, {:action => "clis", :user_id => device.user_id, :device_id => device.id}, {:id => "cli_link_"+ device.id.to_s} %></td>
+        <td id="view_<%= device.id %>" align="center"><%= link_to b_view, {:action => "device_all_details", :id => device.id}, {:id => "view_link_"+ device.id.to_s} %></td>
+        <% unless session[:usertype] == "accountant" && session[:acc_device_manage].to_i == 0 %>
+          <td id="edit_<%= device.id %>" align="center"><%= link_to b_edit, {:action => "device_edit", :id => device.id}, {:id => "edit_link_"+ device.id.to_s} %></td>
+        <% device.hide_from_user.to_i == 1 ? img = b_unblock_device : img = b_block_device %>
+          <td id="hide_<%= device.id %>" align="center"><%= link_to(img, {action: 'hide', id: device}, {:id => "hide_link_"+device.id.to_s, data: {confirm: _('are_you_sure')}, :method => "post"}) %></td>
+          <td id="delete_<%= device.id %>" align="center">
+            <%= if device.provider
+                  if (accountant_can_write?('manage_provider') && session[:usertype] == 'accountant') || session[:usertype] == 'admin' || session[:usertype] == 'reseller'
+                    link_to(b_unassign(:title => _('Unassign_provider')), {:controller => 'providers', :action => 'unassign', :id => device.provider.id}, {data: {confirm: _('are_you_sure')}, :method => :post, :id => "unassign_link_" + device.provider.id.to_s})
+                  end
+                else
+                  link_to(b_delete, {:action => 'destroy', :id => device.id}, {data: {confirm: _('are_you_sure')}, :method => :post, :id => "delete_link_" + device.id.to_s})
+                end %>
+          </td>
+        <% end %>
+      </tr>
+  <% } -%>
+</table>

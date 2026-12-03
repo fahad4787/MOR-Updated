@@ -1,0 +1,25 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <title><%= @page_title || session[:admin_browser_title] %></title>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <%= stylesheet_link_tag 'mor' %>
+</head>
+<body>
+<% if @page_title %>
+    <table class="page_title" width="100%">
+      <tr>
+        <td width="100%" align="center"><%= @page_title %></td>
+      </tr>
+    </table>
+<% end %>
+
+<table width="100%">
+  <tr>
+    <td align="center" height="30" valign="center"><%= image_tag('indicator_line.gif', style: 'display:none', id: 'busy', title: _('statistics')) %></td>
+  </tr>
+</table>
+
+<div align="center"><%= raw yield.html_safe %></div>
+</body>
+</html>

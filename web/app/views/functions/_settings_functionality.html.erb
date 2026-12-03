@@ -1,0 +1,80 @@
+<table class="simple" width="100%">
+  <tr>
+    <td width="30"></td>
+    <td colspan="2">
+      <% settings_group(_("Fax"), "dhtmlgoodies_tab_functionality_fax", 720, 80) { %>
+          <%= raw setting_group_boolean(_('Fax_Device_Enabled'), 'fax_device_enabled', "Fax_Device_Enabled") %>
+          <%= raw setting_boolean(_('Allow_User_to_change_FAX_email'), 'allow_user_to_change_fax_email', 'Allow_User_to_change_FAX_email') %>
+          <%= raw settings_group_text(_('Email_Fax_From_Sender'), 'email_fax_from_sender', "Email_Fax_From_Sender", {:size => "35", :maxlength => "50"}) %>
+      <% } %>
+    </td>
+  </tr>
+  <%= raw settings_empty_row %>
+  <%= raw settings_empty_row %>
+  <tr>
+    <td width="30"></td>
+    <td colspan="2">
+      <% raw settings_group(_("CSV"), "dhtmlgoodies_tab_functionality_csv", 720, 80) { %>
+          <%= raw settings_group_text(_('CSV_Separator'), 'csv_separator', "CSV_Separator") %>
+          <%= raw settings_group_text(_('CSV_Decimal'), 'csv_decimal', "CSV_Decimal") %>
+          <%= raw settings_group_number(_('CSV_File_size'), 'csv_file_size', "CSV_File_size", {:sufix => "KB"}) %>
+      <% } %>
+    </td>
+  </tr>
+  <%= raw settings_empty_row %>
+  <%= raw settings_empty_row %>
+  <tr>
+    <td width="30"></td>
+    <td colspan="2">
+      <% raw settings_group(_("Activecalls"), "dhtmlgoodies_tab_functionality_active_calls", 720, 160) { %>
+          <%= raw settings_group_number(_('Maximum_Active_Calls'), 'active_calls_max', "Active_Calls_Maximum_Calls") %>
+          <%= raw settings_group_number(_('Active_Calls_Refresh_Interval'), 'active_calls_interval', "Active_Calls_Refresh_Interval") %>
+          <%= raw setting_group_boolean(_('Show_Active_Calls_for_Users'), 'show_active_calls_for_users', "Show_Active_Calls_for_Users") %>
+          <%= raw setting_group_boolean(_('Active_Calls_Show_Server'), 'active_calls_show_server', "Active_Calls_Show_Server") %>
+          <%= raw setting_group_boolean(_('Active_Calls_Show_DID'), 'active_calls_show_did', "Active_Calls_Show_DID") %>
+          <!-- <%= raw settings_group_text(_('Kill_Call_if_PDD_more_than'), 'kill_call_if_pdd_more_than', "Kill_Call_if_PDD_more_than", {}, :size => "3") %>
+          <%= raw settings_group_text(_('Kill_Call_if_PDD_less_than'), 'kill_call_if_pdd_less_than', "Kill_Call_if_PDD_less_than", {}, :size => "3") %> -->
+          <%= raw setting_boolean(_('Show_localized_source_in_active_calls'), 'localized_source_in_active_calls', 'Show_localized_source_in_active_calls') %>
+          <%= raw setting_boolean(_('Show_Originator_Device_IP_in_Active_Calls'), 'show_originator_device_ip_in_active_calls', 'Show_Originator_Device_IP_in_Active_Calls') %>
+      <% } %>
+    </td>
+  </tr>
+  <%= raw settings_empty_row %>
+  <%= raw settings_empty_row %>
+  <tr>
+    <td width="30"></td>
+    <td colspan="2">
+      <% settings_group(_("Tariffs")+"/"+_("Rates"), "dhtmlgoodies_tab_functionality_tariffs", 720, 120) { %>
+          <%= raw setting_group_boolean(_('Show_rates_for_users'), 'show_rates_for_users', "Show_rates_for_users") %>
+          <%= raw setting_group_boolean(_('Show_Rates_without_Tax'), 'show_rates_without_tax', "Show_Rates_Without_Tax") %>
+          <%= raw setting_group_boolean(_('Show_advanced_rates_for_users'), 'show_advanced_rates_for_users', "Show_Advanced_Rates_For_Users") %>
+          <%= raw setting_group_boolean(_('Show_zero_rates_in_LCR_tariff_export'), 'show_zero_rates_in_LCR_tariff_export', "Show_zero_rates_in_LCR_tariff_export") %>
+          <%= raw settings_group_number(_('delete_not_actual_rates_after'), 'delete_not_actual_rates_after', 'delete_not_actual_rates_after', {:sufix => ' days'}, :size => '4') %>
+      <% } %>
+    </td>
+  </tr>
+  <%= raw settings_empty_row %>
+  <%= raw settings_empty_row %>
+  <tr>
+    <td width="30"></td>
+    <td colspan="2">
+      <% settings_group(_('Statement_of_Account'), 'dhtmlgoodies_tab_functionality_statement_of_account', 720, 280) do %>
+          <div style="margin-bottom: 10px; margin-left: 37px; margin-top: 10px; ">
+            <span style="text-decoration: underline;"><%= _('PDF_Settings') %></span>
+          </div>
+          <%= raw settings_group_text(_('SOA_Address_line_1'), 'soa_address1', 'SOA_Address1', {}, size: '48', maxlength: '48') %>
+          <%= raw settings_group_text(_('SOA_Address_line_2'), 'soa_address2', 'SOA_Address2', {}, size: '48', maxlength: '48') %>
+          <%= raw settings_group_text(_('SOA_Address_line_3'), 'soa_address3', 'SOA_Address3', {}, size: '48', maxlength: '48') %>
+          <%= raw settings_group_text(_('SOA_Address_line_4'), 'soa_address4', 'SOA_Address4', {}, size: '48', maxlength: '48') %>
+          <%= raw settings_group_text(_('Bank_details_line_1'), 'soa_bank_details_line_1', 'SOA_Bank_Details_line_1', {}, size: '48', maxlength: '48') %>
+          <%= raw settings_group_text(_('Bank_details_line_2'), 'soa_bank_details_line_2', 'SOA_Bank_Details_line_2', {}, size: '48', maxlength: '48') %>
+          <%= raw settings_group_text(_('Bank_details_line_3'), 'soa_bank_details_line_3', 'SOA_Bank_Details_line_3', {}, size: '48', maxlength: '48') %>
+          <%= raw settings_group_text(_('Bank_details_line_4'), 'soa_bank_details_line_4', 'SOA_Bank_Details_line_4', {}, size: '48', maxlength: '48') %>
+          <%= raw settings_group_text(_('Bank_details_line_5'), 'soa_bank_details_line_5', 'SOA_Bank_Details_line_5', {}, size: '48', maxlength: '48') %>
+          <%= raw settings_group_text(_('Bank_details_line_6'), 'soa_bank_details_line_6', 'SOA_Bank_Details_line_6', {}, size: '48', maxlength: '48') %>
+          <%= raw settings_group_text(_('Bank_details_line_7'), 'soa_bank_details_line_7', 'SOA_Bank_Details_line_7', {}, size: '48', maxlength: '48') %>
+          <%= raw settings_group_text(_('Bank_details_line_8'), 'soa_bank_details_line_8', 'SOA_Bank_Details_line_8', {}, size: '48', maxlength: '48') %>
+      <% end %>
+    </td>
+  </tr>
+</table>

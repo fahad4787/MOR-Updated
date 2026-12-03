@@ -1,0 +1,121 @@
+<table id="search_details" class="bordered">
+    <tr>
+      <td>
+        <table class="simple">
+
+          <tr>
+            <td><%= _('Username') %>:</td>
+            <td>
+              <%= render 'shared/live_search_field',
+                         object: options[:s_username],
+                         object_name: 'Username',
+                         style: {
+                             class: 'input',
+                             css: 'width:130px;'
+                         },
+                         action_url: {
+                             controller: :users,
+                             action: :get_users_map,
+                             options: {
+                                 show_usernames: true,
+                                 responsible_accountant_id:  accountant? && current_user.show_only_assigned_users == 1 ? current_user_id : nil,
+                                 hidden_users: action.to_s == 'hidden' ? 1 : 0,
+
+                             }
+                         }
+              %>
+            </td>
+            <td><%= _('Agreement_number') %>:</td>
+            <td><%= text_field_tag 's_agr_number', options[:s_agr_number], class: 'input', style: 'width: 130px', maxlength: 30 %></td>
+            <td><%= _('User_ID') %>:</td>
+            <td><%= text_field_tag 's_id', options[:s_id], class: 'input', style: 'width: 130px', maxlength: 30 %></td>
+            <td align="right">
+            <% if search == 1 %>
+              <%= link_to b_cross + _('Clear_search'), action: action, clean: 1 %>
+            <% end %>
+            </td>
+          </tr>
+
+          <tr>
+            <td><%= _('first_name') %>:</td>
+            <td><%= text_field_tag 's_first_name', options[:s_first_name], class: 'input', style: 'width: 130px', maxlength: 30 %></td>
+            <td><%= _('Accounting_number') %>:</td>
+            <td><%= text_field_tag 's_acc_number', options[:s_acc_number], class: 'input', style: 'width: 130px', maxlength: 30 %></td>
+            <td><%= _('Email') %>:</td>
+            <td colspan="2"><%= text_field_tag 's_email', options[:s_email], class: 'input', style: 'width: 130px', maxlength: 30 %></td>
+          </tr>
+
+          <tr>
+            <td><%= _('last_name') %>:</td>
+            <td><%= text_field_tag 's_last_name', options[:s_last_name], class: 'input', style: 'width: 130px', maxlength: 30 %></td>
+            <td><%= _('Company_Personal_ID') %>:</td>
+            <td><%= text_field_tag 's_clientid', options[:s_clientid], class: 'input', style: 'width: 130px', maxlength: 30 %></td>
+            <% unless partner? %>
+              <td><%= _('Subscriptions') %>:</td>
+              <td>
+                <select name="sub_s" style="width: 133px">
+                  <option value="-1" <%= 'selected' if options[:sub_s].to_i == -1 %>><%= _('All') %></option>
+                  <option value="0" <%= 'selected' if options[:sub_s].to_i == 0 %>><%= _('Without_subscriptions') %></option>
+                  <option value="1" <%= 'selected' if options[:sub_s].to_i == 1 %>><%= _('With_subscriptions') %></option>
+                </select>
+              </td>
+            <% else %>
+              <td colspan="2"></td>
+            <% end %>
+            <td></td>
+          </tr>
+
+          <tr>
+            <% if admin? || accountant? %>
+              <td><%= _('User_Type') %>:</td>
+              <td>
+                <select id="user_type" name="user_type" style="width: 133px">
+                  <option value="-1" <%= 'selected' if options[:user_type].to_i == -1 %>><%= _('All') %></option>
+                  <% roles.each do |type| %>
+                    <option value="<%= type.name %>" <%= 'selected' if options[:user_type].to_s == type.name %>><%= type.name %></option>
+                  <% end %>
+                </select>
+              </td>
+            <% else %>
+              <td colspan="2"></td>
+            <% end %>
+            <% if admin? || (accountant? && current_user.show_only_assigned_users != 1) %>
+              <td>
+                <%= _('Responsible_accountant') %>:
+              </td>
+              <td>
+                <% rai_selected_id = options[:responsible_accountant_id] || '-1' %>
+                <%= select_tag('responsible_accountant_id', options_for_select([[_('All'), '-1']] + responsible_accountants.map { |accountant| [nice_user(accountant), accountant.id] }, rai_selected_id), style: 'width: 133px') %>
+              </td>
+            <% else %>
+              <td colspan="2"></td>
+            <% end %>
+            <td colspan="3"></td>
+          </tr>
+
+          <tr>
+            <td colspan="7" height="10px"></td>
+          </tr>
+
+          <tr>
+            <td colspan="7"><%= submit_tag _('Search'), data: { disable_with: _('Processing..') } %></td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+  <script type="text/javascript">
+  Event.observe(window, 'load',  function() {
+    $('user_type').disabled = ($('responsible_accountant_id').value != '-1');
+    $('responsible_accountant_id').disabled = ($('user_type').value != 'user' && $('user_type').value != 'reseller' && $('user_type').value != 'PBX' && $('user_type').value != '-1');
+
+    Event.observe($('responsible_accountant_id'), 'change', function() {
+      $('user_type').disabled = ($('responsible_accountant_id').value != '-1');
+    });
+
+    Event.observe($('user_type'), 'change', function() {
+      $('responsible_accountant_id').disabled = ($('user_type').value != 'user' && $('user_type').value != 'reseller' && $('user_type').value != 'PBX' && $('user_type').value != '-1');
+    });
+  });
+</script>

@@ -1,0 +1,21 @@
+<div id="table_with_paginator" style="width:40%;min-width:400px;">
+  <%= page_select_header(@options[:page], @options[:total_pages], nil, @options) %>
+  <table class="maintable" style="width:100%;">
+    <tr>
+      <th align="left"><%= sortable_list_header('extension', _('Extension'), @options) %></th>
+      <th align="left"><%= _('Used_by') %></th>
+      <th></th>
+    </tr>
+    <% @extensions.each_with_index do |ext, i| %>
+      <tr class="row<%= i % 2 + 1 %>">
+        <td id="extension_<%= ext['id'] %>" align="left"><%= ext['extension'] %></td>
+        <td id="used_by_<%= ext['id'] %>" align="left"><%= raw nice_ext(ext) %></td>
+        <td style="width: 57px" align="center" id="edit_<%= ext['id'] %>">
+          <%= ext_edit_links(ext) %>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+  <br>
+  <%= page_select_header(@options[:page], @options[:total_pages], nil, @options) %>
+</div>

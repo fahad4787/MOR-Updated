@@ -1,0 +1,25 @@
+<%= render 'bulk_management_header', from: @from, till: @till, user: @user, device: @device, dids: @dids, pattern: @pattern  %>
+
+<%= form_tag({action: :add_cloud_pbx_interval, back: 1, user_id: @user.id}.merge(@opts)) do %>
+    <%= hidden_field_tag 'status', "active" %>
+
+    <table class="maintable" width="100%">
+      <tr>
+        <th align="left"> <%= b_trunk %><%= _('Assign_DID_to_Cloud_PBX') %></th>
+      </tr>
+      <tr class="row1">
+        <td>
+          <br/>
+          <%= _('Assign_DID_to_Cloud_PBX') %>
+          <br/>
+          <br/>
+              <%= hidden_field_tag 'device_id', @user.pbx_device_id %>
+              <%= submit_tag(_('Assign_DID'), data: { disable_with: _('Processing..') }) %>
+              <br/>
+              <br/>
+              <br/>
+        </td>
+      </tr>
+    </table>
+    <br/>
+<% end %>

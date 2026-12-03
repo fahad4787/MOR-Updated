@@ -1,0 +1,108 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_blf')) %>
+<%= form_tag action: :assign_device_update, id: @blf_group.id, assigned_device_id: @blf_group_assigned_device.id do %>
+    <table>
+      <tr>
+        <td>
+          <%= _('Extension') %>:
+        </td>
+        <td>
+          <% if can_write %>
+            <%= text_field_tag :extension, params[:extension] || @blf_group_assigned_device.extension, class: 'input', maxlength: 255 %>
+          <% else %>
+            <%= text_field_tag :extension, params[:extension] || @blf_group_assigned_device.extension, class: 'input', maxlength: 255, disabled: true %>
+          <% end %>
+        </td>
+      </tr>
+      <% if user? %>
+          <tr>
+            <td>
+              <%= _('Device') %>:
+            </td>
+            <td>
+              <% if can_write %>
+                <%= select_tag(:device_id, options_for_select(@devices.map { |device| [nice_device_no_pic(device), device.id]}, params[:device_id] || @blf_group_assigned_device.device_id)) %>
+              <% end %>
+            </td>
+          </tr>
+      <% else %>
+          <tr>
+            <td>
+              <%= _('User') %>:
+            </td>
+            <td id = 'user'>
+              <% if can_write %>
+                <%= render('shared/live_search_field',
+                         object: params[:s_user] || @blf_group_assigned_device.device.user.nice_name,
+                         object_id: params[:s_user_id] || @blf_group_assigned_device.device.user_id,
+                         object_name: 'User',
+                         action_url: {controller: :users, action: :get_users_map, options: {show_owned_users_only: true, show_users_only: true}}
+                  )
+                %>
+              <% else %>
+                <%= text_field_tag :s_user, params[:s_user] || @blf_group_assigned_device.device.user.nice_name, class: 'input', maxlength: 255, disabled: true %>
+              <% end %>
+            </td>
+            <td id='devices_name'>
+              <%= _('Device') %>:
+            </td>
+            <td align='center'>
+              <% if can_write %>
+                <span id="user_not_selected_info">
+                  <%= b_exclamation + _('Please_select_User') %>
+                </span>
+              <% end %>
+              <div id='user_devices'>
+                <%= select_tag(:device_id, options_for_select(@live_devices.map { |d| [nice_device_no_pic(d), d.id] }, params[:device_id] || @blf_group_assigned_device.device_id), disabled: !can_write) %>
+              </div>
+            </td>
+          </tr>
+
+          <script type="text/javascript">
+              show_hide_devices();
+
+              new Form.Element.EventObserver('s_user',
+                      function(element, value) {
+                          show_hide_devices();
+                          update_device_dropdown();
+                      }
+              );
+
+              function show_hide_devices() {
+                  if ($('s_user_id').value < 0) {
+                      $('devices_name').style.display = 'none';
+                      $('user_devices').style.display = 'none';
+                      $('user_not_selected_info').show();
+                  } else {
+                      $('devices_name').style.display = '';
+                      $('user_devices').style.display = '';
+                      $('user_not_selected_info').hide();
+                  }
+              }
+
+              function update_device_dropdown() {
+                  if ($('s_user_id').value >= 0) {
+                      new Ajax.Updater('user_devices',
+                              '<%= Web_Dir %>/devices/cli_user_devices',
+                              {
+                                  evalScripts: true,
+                                  onComplete: function(request) {Element.hide('spinner');},
+                                  onLoading: function(request) {Element.show('spinner');},
+                                  parameters:'id=' + encodeURIComponent($('s_user_id').value) + '&only_dropdown=true&add=true'
+                              }
+                      );
+                      <% unless can_write %>
+                        $('user_devices').disabled = true;
+                      <% end %>
+                      <% unless can_write %>
+                        $('user').disabled = true;
+                      <% end %>
+                  }
+              }
+          </script>
+      <% end %>
+    </table>
+    <br/><br/>
+    <% if can_write %>
+      <%= submit_tag _('Update'), data: {disable_with: _('Processing..')} %>
+    <% end %>
+<% end %>

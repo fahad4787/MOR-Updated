@@ -1,0 +1,14 @@
+<b><%= b_user + _('User') %></b>: <%= link_to nice_user(@device.user).to_s, :controller => :users, :action => :edit, :id => @device.user_id %>
+<br/>
+
+<b><%= _('Device') %></b>: <%= link_nice_device(@device) %>
+<br/>
+<br/>
+<% if @device.id != 0 %>
+<%= render 'device_rules', name: _('Device_rules_dst'), rules: @rules_dst, device: @device, type: 'dst' %>
+<% end %>
+<%= render 'device_rules', name: _('Rules_from_group'), rules: @rules_group_dst, device: @device, type: 'dst', group_name: @devicerulegroupname %>
+<% if @device.id != 0 %>
+<%= render 'device_rules', name: _('Device_rules_src'), rules: @rules_src, :device => @device, type: 'src' %>
+<% end %>
+<%= render 'device_rules', name: _('Rules_from_group'), rules: @rules_group_src, device: @device, type: 'src', group_name: @devicerulegroupname %>

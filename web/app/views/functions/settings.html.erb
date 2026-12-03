@@ -1,0 +1,356 @@
+<%= javascript_include_tag "wz_tooltip" %>
+<%= javascript_include_tag "yahoo.color.js" %>
+
+<%= form_tag({:action => 'settings_change'}, :multipart => true) do %>
+    <table height=590>
+    <tr>
+    <td valign="top">
+    <div id="dhtmlgoodies_tabView1">
+    <div class="dhtmlgoodies_aTab">
+      <br/>
+      <br/>
+      <table class="simple" width="100%">
+        <tr>
+          <td width="30"></td>
+          <td><b><%= _('Company') %>:</b></td>
+          <td>      <%= text_field_tag('company', Confline.get_value("Company"), "class" => "input", :size => "35", :maxlength => "50") %>                </td>
+        </tr>
+        <tr>
+          <td></td>
+          <td><b><%= _('Company_Email') %>:</b></td>
+          <td>      <%= text_field_tag('company_email', Confline.get_value("Company_Email"), "class" => "input", :size => "35", :maxlength => "50") %>                </td>
+        </tr>
+        <tr>
+          <td height="10"></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td><b><%= _('Version') %>:</b></td>
+          <td>      <%= text_field_tag('version', Confline.get_value("Version"), "class" => "input", :size => "35", :maxlength => "50") %>                </td>
+        </tr>
+        <tr>
+          <td></td>
+          <td valign="top"><b><%= _('Copyright_Title') %>:</b></td>
+          <td>      <%= text_area_tag('copyright_title', h(Confline.get_value("Copyright_Title").try( :encode, "UTF-8", :invalid => :replace, :undef => :replace, :replace => "?")), "class" => "input", :cols => "32", :rows => "4") %>                </td>
+        </tr>
+        <tr>
+          <td></td>
+          <td valign="top"><b><%= _('Browser_Title') %>:</b></td>
+          <td>      <%= text_field_tag('admin_browser_title', Confline.get_value("Admin_Browser_Title"), "class" => "input", :size => "35", :maxlength => "50") %>                </td>
+        </tr>
+        <tr>
+          <td></td>
+          <td valign="top"><b><%= _('Frontpage_Text') %>:</b></td>
+          <td>      <%= text_area_tag('frontpage_text', h(Confline.get_value2("Frontpage_Text", session[:user_id]).encode("UTF-8", :invalid => :replace, :undef => :replace, :replace => "?")), "class" => "input", :cols => "32", :rows => "4") %>                </td>
+        </tr>
+        <tr>
+          <td></td>
+          <td valign="top"><b><%= _('Login_page_Text') %>:</b></td>
+          <td>      <%= text_area_tag('login_page_text', h(Confline.get_value2("Login_page_Text", session[:user_id])), "class" => "input", :cols => "32", :rows => "4") %>                </td>
+        </tr>
+        <tr>
+          <td></td>
+          <td valign="top"><b><%= _('Logo') %>:</b></td>
+          <td><%= file_field_tag "logo" %></td>
+        </tr>
+        <%= raw setting_boolean(_('Show_logo_on_register_page'), 'show_logo_on_register_page', "Show_logo_on_register_page") %>
+        <tr>
+          <td></td>
+          <td></td>
+          <td><b><%= @logo %></b></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td></td>
+          <td><%= image_tag("/images/#{@logo}", style: 'max-height:120px;', alt: 'Logo') %></td>
+        </tr>
+      </table>
+    </div>
+    <div class="dhtmlgoodies_aTab">
+      <%= render 'settings_registration', countries: @countries, agreement: @agreement,
+                  recaptcha_public_key: @recaptcha_public_key, recaptcha_private_key: @recaptcha_private_key %>
+    </div>
+    <% ["invoices"].each { |tab| %>
+        <div class="dhtmlgoodies_aTab">
+          <%= render "settings_#{tab.to_s}" %>
+        </div>
+    <% } %>
+    <div class="dhtmlgoodies_aTab">
+      <%= render 'settings_emails' %>
+    </div>
+
+    <!--
+                                              <div class="dhtmlgoodies_aTab">
+                                                <br />
+                                                <br />
+                                                <table class="simple" width="100%">
+                                                  <tr>
+                          <td><%= _('Realtime') %></td>
+                          <td><b><%= _('Reload_time') %>:</b></td>
+                          <td><%= text_field_tag('time', Confline.get_value("Realtime_reload_time"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+                          </tr>
+                          <tr>
+                            <td width="30"> <%= _('Usual_text') %></td>
+                            <td><b><%= _('Font_color') %>:</b></td>
+                            <td><%= text_field_tag('colorfield1', Confline.get_value("Usual_text_font_color"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+                          </tr>
+                          <tr>
+                            <td></td>
+                            <td><b><%= _('Font_size') %>:</b></td>
+                            <td><%= text_field_tag('usual_text_font_size', Confline.get_value("Usual_text_font_size"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+                          </tr>
+                          <tr>
+                            <td></td>
+                            <td><b><%= _('Font_style') %>:</b></td>
+                            <td>
+                              <b><%= _('bold') %></b>      <%= check_box_tag 'style_one', value = "2", @style_one == 2 %>
+                              <i><%= _('italic') %></i>    <%= check_box_tag 'style_two', value = "4", @style_two == 4 %>
+                              <u><%= _('underline') %></u> <%= check_box_tag 'style_three', value = "8", @style_three == 8 %>
+                            </td>
+                          </tr>
+                          <tr>
+                            <td></td>
+                            <td><b><%= _('Highlighted_text_color') %>:</b></td>
+                            <td><%= text_field_tag('colorfield2', Confline.get_value("Usual_text_highlighted_text_color"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+                          </tr>
+                          <tr>
+                            <td></td>
+                            <td><b><%= _('Highlighted_text_size') %>:</b>                 </td>
+                            <td><%= text_field_tag('usual_text_highlighted_text_size', Confline.get_value("Usual_text_highlighted_text_size"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+                          </tr>
+                          <tr>
+                            <td></td>
+                            <td><b><%= _('Highlighted_text_style') %>:</b></td>
+                            <td>
+                              <b><%= _('bold') %></b>      <%= check_box_tag 'style_four', value = "2", @style_four == 2 %>
+                              <i><%= _('italic') %></i>    <%= check_box_tag 'style_five', value = "4", @style_five == 4 %>
+                              <u><%= _('underline') %></u> <%= check_box_tag 'style_six', value = "8", @style_six == 8 %>
+                            </td>
+                          </tr>
+                          <tr>
+                            <td><%= _('Header_footer_text') %></td>
+                            <td><b><%= _('Font_color ') %>:</b></td>
+                            <td><%= text_field_tag('colorfield3', Confline.get_value("Header_footer_font_color"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+                          </tr>
+                          <tr>
+                            <td></td>
+                            <td><b><%= _('Font_size') %>:</b></td>
+                            <td><%= text_field_tag('h_f_font_size', Confline.get_value("Header_footer_font_size"), "class" => "input", :size => "35", :maxlength => "50") %>  </td>
+                          </tr>
+                          <tr>
+                            <td></td>
+                            <td><b><%= _('Font_style') %>:</b></td>
+                            <td>
+                              <b><%= _('bold') %></b>      <%= check_box_tag 'style_seven', value = "2", @style_seven == 2 %>
+                              <i><%= _('italic') %></i>    <%= check_box_tag 'style_eight', value = "4", @style_eight == 4 %>
+                              <u><%= _('underline') %></u> <%= check_box_tag 'style_nine', value = "8", @style_nine == 8 %>
+                            </td>
+                          </tr>
+                          <tr>
+                            <td><%= _('Background') %> </td>
+                            <td><b><%= _('Color') %>:</b></td>
+                            <td><%= text_field_tag('colorfield4', Confline.get_value("Background_color"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+                          </tr>
+                          <tr>
+                            <td></td>
+                            <td><b><%= _('Row1_color') %>:</b></td>
+                            <td><%= text_field_tag('colorfield5', Confline.get_value("Row1_color"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+                          </tr>
+                          <tr>
+                            <td></td>
+                            <td><b><%= _('Row2_color') %>:</b>                            </td>
+                            <td><%= text_field_tag('colorfield6', Confline.get_value("Row2_color"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+                          </tr>
+                          <tr>
+                            <td></td>
+                            <td><b><%= _('3_first_rows_color') %>:</b></td>
+                            <td><%= text_field_tag('colorfield7', Confline.get_value("3_first_rows_color"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+                          </tr>
+                          </table>
+                          <script type="text/javascript">
+                            ["1", "2", "3","4","5","6"].each(function(idx) {
+                              new Control.ColorPicker("colorfield" + idx, { IMAGE_BASE : '<%= Web_Dir %>/colorpicker/img/' });
+                              });
+                              new Control.ColorPicker("colorfield7", { "swatch" : "colorbox7" });
+                              </script>
+                          </div>
+          -->
+    <div class="dhtmlgoodies_aTab">
+      <%= render 'settings_various', all_ivrs: @all_ivrs %>
+    </div>
+    <div class="dhtmlgoodies_aTab">
+      <br/>
+      <br/>
+      <table class="simple" width="100%">
+        <tr>
+          <td width="30"></td>
+          <td><b><%= _('Total_tax_name') %>: </b></td>
+          <td></td>
+          <td><%= text_field_tag('total_tax', Confline.get_value("Total_tax_name"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td width="30"></td>
+          <td><b><%= _('Compound_tax') %></b></td>
+          <td></td>
+          <td>
+            <% value = Confline.get_value("Tax_compound", session[:user_id]) -%>
+            <% value == "" ? value = 1 : value = value.to_i -%>
+            <%= check_box_tag("compound_tax", 1, (value == 1)) %>
+          </td>
+          <td></td>
+        </tr>
+        <tr>
+          <td width="30"></td>
+          <td><b><%= _('Tax') %></b></td>
+          <td><b><%= _('Active') %>?</b></td>
+          <td><b><%= _('Name') %></b></td>
+          <td><b><%= _('Value') %></b></td>
+        </tr>
+        <tr>
+          <td width="30"></td>
+          <td><%= _('Tax_1') %></td>
+          <td></td>
+          <td><%= text_field_tag('tax1name', Confline.get_value("Tax_1"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+          <td><%= text_field_tag('tax1value', Confline.get_value("Tax_1_Value").to_f, "class" => "input", :size => "5", :maxlength => "10") %>
+            %
+          </td>
+        </tr>
+        <tr>
+          <td></td>
+          <td><%= _('Tax_2') %></td>
+          <td><%= check_box_tag 'tax2active', value = "1", Confline.get_value2("Tax_2").to_i == 1 %></td>
+          <td><%= text_field_tag('tax2name', Confline.get_value("Tax_2"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+          <td><%= text_field_tag('tax2value', Confline.get_value("Tax_2_Value").to_f, "class" => "input", :size => "5", :maxlength => "10") %>
+            %
+          </td>
+        </tr>
+        <tr>
+          <td></td>
+          <td><%= _('Tax_3') %></td>
+          <td><%= check_box_tag 'tax3active', value = "1", Confline.get_value2("Tax_3").to_i == 1 %></td>
+          <td><%= text_field_tag('tax3name', Confline.get_value("Tax_3"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+          <td><%= text_field_tag('tax3value', Confline.get_value("Tax_3_Value").to_f, "class" => "input", :size => "5", :maxlength => "10") %>
+            %
+          </td>
+        </tr>
+        <tr>
+          <td><br/><br/></td>
+          <td><%= _('Tax_4') %>
+            <br/><br/></td>
+          <td><%= check_box_tag 'tax4active', value = "1", Confline.get_value2("Tax_4").to_i == 1 %>
+            <br/><br/></td>
+          <td><%= text_field_tag('tax4name', Confline.get_value("Tax_4"), "class" => "input", :size => "35", :maxlength => "50") %>
+            <br/><br/></td>
+          <td><%= text_field_tag('tax4value', Confline.get_value("Tax_4_Value").to_f, "class" => "input", :size => "5", :maxlength => "10") %>
+            % <br/><br/></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>
+            <b><%= link_to b_check + _('Apply_to_all_Users'), {:action => 'tax_change', :u => 1}, data: {confirm: _('are_you_sure')}, :method => "post" %></b>
+          </td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>
+            <b><%= link_to b_check + _('Apply_to_all_Calling_Card_Groups'), {:action => 'tax_change', :u => 2}, data: {confirm: _('are_you_sure')}, :method => "post" %></b>
+          </td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>
+            <b><%= link_to b_check + _('Apply_to_all_Vouchers'), {:action => 'tax_change', :u => 3}, data: {confirm: _('are_you_sure')}, :method => "post" %></b>
+          </td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+      </table>
+    </div>
+    <% ['backups', 'api', "functionality", 'calls', "privacy", "visual", "server_load", 'ftp'].each { |tab| %>
+        <div class="dhtmlgoodies_aTab">
+          <br/>
+          <br/>
+          <% if tab == 'calls' %>
+              <%= render 'settings_calls', archive_at_hour: @archive_at_hour,
+                         archive_at_minute: @archive_at_minute, archive_till_hour: @archive_till_hour,
+                         archive_till_minute: @archive_till_minute  %>
+          <% else %>
+              <%= render "settings_#{tab.to_s}" %>
+          <% end %>
+        </div>
+    <% } %>
+    </div>
+    <br/>
+    <br/>
+    <br/>
+    <br/>
+    </td>
+    </tr>
+    <tr>
+      <td>
+        <%= submit_tag _('Save_changes'), data: { disable_with: _('Processing..') } %>
+      </td>
+    </tr>
+    </table>
+<% end %>
+<% content_for :scripts do %>
+    <script type="text/javascript">
+      document.observe('dom:loaded', function() {
+        <% setting_tabs = [_('Global'), _('Registration'), _('Invoices'), _('Emails'), _('Various'), _('Tax'), _('Backups'), _('API'), _('Functionality'), _('Calls'), _('Privacy'), _('Visual'), _('Server_Load'), _('FTP')] -%>
+
+        var setting_tabs = Array('<%= raw setting_tabs.join('\', \'') %>');
+        var anchor = document.location.toString().split('#')[1];
+        var active_tab = 0;
+
+        if (anchor) {
+          active_tab = setting_tabs.indexOf(anchor);
+          if (active_tab < 0) active_tab = 0;
+        }
+
+        initTabs("dhtmlgoodies_tabView1", setting_tabs, active_tab, 800, 1050);
+
+        // Select API tab's elements
+        var allow_api = $('allow_api');
+        var input_fields = [$('allow_get_api'),
+                         $('api_secret_key'),
+                         $('allow_resellers_to_use_admin_tariffs'),
+                         $('xml_api_extension'),
+                         $('api_login_redirect_to_main'),
+                         $('api_allow_registration'),
+                         $('api_allow_payments'),
+                         $('api_payment_confirmation'),
+                         $('devices_check_ballance'),
+                         $('devices_check_rate'),
+                         $('api_disable_hash_checking'),
+                         $('group_regular_calls_by_destination_in_invoices'),
+                         $('admin_location_rules_for_reseller'),
+                         $('admin_quick_forward_rules_for_reseller')];
+
+        change_inputs_state();
+
+        function change_inputs_state() {
+          if (allow_api.checked == true) {
+            for(var i=0,j=input_fields.length; i<j; i++){
+              input_fields[i].enable();
+            };
+          } else {
+            for(var i=0,j=input_fields.length; i<j; i++){
+              input_fields[i].disable();
+            };
+          };
+        }
+
+        allow_api.observe('click', function () {
+          change_inputs_state();
+        });
+      });
+    </script>
+<% end %>

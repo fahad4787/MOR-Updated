@@ -1,0 +1,6 @@
+<%= form_tag(:action => 'pool_create') do %>
+  <%= render 'form' %>
+  <%= submit_tag _('Create'), {data: { disable_with: _('Processing..')}, style: 'margin-left:52px;'} %>
+<% end %>
+
+<br />

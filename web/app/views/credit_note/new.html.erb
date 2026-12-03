@@ -1,0 +1,40 @@
+<%= form_tag :action => 'create' do %>
+    <%= _('Issue_date') %>: <%= select_datetime(@note.issue_date, :end_year => Date.today.year+1, :prefix => "issue_date") %>
+    <br/>
+    <br/>
+    <table>
+      <% if @users and @users.size > 0 %>
+          <tr>
+            <td><%= _("User") %>:</td>
+            <td>
+              <%= render('shared/live_search_field',
+                         object: nil,
+                         object_id: -2,
+                         object_name: 'User',
+                         action_url: {controller: :users, action: :get_users_map,
+                                      options: {show_users_only: true, show_reseller_users: true,
+                                      responsible_accountant_including_owner_users: (accountant_show_assigned_users? ? current_user_id : '')}
+                         }
+                  )
+              %>
+            </td>
+          </tr>
+      <% end %>
+      <tr>
+        <td> <%= _("Number") %>:</td>
+        <td><%= text_field_tag 'number', @note.number, "class" => "input", :size => "15", :maxlength => "30" %></td>
+      </tr>
+      <tr>
+        <td> <%= _("Price") %>:</td>
+        <td><%= text_field_tag 'price', @note.price, "class" => "input", :size => "15", :maxlength => "30" %></td>
+      </tr>
+      <tr>
+        <td> <%= _("Comment") %>:</td>
+        <td><%= text_area_tag :comment, @note.comment, :rows => 5, :style => "width: 100%;", :class => "input" %> </td>
+      </tr>
+    </table>
+    <br/>
+    <% if @users %>
+        <%= submit_tag _('Create'), :method => :post, data: { disable_with: _('Processing..') } %>
+    <% end %>
+<% end %>

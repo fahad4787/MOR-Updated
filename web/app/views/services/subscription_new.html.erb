@@ -1,0 +1,271 @@
+<div class="nb"><%= b_user + "#{_('user')}" %>: <%= link_nice_user(@user) %></div>
+<br>
+<% sub_service = @sub.service %>
+<%= form_tag action: :subscription_create, id: @user.id, added: Time.now do %>
+    <table class="simple">
+      <tr>
+        <td valign="top"><%= _('Service') %>:</td>
+        <td>
+          <% if subscriptions_dropdown? %>
+            <%= select_tag 'services[]', options_for_select(@dropdown_services.map { |ser| ["#{ser.name}, #{_('Price')}: #{nice_number(ser.price)}", ser.id, {type: ser.servicetype.to_s}] }, params[:services][0].to_i) %>
+          <% else %>
+            <%= render 'shared/live_search_field',
+                object: sub_service.present? ? "#{@sub.service.name}, #{_('Price')}: #{nice_number(sub_service.price)}" : '',
+                object_id: sub_service.present? ? @sub.service_id : '-2',
+                object_name: "Service",
+                style: {
+                  class: 'input',
+                  dropdown_width: '200px',
+                  css: 'width:200px;'
+                },
+                action_url: {
+                  controller: :services,
+                  action: :services_livesearch,
+                  options: {
+                    show_price: 1
+                  }
+                }
+              %>
+            <span><input type="text" id="service_units" class="input" value="1" maxlength="3" size="5" />&nbsp;<%= _('Units') %></span>
+            <span id="add_service" style="cursor:pointer;top:4px;position:relative;"><%= b_add %></span>
+            <table id="services_list">
+              <% @services.try(:each) do |service| %>
+                <tr>
+                  <td style="width:200px;"><input type="hidden" value="<%= service.id %>" name="services[]">
+                    <%= service.name %>,&nbsp;<%= _('Price') %>:&nbsp;<%= nice_number(service.price) %>
+                  </td>
+                  <td onclick="this.parentNode.remove();" style="cursor:pointer;"><%= b_delete %></td>
+                </tr>
+              <% end %>
+            </table>
+          <% end %>
+        </td>
+      </tr>
+      <tr>
+        <td><%= _('Memo') %>:</td>
+        <td><%= text_field_tag 'subscription[memo]', @sub.memo, class: 'input', size: 50, maxlength: 150, id: 'subscription_memo' %></td>
+      </tr>
+      <tr>
+        <td><%= _('Discount') %>:</td>
+        <td><%= text_field_tag 'subscription[discount_percent]', @sub.discount_percent, class: 'input', size: 10, maxlength: 6, id: 'subscription_discount' %>&nbsp;%</td>
+      </tr>
+      <tr>
+        <td><%= _('Date') %>:</td>
+        <td><%= nice_date_time Time.now.to_fs(:db) %></td>
+      </tr>
+      <tr>
+        <td colspan="2">
+          <%= b_info + "#{_('Activation_start')} and #{_('Activation_end')} #{_('values_in_system_time_zone')}: #{nice_system_time_string}" %>
+        </td>
+      </tr>
+      <tr>
+        <td><%= _('Activation_start') %>:</td>
+        <td>
+          <%= select_datetime(@sub.activation_start, end_year: Time.zone.now.year + 10, prefix: 'activation_start', use_month_numbers: false) %>
+        </td>
+      </tr>
+      <tr id="activation_end">
+        <td><%= _('Activation_end') %>:</td>
+        <td>
+          <%= select_datetime(@sub.activation_end, end_year: Time.zone.now.year + 10, prefix: 'activation_end', use_month_numbers: false) %>
+          <%= hidden_field_tag 'until_canceled', 0, id: 'until_canceled_hidden' %>
+          <%= check_box_tag 'until_canceled', 1, @until_canceled == 1, onchange: 'no_end(this)' %> <%= "#{_('until_canceled')}?" %>
+        </td>
+      </tr>
+      <tr id="no_expire_checkbox">
+        <td><%= _('subscription_no_expire') %>:</td>
+        <td><%= check_box_tag 'no_expire', 1, @sub.no_expire == 1 %></td>
+      </tr>
+      <%= hidden_field_tag 'subscription[added]', Time.now, {id: 'subscription_added'} %>
+    </table>
+    <br/>
+    <%= submit_tag _('Create'), data: {disable_with: _('Processing..')} %>
+<% end %>
+<script type="text/javascript">
+  no_end(document.getElementById('until_canceled'));
+  function set_activation_end_state(value) {
+      $('activation_end_year').disabled = value;
+      $('activation_end_month').disabled = value;
+      $('activation_end_day').disabled = value;
+      $('activation_end_hour').disabled = value;
+      $('activation_end_minute').disabled = value;
+  }
+
+  function no_end(checkbox) {
+      if (checkbox.checked) {
+         set_activation_end_state(true)
+      }
+      else{
+         set_activation_end_state(false)
+      }
+  }
+ </script>
+<% if subscriptions_dropdown? %>
+  <script type="text/javascript">
+    prepare_params();
+    $j('#services_').change(prepare_params);
+    $j('#until_canceled').change(prepare_params);
+
+    function prepare_params() {
+        var servicetype = $j('#services_ :selected').attr('type');
+        var checkbox_value = $('until_canceled').checked;
+
+        show_by_servicetype(servicetype, checkbox_value);
+    }
+
+    function show_by_servicetype(servicetype, no_expiration) {
+        switch(servicetype) {
+            case 'one_time_fee':
+                $('no_expire_checkbox').style.visibility = 'hidden';
+                $('activation_end').hide();
+
+                $('activation_start_year').enable();
+                $('activation_start_month').enable();
+                $('activation_start_day').enable();
+                $('activation_start_hour').enable();
+                $('activation_start_minute').enable();
+
+                $('activation_end_year').disable();
+                $('activation_end_month').disable();
+                $('activation_end_day').disable();
+                $('activation_end_hour').disable();
+                $('activation_end_minute').disable();
+
+                break;
+            case 'periodic_fee':
+                $('no_expire_checkbox').style.visibility = 'hidden';
+                $('activation_end').show();
+
+                $('activation_start_year').enable();
+                $('activation_start_month').enable();
+                $('activation_start_day').enable();
+                $('activation_start_hour').enable();
+                $('activation_start_minute').enable();
+
+                if (no_expiration == true) {
+                    $('activation_end_year').disable();
+                    $('activation_end_month').disable();
+                    $('activation_end_day').disable();
+                    $('activation_end_hour').disable();
+                    $('activation_end_minute').disable();
+                } else {
+                    $('activation_end_year').enable();
+                    $('activation_end_month').enable();
+                    $('activation_end_day').enable();
+                    $('activation_end_hour').enable();
+                    $('activation_end_minute').enable();
+                }
+
+                break;
+            case 'flat_rate':
+                $('no_expire_checkbox').style.visibility = 'visible';
+                $('activation_end').show();
+
+                $('activation_start_year').enable();
+                $('activation_start_month').enable();
+                $('activation_start_day').disable();
+                $('activation_start_hour').disable();
+                $('activation_start_minute').disable();
+
+                if (no_expiration == true) {
+                    $('activation_end_year').disable();
+                    $('activation_end_month').disable();
+                    $('activation_end_day').disable();
+                    $('activation_end_hour').disable();
+                    $('activation_end_minute').disable();
+                } else {
+                    $('activation_end_year').enable();
+                    $('activation_end_month').enable();
+                    $('activation_end_day').disable();
+                    $('activation_end_hour').disable();
+                    $('activation_end_minute').disable();
+                }
+
+                break;
+            case 'dynamic_flat_rate':
+                $('no_expire_checkbox').style.visibility = 'visible';
+                $('activation_end').show();
+
+                $('activation_start_year').enable();
+                $('activation_start_month').enable();
+                $('activation_start_day').enable();
+                $('activation_start_hour').disable();
+                $('activation_start_minute').disable();
+
+                if (no_expiration == true) {
+                    $('activation_end_year').disable();
+                    $('activation_end_month').disable();
+                    $('activation_end_day').disable();
+                    $('activation_end_hour').disable();
+                    $('activation_end_minute').disable();
+                } else {
+                    $('activation_end_year').enable();
+                    $('activation_end_month').enable();
+                    $('activation_end_day').disable();
+                    $('activation_end_hour').disable();
+                    $('activation_end_minute').disable();
+                }
+
+                break;
+            default:
+                $('no_expire_checkbox').style.visibility = 'hidden';
+                $('activation_end').show();
+
+                $('activation_start_year').enable();
+                $('activation_start_month').enable();
+                $('activation_start_day').enable();
+                $('activation_start_hour').enable();
+                $('activation_start_minute').enable();
+
+                if (no_expiration == true) {
+                    $('activation_end_year').disable();
+                    $('activation_end_month').disable();
+                    $('activation_end_day').disable();
+                    $('activation_end_hour').disable();
+                    $('activation_end_minute').disable();
+                } else {
+                    $('activation_end_year').enable();
+                    $('activation_end_month').enable();
+                    $('activation_end_day').enable();
+                    $('activation_end_hour').enable();
+                    $('activation_end_minute').enable();
+                }
+        }
+    }
+  </script>
+<% else %>
+  <script type="text/javascript">
+    jQuery(document).ready(function($) {
+      $("#add_service").on("click", function() {
+        var $service_id_input = $("#s_service_id"),
+            $service_name_input = $("#s_service"),
+            $service_list = $("#services_list");
+
+        var service_id = $service_id_input.val()
+        if (parseInt(service_id) <= 0) {
+          return;
+        }
+
+        var units = $('#service_units').val();
+
+        if (parseInt(units) <= 0 || isNaN(units)){
+          units = 1;
+          $('#service_units').val(1);
+        }
+
+        for(i = 0; i < units; i++){
+          $service_list.prepend(
+            '<tr>' +
+              '<td nowrap style="width:200px;"><input type="hidden" value="' + service_id + '" name="services[]">' +
+                $service_name_input.val() +
+              '</td>' +
+              '<td onclick="this.parentNode.remove();" style="cursor:pointer;"><%= b_delete %></td>' +
+            '</tr>'
+          );
+        }
+        $service_name_input.val("");
+        $service_id_input.val("-2");
+      });
+    });
+</script>
+<% end %>

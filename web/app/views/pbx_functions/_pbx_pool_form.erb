@@ -1,0 +1,11 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_pbx_pools')) %>
+<table class="simple">
+  <tr>
+    <td><%= _('Name') %>:</td>
+    <td><%= f.text_field(:name, class: 'input', :size => '27', maxlength:'255', disabled: !can_write) %></td>
+  </tr>
+  <tr>
+    <td><%= _('Comment') %>:</td>
+    <td><%= f.text_area(:comment, class: 'input', cols: '32', rows: '4', disabled: !can_write) %></td>
+  </tr>
+</table>

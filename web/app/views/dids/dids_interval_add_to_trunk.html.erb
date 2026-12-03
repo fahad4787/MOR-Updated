@@ -1,0 +1,30 @@
+<%= render 'bulk_management_header', from: @from, till: @till, user: @user, device: @device, dids: @dids, pattern: @pattern  %>
+
+<%= form_tag({:action => 'update', :back => 1}.merge(@opts)) do %>
+    <%= hidden_field_tag 'status', "active" %>
+    <table class="maintable" width="100%">
+      <tr>
+        <th align="left"> <%= b_trunk %><%= _('Assign_did_to_Trunk') %></th>
+      </tr>
+      <tr class="row1">
+        <td>
+          <br/><%=raw _('Assign_did_to_trunk_expanded') %>
+          <br/>
+          <br/>
+          <% if @available_trunks.size > 0 %>
+              <%= b_trunk %>
+              <%= select_tag 'device_id', options_for_select(@available_trunks.map { |dev| description = ' - ' + dev.description.to_s if dev.description.to_s.length > 0; ["#{nice_user(dev.user)} - #{nice_device(dev, image: false)}" + description.to_s, dev.id]}, Confline.get_value('Default_trunk_for_did', session[:user_id]).to_i) %>
+              <br/>
+              <br/>
+              <%= submit_tag(_('Assign'), data: { disable_with: _('Processing..') }) %>
+              <br/>
+          <% else %>
+              <%= _('No_free_trunks_for_did') %>
+              <br/>
+              <br/>
+          <% end %>
+        </td>
+      </tr>
+    </table>
+    <br/>
+<% end %>

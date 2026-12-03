@@ -1,0 +1,36 @@
+<b><%= _('pbx_pool') %>: <%= link_to @pbx_pool.name, {action: 'pbx_pool_edit', id: @pbx_pool.id} %></b>
+</br>
+</br>
+</br>
+<div id="table_with_paginator" >
+<%= page_select_header(@options[:page], @options[:total_pages], nil, @options) %>
+<table class="maintable" style="min-width:35%">
+  <tr>
+    <th align="left"><%= _('User') %></th>
+    <th></th>
+    <th></th>
+  </tr>
+  <% @pbx_pool_users.each_with_index do |user, i| %>
+    <tr class="row<%= (i % 2 + 1).to_s %>">
+      <td id="user_<%= user.id %>" align="left"><%= link_to nice_user(user), {:controller => 'users', :action => 'edit', :id => user.id} %></td>
+      <td style="width: 57px" align="center" id="edit_<%= user.id %>"><%= link_to b_edit, {:controller => 'users', :action => 'edit', :id => user.id} %></td>
+      <td style="width: 57px" id="show_devices_<%= user.id %>" align="center"><%= link_to(b_device + ("(#{user.devices.size})"), {:controller => 'devices', :action => 'show_devices', :id => user.id}, :id => "show_devices_link_"+user.id.to_s) if user.is_user? %></td>
+    </tr>
+  <% end %>
+</table>
+<br/>
+<%= page_select_header(@options[:page], @options[:total_pages], nil, @options) %>
+</div>
+<% content_for :scripts do %>
+  <script>
+    function toggleUserSelect() {
+      $j('#user_select').toggle();
+    }
+    $j(document).ready(function(){
+      var maintable_width = $j('.maintable').width();
+    $j('#table_with_paginator').width(maintable_width);
+    $j('.maintable').width(maintable_width);
+
+  });
+  </script>
+<% end %>

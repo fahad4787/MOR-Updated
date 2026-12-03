@@ -1,0 +1,97 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_blf')) %>
+<%= form_tag action: :assign_device_create, id: @blf_group.id do %>
+    <table>
+      <tr>
+        <td>
+          <%= _('Extension') %>:
+        </td>
+        <td>
+          <%= text_field_tag :extension, params[:extension].to_s, class: 'input', maxlength: 255, disabled: !can_write %>
+        </td>
+      </tr>
+      <% if user? %>
+          <tr>
+            <td>
+              <%= _('Device') %>:
+            </td>
+            <td>
+              <%= select_tag(:device_id, options_for_select(@devices.map { |device| [nice_device_no_pic(device), device.id]}, params[:device_id].to_i)) %>
+            </td>
+          </tr>
+      <% else %>
+          <tr>
+            <td>
+              <%= _('User') %>:
+            </td>
+            <td>
+              <% if can_write %>
+                <%= render('shared/live_search_field',
+                         object: params[:s_user],
+                         object_id: params[:s_user_id] || '-2',
+                         object_name: 'User',
+                         action_url: {controller: :users, action: :get_users_map, options: {show_owned_users_only: true, show_users_only: true}}
+                  )
+                %>
+              <% else %>
+                <%= text_field_tag :s_user, params[:s_user].to_s, class: 'input', maxlength: 255, disabled: true %>
+              <% end %>
+            </td>
+            <td id='devices_name'>
+              <%= _('Device') %>:
+            </td>
+            <td align='center'>
+              <span id="user_not_selected_info">
+                 <%= b_exclamation + _('Please_select_User') %>
+              </span>
+              <div id='user_devices'>
+                <% if can_write %>
+                  <%= select_tag(:device_id, options_for_select(@live_devices.map { |d| [nice_device_no_pic(d), d.id] }, params[:device_id].to_i)) %>
+                <% end %>
+              </div>
+            </td>
+          </tr>
+
+          <script type="text/javascript">
+              show_hide_devices();
+              update_device_dropdown();
+
+              new Form.Element.EventObserver('s_user',
+                      function(element, value) {
+                          show_hide_devices();
+                          update_device_dropdown();
+                      }
+              );
+
+              function show_hide_devices() {
+                  if ($('s_user_id').value < 0) {
+                      $('devices_name').style.display = 'none';
+                      $('user_devices').style.display = 'none';
+                      $('user_not_selected_info').show();
+                  } else {
+                      $('devices_name').style.display = '';
+                      $('user_devices').style.display = '';
+                      $('user_not_selected_info').hide();
+                  }
+              }
+
+              function update_device_dropdown() {
+                  if ($('s_user_id').value >= 0) {
+                      new Ajax.Updater('user_devices',
+                              '<%= Web_Dir %>/devices/cli_user_devices',
+                              {
+                                  evalScripts: true,
+                                  onComplete: function(request) {Element.hide('spinner');},
+                                  onLoading: function(request) {Element.show('spinner');},
+                                  parameters:'id=' + encodeURIComponent($('s_user_id').value) + '&only_dropdown=true&add=true'
+                              }
+                      );
+                  }
+              }
+          </script>
+      <% end %>
+    </table>
+    <br/><br/>
+    <% if can_write %>
+      <%= submit_tag _('Assign'), data: {disable_with: _('Processing..')} %>
+    <% end %>
+<% end %>

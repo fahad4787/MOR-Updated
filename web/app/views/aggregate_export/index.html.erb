@@ -1,0 +1,20 @@
+<%= link_to(b_add + _('Add_new_Export'), action: :new) if can_write_stats? %>
+<br/><br/>
+<table class="maintable" width="35%">
+  <tr>
+    <th align="left"><%= _('Name') %></th>
+    <% if can_write_stats? %>
+      <th width="10%"></th>
+      <th width="10%"></th>
+    <% end %>
+  </tr>
+  <% @agg_exports.each_with_index do |agg_export, index| %>
+    <tr class="row<%= (index % 2 + 1) %>">
+      <td align="left" id="name_<%= agg_export.id %>"><%= agg_export.name %></td>
+      <% if can_write_stats? %>
+        <td align="center" id="edit_<%= agg_export.id %>"><%= link_to b_edit, {action: :edit, id: agg_export.id} %></td>
+        <td align="center" id="destroy_<%= agg_export.id %>"><%= link_to b_delete, {action: :destroy, id: agg_export.id}, {data: {confirm: _('are_you_sure')}, method: :post, id: "delete_link_#{agg_export.id}"} %></td>
+      <% end %>
+    </tr>
+  <% end %>
+</table>

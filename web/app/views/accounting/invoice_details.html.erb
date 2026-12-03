@@ -1,0 +1,261 @@
+<%= link_to b_back + _('Back_to_Invoices'), :action => :invoices %>
+<br /><br />
+<%= render 'timezone_notice' %>
+<% type = @invoice.invoice_type -%>
+<% invoice_paid = (@invoice.paid == 1) -%>
+<% nice_number_hash = { change_decimal: session[:change_decimal], global_decimal: session[:global_decimal] } %>
+<% reseller_or_partner = (!@user.is_reseller? && !@user.is_partner?) %>
+<% invoice_prepaid = !((@invoice.invoice_type.downcase == 'prepaid') and (@invoice_invoicedetails.count == 1) and (@invoice_invoicedetails.first.name.include?('Manual Payment')))%>
+<%= form_for :invoice, url: { action: 'update_invoice_details', id: @invoice.id }, html: {id: 'invoice_update_form'} do |f| %>
+<table width="80%">
+  <tr>
+    <td width="60%" rowspan='2' style='vertical-align: top;'>
+
+        <table width="95%" class="maintable">
+          <% row_name, row_num = row_with_number('2') %>
+          <tr class=<%= row_name %>>
+            <th align="left"><%= _('User') %>:</th>
+            <td id="user" align="right"> <%= link_nice_user(@user) %> </td>
+          </tr>
+
+          <% row_name, row_num = row_with_number(row_num) %>
+          <tr class=<%= row_name %>>
+            <th align="left"><%= _('Invoice_number') %>:</th>
+            <td id="number" align="right"> <%= @invoice.number %> </td>
+          </tr>
+
+          <% row_name, row_num = row_with_number(row_num) %>
+          <tr class=<%= row_name %>>
+            <th align="left"><%= _('Invoice_type') %>:</th>
+            <td id="invoice_type" align="right"> <%= @invoice.invoice_type.to_s.capitalize %>  </td>
+          </tr>
+
+          <% row_name, row_num = row_with_number(row_num) %>
+          <tr class=<%= row_name %>>
+            <th align="left"><%= _('Period_start') %>:</th>
+            <td id="period_start" align="right"> <%= nice_date(@invoice.period_start, 0) %> </td>
+          </tr>
+
+          <% row_name, row_num = row_with_number(row_num) %>
+          <tr class=<%= row_name %>>
+            <th align="left"><%= _('Period_end') %>:</th>
+            <td id="period_end" align="right"> <%= nice_date(@invoice.period_end, 0) %> </td>
+          </tr>
+
+          <% row_name, row_num = row_with_number(row_num) %>
+          <tr class=<%= row_name %>>
+            <th align="left"><%= _('Time_zone') %>:</th>
+            <td id="time_zone" align="right"> <%= @invoice.timezone %> </td>
+          </tr>
+
+          <% row_name, row_num = row_with_number(row_num) %>
+          <tr class=<%= row_name %>>
+            <th align="left"><%= _('Issue_date') %>:</th>
+            <td id="issue_date" align="right"> <%= nice_date(@invoice.issue_date, 0) %> </td>
+          </tr>
+
+          <% unless invoice_paid %>
+            <% row_name, row_num = row_with_number(row_num) %>
+            <tr class=<%= row_name %>>
+              <th align="left"><%= _('Create_payment_for_completed_invoice') %>:</th>
+              <td id="create_payment_td" align="right"> <%= check_box_tag 'create_payment', "1", false %> </td>
+            </tr>
+
+            <% row_name, row_num = row_with_number(row_num) %>
+            <tr class=<%= row_name %>>
+              <th align="left"><%= _('Payment_date') %>:</th>
+              <td id="issue_date" align="right">
+                <%= Time.now.strftime("%Y-%m-") %><%= select_day(@day_selection) %>
+              </td>
+            </tr>
+          <% end %>
+
+          <% row_name, row_num = row_with_number(row_num) %>
+          <tr class=<%= row_name %>>
+            <th align="left"><%= _('Paid') %>:</th>
+            <td id="paid" align="right">
+            <% if invoice_paid %>
+              <%= image_submit_tag 'icons/check.png', title: _('Mark_as_unpaid'), id: 'image_paid' %>
+            <% else %>
+              <%= image_submit_tag 'icons/cross.png', title: _('Mark_as_paid'), id: 'image_not_paid' %>
+            <% end %>
+            </td>
+          </tr>
+
+          <% row_name, row_num = row_with_number(row_num) %>
+          <tr class=<%= row_name %>>
+            <th align="left"><%= _('Invoice_sent_manually') %>:</th>
+            <td id="manually" align="right">
+              <%= link_to(b_cross, :action => 'sent_invoice', :id => @invoice.id, :status => "manually", :title => _('Mark_as_sent')) if @invoice.sent_manually == 0 %>
+              <%= link_to(b_check, :action => 'sent_invoice', :id => @invoice.id, :status => "manually", :title => _('Mark_as_not_send')) if @invoice.sent_manually == 1 %>
+            </td>
+          </tr>
+
+          <% if invoice_paid %>
+            <% row_name, row_num = row_with_number(row_num) %>
+            <tr class=<%= row_name %>>
+              <th align="left"><%= _('Paid_date') %>:</th>
+              <td id="paid_date" align="right"><%= nice_date @invoice.paid_date if invoice_paid %> </td>
+            </tr>
+          <% end %>
+
+          <% row_name, row_num = row_with_number(row_num) %>
+          <tr class=<%= row_name %>>
+            <th align="left"><%= _('Price') %>:</th>
+            <td id="price" align="right"><%= @invoice.nice_invoice_number(@invoice.converted_price(@invoice.invoice_exchange_rate), nice_number_hash) %> </td>
+          </tr>
+
+          <% row_name, row_num = row_with_number(row_num) %>
+          <tr class=<%= row_name %>>
+            <th align="left"><%= _('Price_with_VAT') %>:</th>
+            <td id="full_price" align="right"> <%= @invoice.nice_invoice_number(@invoice.converted_price_with_vat(@invoice.invoice_exchange_rate), nice_number_hash) %></td>
+          </tr>
+
+          <% row_name, row_num = row_with_number(row_num) %>
+          <tr class=<%= row_name %>>
+            <th align="left"><%= _('Currency') %>:</th>
+            <td id="currency" align="right"> <%= @invoice.invoice_currency.to_s.upcase %></td>
+          </tr>
+
+          <% row_name, row_num = row_with_number(row_num) %>
+          <tr class=<%= row_name %>>
+            <th align="left"><%= _('Recalculate_invoice') %>:</th>
+            <td id="recalculate" align="right">
+              <% if !invoice_paid and !@invoice.invoice_was_send? %>
+                  <%= link_to b_refresh, {:action => "invoice_recalculate", :id => @invoice.id}, :method => :post, data: {confirm: _('are_you_sure')} %>
+              <% else %>
+                  <%= _('Invoice_already_paid_or_sent') %>
+              <% end %>
+            </td>
+          </tr>
+        </table>
+
+    </td>
+    <td style='vertical-align: top;'>
+      <%= render 'user_details_form', f: f, countries: @countries %>
+    </td>
+  </tr>
+  <tr>
+    <td style='vertical-align: bottom;'>
+      <table width="100%" class="maintable">
+        <% row_name, row_num = row_with_number(row_num) %>
+        <tr class=<%= row_name %>>
+          <th align="left"><%= _('invoice_xlsx') %>:
+            <%= form_tag action: 'method_to_avoid_invoice_update' do %><% end %>
+          </th>
+          <td align="center">
+            <%= form_tag action: :export_invoice_to_xlsx, id: @invoice.id, as_pdf: 1 do %>
+              <%= image_submit_tag 'icons/pdf.png', title: _('Invoice_XLSX_as_PDF') %>
+            <% end %>
+          </td>
+          <td align="center">
+            <%= form_tag action: :export_invoice_to_xlsx, id: @invoice.id do %>
+              <%= image_submit_tag 'icons/excel.png', title: _('invoice_xlsx') %>
+            <% end %>
+          </td>
+        </tr>
+        <% row_name, row_num = row_with_number(row_num) %>
+        <tr class=<%= row_name %>>
+          <th align="left"><%= _('Invoice_simplified') %>:</th>
+          <td align="center">
+            <%= form_tag action: 'generate_invoice_pdf', id: @invoice.id do %>
+              <%= image_submit_tag 'icons/pdf.png', title: _('Invoice_simplified') %>
+            <% end %>
+          </td>
+          <td align="center">
+            <%= form_tag action: 'generate_invoice_csv', id: @invoice.id do %>
+              <%= image_submit_tag 'icons/excel.png', :title => _('Invoice_simplified') %>
+            <% end %>
+          </td>
+        </tr>
+        <% if invoice_prepaid %>
+        <% row_name, row_num = row_with_number(row_num) %>
+        <tr class=<%= row_name %>>
+          <th align="left"><%= _('Invoice_detailed') %>:</th>
+          <td align="center">
+            <%= form_tag :action => 'generate_invoice_detailed_pdf', :id => @invoice.id do %>
+                <%= image_submit_tag 'icons/pdf.png', :title => _('Invoice_detailed') %>
+            <% end %>
+          </td>
+          <td align="center">
+            <%= form_tag :action => 'generate_invoice_detailed_csv', :id => @invoice.id do %>
+                <%= image_submit_tag 'icons/excel.png', :title => _('Invoice_detailed') %>
+            <% end %>
+          </td>
+        </tr>
+        <% if reseller_or_partner %>
+          <% row_name, row_num = row_with_number(row_num) %>
+          <tr class=<%= row_name %>>
+            <th align="left"><%= _('Invoice_by_CallerID') %>:</th>
+            <td align="center">
+              <%= form_tag :action => 'generate_invoice_by_cid_pdf', :id => @invoice.id do %>
+                  <%= image_submit_tag 'icons/pdf.png', :title => _('Invoice_by_CallerID') %>
+              <% end %>
+            </td>
+            <td align="center">
+              <%= form_tag :action => 'generate_invoice_by_cid_csv', :id => @invoice.id do %>
+                  <%= image_submit_tag 'icons/excel.png', :title => _('Invoice_by_CallerID') %>
+              <% end %>
+            </td>
+          </tr>
+          <% row_name, row_num = row_with_number(row_num) %>
+          <tr class=<%= row_name %>>
+            <th align="left"><%= _('Invoice_destinations') %>:</th>
+            <td></td>
+            <td align="center">
+              <%= form_tag :action => 'generate_invoice_destinations_csv', :id => @invoice.id do %>
+                  <%= image_submit_tag 'icons/excel.png', :title => _('Invoice_destinations') %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      <% end %>
+      </table>
+    </td>
+  </tr>
+  <tr>
+    <td height="20"></td>
+  </tr>
+  <tr>
+    <td width="60%" valign="top">
+      <% if [:admin, :accountant].include?(session[:usertype].to_sym) or session[:user_id] == @invoice.user.owner_id %>
+        <table width="95%">
+          <tr>
+            <td><b><%= _("Comment") %>:</b></td>
+          </tr>
+          <tr>
+            <td>
+              <%= f.text_area :comment, :class => 'input', :rows => 5, :style => "width: 100%;" %>
+            </td>
+          </tr>
+        </table>
+      <% end %>
+    </td>
+    <td width="20%" valign="top">
+      <%= link_to b_forward + _('Invoice_details'), { action: 'invoice_details_list', id: @invoice.id } %>
+    </td>
+  </tr>
+  <tr>
+    <td height="10"></td>
+  </tr>
+  <tr>
+    <td><%= submit_tag _('Update'), data: { disable_with: _('Processing..') }, id: 'invoice_details_submit' %></td></td>
+  </tr>
+</table>
+<% end %>
+<script type="text/javascript">
+  +function($){
+     var paidUrl = '<%= Web_Dir + "/accounting/pay_invoice/#{@invoice.id}" %>';
+
+     paidStatusChangeButtonCallback = function(event){
+         event.preventDefault();
+         oldUrl = $('#invoice_update_form').attr('action');
+         $('#invoice_update_form').attr('action', paidUrl).submit();
+         $('#invoice_update_form').attr('action', oldUrl);
+     }
+
+    $('#image_paid').click(paidStatusChangeButtonCallback);
+    $('#image_not_paid').click(paidStatusChangeButtonCallback);
+
+  }(jQuery);
+</script>

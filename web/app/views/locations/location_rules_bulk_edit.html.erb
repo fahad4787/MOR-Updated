@@ -1,0 +1,462 @@
+<% if @location.user_id != corrected_current_user.id %>
+  <div id="error">
+    These rules will replace your current rules!
+  </div>
+<% end %>
+
+<%= link_to b_back + _('Exit_edit_mode'), action: :location_rules, id: @location.id %>
+<br><br>
+
+<b>
+  <%= _('Location') + ": " %>
+  <% if @location.name == 'Global' %>
+    <%= _('Default_location') %>
+  <% else %>
+    <%= @location.name %>
+  <% end %>
+</b>
+
+<%= form_tag action: :location_rules_bulk_update, id: @location.id do %>
+  <br>
+  <b><%= _('Destination_rules') %></b>
+  <br><br>
+
+  <table width="100%" class="maintable">
+    <tr>
+      <% if @location.user_id == corrected_current_user.id %>
+        <th align="center"><%= _('Enabled') %>?</th>
+      <% end %>
+      <th align="left"><%= _('Name') %></th>
+      <th align="left"><%= _('Cut') %></th>
+      <th align="left"><%= _('Add') %></th>
+      <th align="right"><%= _('Min_len') %></th>
+      <th align="right"><%= _('Max_len') %></th>
+      <% if @location.user_id == corrected_current_user.id %>
+        <th align="left" <%= tooltip(_('Change_User_Tariff_to_this_Tariff'), _('Change_User_Tariff_to_this_Tariff_explained')) %>>
+          <%= _('Change_User_Tariff_to_this_Tariff') %>
+        </th>
+        <% if allow_manage_providers? || accountant? %>
+          <th align="left" <%= tooltip(_('Change_User_LCR_to_this_LCR'), _('Change_User_LCR_to_this_LCR_explained')) %>>
+            <%= _('Change_User_LCR_to_this_LCR') %>
+          </th>
+          <th align="center">
+            <%= _('Route_to_Did') %>
+          </th>
+        <% end %>
+        <th align="left" <%= tooltip(_('Change_Calls_owner'), _('Change_User_Device_to_this_Device_explained')) %>>
+          <%= _('Change_calls_owner') %>
+        </th>
+      <% end %>
+    </tr>
+    <% @rules_dst.each_with_index do |rule, index| %>
+      <tr class="row<%= (index % 2 + 1) %> <%= rule_error_class(rule) %>" <%= rule_error_tooltip(rule) %>>
+        <% if @location.user_id == corrected_current_user.id %>
+          <td align="center">
+            <%= hidden_field_tag("rules_dst[#{rule.id}][enabled]", 0) %>
+            <%= check_box_tag("rules_dst[#{rule.id}][enabled]", 1, rule.enabled.to_i == 1) %>
+          </td>
+        <% end %>
+        <td align="left">
+          <%= text_field_tag("rules_dst[#{rule.id}][name]", rule.name, class: 'input', size: 25, maxlength: 50) %>
+        </td>
+        <td align="left">
+          <%= text_field_tag("rules_dst[#{rule.id}][cut]", rule.cut, class: 'input', size: 10, maxlength: 20) %>
+        </td>
+        <td align="left">
+          <%= text_field_tag("rules_dst[#{rule.id}][add]", rule.add, class: 'input', size: 10, maxlength: 20) %>
+        </td>
+        <td align="right">
+          <%= text_field_tag("rules_dst[#{rule.id}][minlen]", rule.minlen, class: 'input', size: 15, maxlength: 15) %>
+        </td>
+        <td align="right">
+          <%= text_field_tag("rules_dst[#{rule.id}][maxlen]", rule.maxlen, class: 'input', size: 15, maxlength: 15) %>
+        </td>
+        <% if @location.user_id == corrected_current_user.id %>
+          <td align="left">
+            <%= select_tag(
+              "rules_dst[#{rule.id}][tariff_id]",
+              options_for_select([['', nil]] + @tariffs.map { |tf| [tf.name, tf.id] }, rule.tariff_id),
+              disabled: @tariffs.empty?, style: 'min-width:100px;max-width:250px;')
+            %>
+          </td>
+          <% if allow_manage_providers? || accountant? %>
+            <td align="left">
+              <%= select_tag(
+                "rules_dst[#{rule.id}][lcr_id]",
+                options_for_select([['', nil]] + @lcrs.map { |lc| [lc.name, lc.id] }, rule.lcr_id),
+                disabled: @lcrs.empty?, style: 'min-width:100px;max-width:250px;')
+              %>
+            </td>
+            <td align="left">
+              <span style="position:relative;">
+                <input title="DID live search" class="did_livesearch input" type="text" size="30"
+                value="<%= rule.did.try(:did) %>" <%= "disabled" if @hide_dids %>>
+                <table class="did_list_ls" id="did_list_<%= rule.id %>"></table>
+                <%= hidden_field_tag("rules_dst[#{rule.id}][did_id]", rule.did_id || -2, class: 'did_id') %>
+              </span>
+            </td>
+          <% end %>
+        <% end %>
+
+        <td align="left">
+          <%= render 'shared/live_search_field',
+            object: nice_user(rule.device.try(:user)),
+            object_id: rule.device.try(:user_id),
+            object_name: "user_#{rule.id}",
+            object_title: 'User',
+            style: {
+              class: 'users_ls input'
+            },
+            action_url: {
+              controller: :users,
+              action: :get_users_map,
+              options: {
+                show_users_with_devices_only: true,
+                show_reseller_users: true
+              }
+            }
+          %>
+          <%= hidden_field_tag("rules_dst[#{rule.id}][device_id]", '-2') %>
+          <span id="s_user_<%= rule.id %>_devices" class="s_user_devices">
+            <%
+              user = rule.device.try(:user)
+              devices = user.devices.get_unhidden_devices(rule.device_id) if user.present?
+            %>
+            <% if devices && devices.size > 0 %>
+              <%= _('Device') %>:
+              <%= select_tag("rules_dst[#{rule.id}][device_id]", options_for_select([[_('Select_device'), '-1']] +
+                devices.map { |dev| [nice_device(dev, image: false), dev.id] }, rule.device_id)
+              ) %>
+            <% end %>
+          </span>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+
+  <br/><br/>
+  <b><%= _('CallerID_rules') %></b>
+  <br><br>
+
+  <table width="100%" class="maintable">
+    <tr>
+      <% if (accountant? && session[:acc_manage_locations].to_i == 2) || admin? || reseller? %>
+        <% if  @location.user_id == corrected_current_user.id %>
+          <th align="center"><%= _('Enabled') %>?</th>
+        <% end %>
+      <% end %>
+      <th align="left"><%= _('Name') %></th>
+      <th align="left"><%= _('Cut') %></th>
+      <th align="left"><%= _('Add') %></th>
+      <th align="right"><%= _('Min_len') %></th>
+      <th align="right"><%= _('Max_len') %></th>
+      <% if @location.user_id == corrected_current_user.id %>
+        <th align="left" <%= tooltip(_('Change_User_Tariff_to_this_Tariff'), _('Change_User_Tariff_to_this_Tariff_explained')) %>>
+          <%= _('Change_User_Tariff_to_this_Tariff') %>
+        </th>
+        <% if allow_manage_providers? || accountant? %>
+          <th align="left" <%= tooltip(_('Change_User_LCR_to_this_LCR'), _('Change_User_LCR_to_this_LCR_explained')) %>>
+            <%= _('Change_User_LCR_to_this_LCR') %>
+              <th align="center">
+                <%= _('Route_to_Did') %>
+              </th>
+          </th>
+        <% end %>
+        <th align="center"><%= _('Change_CallerID_name') %></th>
+      <% end %>
+    </tr>
+    <% @rules_src.each_with_index do |rule, index| %>
+      <tr class="row<%= (index % 2 + 1) %> <%= rule_error_class(rule) %>" <%= rule_error_tooltip(rule) %>>
+        <% if (accountant? && session[:acc_manage_locations].to_i == 2) || admin? || reseller? %>
+          <% if @location.user_id == corrected_current_user.id %>
+            <td align="center">
+              <%= hidden_field_tag("rules_src[#{rule.id}][enabled]", 0) %>
+              <%= check_box_tag("rules_src[#{rule.id}][enabled]", 1, rule.enabled.to_i == 1) %>
+            </td>
+          <% end %>
+        <% end %>
+        <td align="left">
+          <%= text_field_tag("rules_src[#{rule.id}][name]", rule.name, class: 'input', size: 25, maxlength: 50) %>
+        </td>
+        <td align="left">
+          <%= text_field_tag("rules_src[#{rule.id}][cut]", rule.cut, class: 'input', size: 10, maxlength: 20) %>
+        </td>
+        <td align="left">
+          <%= text_field_tag("rules_src[#{rule.id}][add]", rule.add, class: 'input', size: 10, maxlength: 20) %>
+        </td>
+        <td align="right">
+          <%= text_field_tag("rules_src[#{rule.id}][minlen]", rule.minlen, class: 'input', size: 15, maxlength: 15) %>
+        </td>
+        <td align="right">
+          <%= text_field_tag("rules_src[#{rule.id}][maxlen]", rule.maxlen, class: 'input', size: 15, maxlength: 15) %>
+        </td>
+        <% if @location.user_id == corrected_current_user.id %>
+          <td align="left">
+            <%= select_tag(
+              "rules_src[#{rule.id}][tariff_id]",
+              options_for_select([['', nil]] + @tariffs.map { |tf| [tf.name, tf.id] }, rule.tariff_id),
+              disabled: @tariffs.empty?, style: 'min-width:100px;max-width:250px;')
+            %>
+          </td>
+          <% if allow_manage_providers? || accountant? %>
+            <td align="left">
+              <%= select_tag(
+                "rules_src[#{rule.id}][lcr_id]",
+                options_for_select([['', nil]] + @lcrs.map { |lc| [lc.name, lc.id] }, rule.lcr_id),
+                disabled: @lcrs.empty?, style: 'min-width:100px;max-width:250px;')
+              %>
+            </td>
+            <td align="left">
+            <span style="position:relative;">
+                <input title="DID live search" class="did_livesearch input" type="text" size="30"
+                 value="<%= rule.did.try(:did) %>" <%= "disabled" if @hide_dids %>>
+                <table class="did_list_ls" id="did_list_<%= rule.id %>"></table>
+               <%= hidden_field_tag("rules_dst[#{rule.id}][did_id]", rule.did_id || -2, class: 'did_id') %>
+            </span>
+          </td>
+          <% end %>
+          <td align="center">
+            <%= hidden_field_tag("rules_src[#{rule.id}][change_callerid_name]", 0) %>
+            <%= check_box_tag("rules_src[#{rule.id}][change_callerid_name]", 1, rule.change_callerid_name.to_i == 1) %>
+          </td>
+        <% end %>
+      </tr>
+    <% end %>
+  </table>
+  <br><br>
+
+  <b><%= _('Combined_rules') %></b>
+  <br><br>
+
+  <table width="100%" class="maintable">
+    <tr>
+      <% if (accountant? && session[:acc_manage_locations].to_i == 2) || admin? || reseller? %>
+        <% if  @location.user_id == corrected_current_user.id %>
+          <th align="center"><%= _('Enabled') %>?</th>
+        <% end %>
+      <% end %>
+      <th align="left"><%= _('Name') %></th>
+      <th align="left"><%= _('Number') %></th>
+      <th align="left"><%= _('Cut') %></th>
+      <th align="left"><%= _('Add') %></th>
+      <th align="right"><%= _('Min_len') %></th>
+      <th align="right"><%= _('Max_len') %></th>
+      <% if @location.user_id == corrected_current_user.id %>
+        <th align="left" <%= tooltip(_('Change_User_Tariff_to_this_Tariff'), _('Change_User_Tariff_to_this_Tariff_explained')) %>>
+          <%= _('Change_User_Tariff_to_this_Tariff') %>
+        </th>
+        <% if allow_manage_providers? || accountant? %>
+          <th align="left" <%= tooltip(_('Change_User_LCR_to_this_LCR'), _('Change_User_LCR_to_this_LCR_explained')) %>>
+            <%= _('Change_User_LCR_to_this_LCR') %>
+          </th>
+          <th align="center">
+            <%= _('Route_to_Did') %>
+          </th>
+        <% end %>
+        <th align="left" <%= tooltip(_('Change_Calls_owner'), _('Change_User_Device_to_this_Device_explained')) %>>
+          <%= _('Change_calls_owner') %>
+        </th>
+        <th align="center"><%= _('Change_CallerID_name') %></th>
+      <% end %>
+    </tr>
+    <% @rules_combined.each_with_index do |rule, index| %>
+      <tr class="row<%= (index % 2 + 1) %> <%= rule_error_class(rule) %>" <%= rule_error_tooltip(rule) %>>
+        <% if (accountant? && session[:acc_manage_locations].to_i == 2) || admin? || reseller? %>
+          <% if @location.user_id == corrected_current_user.id %>
+            <td align="center" rowspan="2">
+              <%= hidden_field_tag("rules_combined[#{rule.id}][enabled]", 0) %>
+              <%= check_box_tag("rules_combined[#{rule.id}][enabled]", 1, rule.enabled.to_i == 1) %>
+            </td>
+          <% end %>
+        <% end %>
+        <td align="left" rowspan="2">
+          <%= text_field_tag("rules_combined[#{rule.id}][name]", rule.name, class: 'input', size: 25, maxlength: 50) %>
+        </td>
+        <td align="left">       <%= _('Destination') %> </td>
+        <td align="left">
+          <%= text_field_tag("rules_combined[#{rule.id}][cut]", rule.cut, class: 'input', size: 10, maxlength: 20) %>
+        </td>
+        <td align="left">
+          <%= text_field_tag("rules_combined[#{rule.id}][add]", rule.add, class: 'input', size: 10, maxlength: 20) %>
+        </td>
+        <td align="right">
+          <%= text_field_tag("rules_combined[#{rule.id}][minlen]", rule.minlen, class: 'input', size: 15, maxlength: 15) %>
+        </td>
+        <td align="right">
+          <%= text_field_tag("rules_combined[#{rule.id}][maxlen]", rule.maxlen, class: 'input', size: 15, maxlength: 15) %>
+        </td>
+        <% if @location.user_id == corrected_current_user.id %>
+          <td align="left" rowspan="2">
+            <%= select_tag(
+              "rules_combined[#{rule.id}][tariff_id]",
+              options_for_select([['', nil]] + @tariffs.map { |tf| [tf.name, tf.id] }, rule.tariff_id),
+              disabled: @tariffs.empty?, style: 'min-width:100px;max-width:250px;')
+            %>
+          </td>
+          <% if allow_manage_providers? || accountant? %>
+            <td align="left" rowspan="2">
+              <%= select_tag(
+                "rules_combined[#{rule.id}][lcr_id]",
+                options_for_select([['', nil]] + @lcrs.map { |lc| [lc.name, lc.id] }, rule.lcr_id),
+                disabled: @lcrs.empty?, style: 'min-width:100px;max-width:250px;')
+              %>
+            </td>
+            <td align="left" rowspan="2">
+              <span style="position:relative;">
+                <input title="DID live search" class="did_livesearch input" type="text" size="30"
+                value="<%= rule.did.try(:did) %>" <%= "disabled" if @hide_dids %>>
+                <table class="did_list_ls" id="did_list_<%= rule.id %>"></table>
+                <%= hidden_field_tag("rules_combined[#{rule.id}][did_id]", rule.did_id || -2, class: 'did_id') %>
+              </span>
+            </td>
+          <% end %>
+                  <td align="left" rowspan="2">
+          <%= render 'shared/live_search_field',
+            object: nice_user(rule.device.try(:user)),
+            object_id: rule.device.try(:user_id),
+            object_name: "user_#{rule.id}",
+            object_title: 'User',
+            style: {
+              class: 'users_ls input'
+            },
+            action_url: {
+              controller: :users,
+              action: :get_users_map,
+              options: {
+                show_users_with_devices_only: true,
+                show_reseller_users: true
+              }
+            }
+          %>
+          <%= hidden_field_tag("rules_combined[#{rule.id}][device_id]", '-2') %>
+          <span id="s_user_<%= rule.id %>_devices" class="s_user_devices">
+            <%
+              user = rule.device.try(:user)
+              devices = user.devices.get_unhidden_devices(rule.device_id) if user.present?
+            %>
+            <% if devices && devices.size > 0 %>
+              <%= _('Device') %>:
+              <%= select_tag("rules_combined[#{rule.id}][device_id]", options_for_select([[_('Select_device'), '-1']] +
+                devices.map { |dev| [nice_device(dev, image: false), dev.id] }, rule.device_id)
+              ) %>
+            <% end %>
+          </span>
+        </td>
+          <td align="center" rowspan="2">
+            <%= hidden_field_tag("rules_combined[#{rule.id}][change_callerid_name]", 0) %>
+            <%= check_box_tag("rules_combined[#{rule.id}][change_callerid_name]", 1, rule.change_callerid_name.to_i == 1) %>
+          </td>
+        <% end %>
+      </tr>
+      <tr class="row<%= (index % 2 + 1) %>" >
+
+        <td align="left"><%= select_tag("rules_combined[#{rule.id}][combined_source]", options_for_select([[_('source_rules'), 0],[_('Source_by_location_group'), 1]], rule.locationgroup_id > 0 ? 1 : 0),disabled: corrected_current_user.locationgroups.size <= 0) %></td>
+        <td align="left" class="select_manual_<%= rule.id %>">
+          <%= text_field_tag("rules_combined[#{rule.id}][src_cut]", rule.src_cut, class: 'input', size: 10, maxlength: 20) %>
+        </td>
+        <td align="left" class="select_manual_<%= rule.id %>">
+          <%= text_field_tag("rules_combined[#{rule.id}][src_add]", rule.src_add, class: 'input', size: 10, maxlength: 20) %>
+        </td>
+        <td align="right" class="select_manual_<%= rule.id %>">
+          <%= text_field_tag("rules_combined[#{rule.id}][src_minlen]", rule.src_minlen, class: 'input', size: 15, maxlength: 15) %>
+        </td>
+        <td align="right" class="select_manual_<%= rule.id %>">
+          <%= text_field_tag("rules_combined[#{rule.id}][src_maxlen]", rule.src_maxlen, class: 'input', size: 15, maxlength: 15) %>
+        </td>
+        <td align="left" id="select_location_group_<%= rule.id %>" colspan = "4">
+          <%= select_tag("rules_combined[#{rule.id}][locationgroup_id]", options_for_select(corrected_current_user.locationgroups.map {|group| [group.name, group.id]}, rule.locationgroup_id)) %>
+        </td>
+      </tr>
+      <script type="text/javascript">
+  jQuery(document).ready(function($){
+    var source = $("#rules_combined_<%= rule.id %>_combined_source");
+    var select_location_group = $('#select_location_group_<%= rule.id %>');
+    var select_columns = $('.select_manual_<%= rule.id %>');
+    var group = <%= rule.locationgroup_id > 0 %>;
+    if (group){
+      select_location_group.show();
+      select_columns.hide();
+    }
+    else{
+      select_location_group.hide();
+      select_columns.show();
+    }
+    source.change(function(){
+      if ($(this).val() == 1){
+        select_location_group.show();
+        select_columns.hide();
+      }else{
+        select_location_group.hide();
+        select_columns.show();
+      }
+    });
+  });
+</script>
+    <% end %>
+  </table>
+  <br><br>
+
+  <%= submit_tag _('Save_changes') %>
+<% end %>
+
+<script type="text/javascript">
+  jQuery(document).ready(function($){
+    // User live search related scripts
+    $(".users_ls").on("click", function() {
+      $(".users_ls").not(this).each(function(){
+        $(this).siblings("table").empty();
+      });
+    });
+
+    $(".users_ls").on("change", function() {
+      var userId = $(this).siblings("#" + $(this).attr("id") + "_id").val(),
+          userDevices = $("#" + $(this).attr("id") + "_devices"),
+          id = $(this).attr("id").split("_").slice(-1)[0],
+          userIdEnc = encodeURIComponent(userId);
+      $.get("<%= url_for(controller: :devices, action: :cli_user_devices, add: -1) %>" +
+        "&id=" + userIdEnc + "&did=" + userIdEnc + "&select_name=" +
+        encodeURIComponent("rules_dst[" + id + "][device_id]"),
+        function(data) {
+          userDevices.html(parseInt(userId) > 0 ? data : "");
+        });
+    });
+
+    // Did live search related scripts
+    $(".did_livesearch").on("click", function() {
+      var didSearch = $(this),
+          didList = $(this).siblings(".did_list_ls"),
+          didId = $(this).siblings(".did_id");
+
+      $(".did_livesearch").not(this).each(function(){
+        $(this).siblings(".did_list_ls").empty();
+      });
+
+      if ($(this).val() == "") {
+        $(this).siblings(".did_list_ls").html("");
+        $.get("<%= url_for(action: :get_did_map, empty_click: true) %>",
+          function(data) { didList.html(data); });
+      }
+
+      $(this).on("keyup", function() {
+        var val = $(this).val();
+        $.get("<%= url_for(action: :get_did_map, did_livesearch: "") %>" +
+          encodeURIComponent(val),
+          function(data) {
+            if (val == "") didId.val('-2');
+            didList.html(data);
+          });
+      });
+
+      didList.on("mouseover", function() {
+        $(this).find("td").on("click", function() {
+          var id = $(this).attr("id");
+          didId.val(id);
+          if (parseInt(id) > 0) {
+            didSearch.val($(this).text());
+            didList.empty();
+          }
+        });
+      });
+    });
+  });
+</script>

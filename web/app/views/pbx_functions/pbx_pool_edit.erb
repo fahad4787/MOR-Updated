@@ -1,0 +1,8 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_pbx_pools')) %>
+<%= form_for(:pbx_pool, url: {action: 'pbx_pool_update', id: @pbx_pool.id}) do |f| %>
+  <%= render 'pbx_pool_form', f: f %>
+  <br/>
+  <% if can_write %>
+    <%= submit_tag _('Save_changes'), data: { disable_with: _('Processing..') } %>
+  <% end %>
+<% end %>

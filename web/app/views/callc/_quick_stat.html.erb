@@ -1,0 +1,231 @@
+<% show_data = quick_stats[0].present? # If done by Elasticsearch, first value will be 'false' when it is not possible to connect to Elasticsearch %>
+<% if detailed_quick_stats_active? %>
+    <br/>
+  <table width="50%" class="maintable" id='quick_stats_table'>
+    <tr>
+      <th align="center" rowspan="2" nowrap="true"></th>
+      <th align="center" rowspan="2" nowrap="true"><%= _('This_day') %></th>
+      <th align="center" rowspan="2" nowrap="true"><%= _('This_month') %></th>
+      <th align="center" colspan="3" nowrap="true"><%= _('For_last') %></th>
+    </tr>
+    <tr>
+      <th align="center" nowrap="true"><%= _('24_hours') %></th>
+      <th align="center" nowrap="true"><%= _('14_days') %></th>
+      <th align="center" nowrap="true"><%= _('6_months') %></th>
+    </tr>
+    <tr class="row1">
+      <td nowrap="true"><b><%= _('Calls') %></b></td>
+      <td id="day_calls" nowrap="true" align="center">
+        <%= link_to quick_stats[6], controller: 'stats', action: 'last_calls', search_on: "1", date_from: date_for_last_calls('day_from'), date_till: date_for_last_calls('day_till'), "s_user"=>"", "s_user_id"=>"-2", "s_device"=>"", "s_call_type"=>"answered", "s_hgc"=>"0", "s_provider"=>"all", "s_source"=>"", "s_destination"=>"", "s_did_pattern"=>"", "s_reseller"=>"all", "s_did_provider"=>"all", "s_card_number"=>"", "s_card_pin"=>"", "s_card_id"=>"" if show_data %>
+      </td>
+      <td id="month_calls" nowrap="true" align="center">
+        <%= link_to quick_stats[0], controller: 'stats', action: 'last_calls', search_on: "1", date_from: date_for_last_calls('month_from'), date_till: date_for_last_calls('month_till'), "s_user"=>"", "s_user_id"=>"-2", "s_device"=>"", "s_call_type"=>"answered", "s_hgc"=>"0", "s_provider"=>"all", "s_source"=>"", "s_destination"=>"", "s_did_pattern"=>"", "s_reseller"=>"all", "s_did_provider"=>"all", "s_card_number"=>"", "s_card_pin"=>"", "s_card_id"=>"" if show_data %>
+      </td>
+      <td id="calls__24hours" nowrap="true" align="center">
+        <%= link_to quick_stats[14], controller: 'stats', action: 'last_calls', search_on: "1", date_from: date_for_last_calls('from_24hours'), date_till: date_for_last_calls('till_24hours'), "s_user"=>"", "s_user_id"=>"-2", "s_device"=>"", "s_call_type"=>"answered", "s_hgc"=>"0", "s_provider"=>"all", "s_source"=>"", "s_destination"=>"", "s_did_pattern"=>"", "s_reseller"=>"all", "s_did_provider"=>"all", "s_card_number"=>"", "s_card_pin"=>"", "s_card_id"=>"" if show_data %>
+      </td>
+      <td id="calls_14days" nowrap="true" align="center">
+        <%= link_to quick_stats[21], controller: 'stats', action: 'last_calls', search_on: "1", date_from: date_for_last_calls('from_14days'), date_till: date_for_last_calls('till_14days'), "s_user"=>"", "s_user_id"=>"-2", "s_device"=>"", "s_call_type"=>"answered", "s_hgc"=>"0", "s_provider"=>"all", "s_source"=>"", "s_destination"=>"", "s_did_pattern"=>"", "s_reseller"=>"all", "s_did_provider"=>"all", "s_card_number"=>"", "s_card_pin"=>"", "s_card_id"=>"" if show_data %>
+      </td>
+      <td id="calls_6months" nowrap="true" align="center">
+        <%= link_to quick_stats[28], controller: 'stats', action: 'last_calls', search_on: "1", date_from: date_for_last_calls('from_6months'), date_till: date_for_last_calls('till_6months'), "s_user"=>"", "s_user_id"=>"-2", "s_device"=>"", "s_call_type"=>"answered", "s_hgc"=>"0", "s_provider"=>"all", "s_source"=>"", "s_destination"=>"", "s_did_pattern"=>"", "s_reseller"=>"all", "s_did_provider"=>"all", "s_card_number"=>"", "s_card_pin"=>"", "s_card_id"=>"" if show_data %>
+      </td>
+    </tr>
+    <tr class="row2">
+      <td nowrap="true"><b><%= _('Duration') %></b></td>
+      <td id="day_duration" nowrap="true" align="center"><%= nice_time(quick_stats[7], true) if show_data %></td>
+      <td id="month_duration" nowrap="true" align="center"><%= nice_time(quick_stats[1], true) if show_data %></td>
+      <td id="duration_24hours" nowrap="true" align="center"><%= nice_time(quick_stats[15], true) if show_data %></td>
+      <td id="duration_14days" nowrap="true" align="center"><%= nice_time(quick_stats[22], true) if show_data %></td>
+      <td id="duration_6months" nowrap="true" align="center"><%= nice_time(quick_stats[29], true) if show_data %></td>
+    </tr>
+    <% if admin? or reseller? %>
+      <tr class="row1">
+        <td nowrap="true"><b><%= _('Revenue') %></b></td>
+        <td id="day_cost" nowrap="true" align="center"><%= nice_number(quick_stats[9].to_d * ex) if show_data %></td>
+        <td id="month_cost" nowrap="true" align="center"><%= nice_number(quick_stats[3].to_d * ex) if show_data %></td>
+        <td id="cost_24hours" nowrap="true" align="center"><%= nice_number(quick_stats[17].to_d * ex) if show_data %></td>
+        <td id="cost_14days" nowrap="true" align="center"><%= nice_number(quick_stats[24].to_d * ex) if show_data %></td>
+        <td id="cost_6months" nowrap="true" align="center"><%= nice_number(quick_stats[31].to_d * ex) if show_data %></td>
+      </tr>
+      <tr class="row2">
+        <td nowrap="true"><b><%= _('Did_owner_cost') %></b></td>
+        <td id="day_did_owner_cost" nowrap="true" align="center"><%= nice_number(quick_stats[11].to_d * ex) if show_data %></td>
+        <td id="month_did_owner_cost" nowrap="true" align="center"><%= nice_number(quick_stats[5].to_d * ex) if show_data %></td>
+        <td id="did_owner_cost_24hours" nowrap="true" align="center"><%= nice_number(quick_stats[19].to_d * ex) if show_data %></td>
+        <td id="did_owner_cost_14days" nowrap="true" align="center"><%= nice_number(quick_stats[26].to_d * ex) if show_data %></td>
+        <td id="did_owner_cost_6months" nowrap="true" align="center"><%= nice_number(quick_stats[33].to_d * ex) if show_data %></td>
+      </tr>
+      <tr class="row1">
+        <td nowrap="true"><b><%= _('Selfcost') %></b></td>
+        <td id="day_selfcost" nowrap="true" align="center"><%= nice_number(quick_stats[8].to_d * ex) if show_data %></td>
+        <td id="month_selfcost" nowrap="true" align="center"><%= nice_number(quick_stats[2].to_d * ex) if show_data %></td>
+        <td id="selfcost_24hours" nowrap="true" align="center"><%= nice_number(quick_stats[16].to_d * ex) if show_data %></td>
+        <td id="selfcost_14days" nowrap="true" align="center"><%= nice_number(quick_stats[23].to_d * ex) if show_data %></td>
+        <td id="selfcost_6months" nowrap="true" align="center"><%= nice_number(quick_stats[30].to_d * ex) if show_data %></td>
+      </tr>
+      <tr class="row2">
+        <td nowrap="true"><b><%= _('Profit') %></b></td>
+        <td id="day_profit" nowrap="true" align="center"><%= nice_number(quick_stats[10].to_d * ex) if show_data %></td>
+        <td id="month_profit" nowrap="true" align="center"><%= nice_number(quick_stats[4].to_d * ex) if show_data %></td>
+        <td id="profit_24hours" nowrap="true" align="center"><%= nice_number(quick_stats[18].to_d * ex) if show_data %></td>
+        <td id="profit_14days" nowrap="true" align="center"><%= nice_number(quick_stats[25].to_d * ex) if show_data %></td>
+        <td id="profit_6months" nowrap="true" align="center"><%= nice_number(quick_stats[32].to_d * ex) if show_data %></td>
+      </tr>
+      <tr class="row1">
+        <td nowrap="true"><b><%= _('Margin') %></b></td>
+        <td id="day_margin" nowrap="true" align="center"><%= number_to_percentage(quick_stats[12], precision: 0, format: "%n %")  if show_data %></td>
+        <td id="month_margin" nowrap="true" align="center"><%= number_to_percentage(quick_stats[13], precision: 0, format: "%n %")  if show_data %></td>
+        <td id="margin_24hours" nowrap="true" align="center"><%= number_to_percentage(quick_stats[20], precision: 0, format: "%n %")  if show_data %></td>
+        <td id="margin_14days" nowrap="true" align="center"><%= number_to_percentage(quick_stats[27], precision: 0, format: "%n %")  if show_data %></td>
+        <td id="margin_6months" nowrap="true" align="center"><%= number_to_percentage(quick_stats[34], precision: 0, format: "%n %")  if show_data %></td>
+      </tr>
+    <% end %>
+  </table>
+<% else %>
+  <table class="nb" width="50%">
+    <tr>
+      <td style="height: 10px"></td>
+    </tr>
+    <tr>
+      <th class="bottom_border" align="left" colspan=2 nowrap="true"> <%= _('This_month') %>:</th>
+    </tr>
+    <tr>
+      <td nowrap="true"><%= _('Calls') %>:</td>
+      <td id="month_calls" nowrap="true">
+      <%= link_to quick_stats[0], controller: 'stats', action: 'last_calls', search_on: "1", date_from: date_for_last_calls('month_from'), date_till: date_for_last_calls('month_till'), "s_user"=>"", "s_user_id"=>"-2", "s_device"=>"", "s_call_type"=>"answered", "s_hgc"=>"0", "s_provider"=>"all", "s_source"=>"", "s_destination"=>"", "s_did_pattern"=>"", "s_reseller"=>"all", "s_did_provider"=>"all", "s_card_number"=>"", "s_card_pin"=>"", "s_card_id"=>"" if show_data %>
+      </td>
+    </tr>
+    <tr>
+      <td nowrap="true"><%= _('Duration') %>:</td>
+      <td id="month_duration" nowrap="true"><%= nice_time(quick_stats[1]) if show_data %> </td>
+    </tr>
+    <% if admin? or reseller? %>
+        <tr>
+          <td nowrap="true"><%= _('Revenue') %>:</td>
+          <td id="month_cost" nowrap="true"><%= nice_number(quick_stats[3].to_d * ex) if show_data %></td>
+        </tr>
+        <tr>
+          <td nowrap="true"><%= _('Selfcost') %>:</td>
+          <td id="month_selfcost" nowrap="true"><%= nice_number(quick_stats[2].to_d * ex) if show_data %></td>
+        </tr>
+        <tr>
+          <td nowrap="true"><%= _('Profit') %>:</td>
+          <td id="month_profit" nowrap="true"><%= nice_number(quick_stats[4].to_d * ex) if show_data %></td>
+        </tr>
+        <tr>
+          <td nowrap="true"><%= _('Margin') %>:</td>
+          <td id="month_margin" nowrap="true"><%= number_to_percentage(quick_stats[13], precision: 0, format: "%n %")  if show_data %></td>
+        </tr>
+        <% if admin? %>
+          <tr>
+            <td nowrap="true"><%= _('Did_owner_cost') %>:</td>
+            <td id="month_did_owner_cost" nowrap="true"><%= nice_number(quick_stats[5].to_d * ex) if show_data %></td>
+          </tr>
+        <% end %>
+    <% end %>
+    <tr>
+      <td style="height: 10px"></td>
+    </tr>
+    <tr>
+      <th class="bottom_border" align="left" colspan=2 nowrap="true">                     <%= _('This_day') %>:</th>
+    </tr>
+    <tr>
+      <td nowrap="true"><%= _('Calls') %>:</td>
+      <td id="day_calls" nowrap="true">
+      <%= link_to quick_stats[6], controller: 'stats', action: 'last_calls', search_on: "1", date_from: date_for_last_calls('day_from'), date_till: date_for_last_calls('day_till'), "s_user"=>"", "s_user_id"=>"-2", "s_device"=>"", "s_call_type"=>"answered", "s_hgc"=>"0", "s_provider"=>"all", "s_source"=>"", "s_destination"=>"", "s_did_pattern"=>"", "s_reseller"=>"all", "s_did_provider"=>"all", "s_card_number"=>"", "s_card_pin"=>"", "s_card_id"=>"" if show_data %>
+      </td>
+    </tr>
+    <tr>
+      <td nowrap="true"><%= _('Duration') %>:</td>
+      <td id="day_duration" nowrap="true"><%= nice_time(quick_stats[7]) if show_data %> </td>
+    </tr>
+    <% if admin? or reseller? %>
+        <tr>
+          <td nowrap="true"><%= _('Revenue') %>:</td>
+          <td id="day_cost" nowrap="true"><%= nice_number(quick_stats[9].to_d * ex) if show_data %></td>
+        </tr>
+        <tr>
+          <td nowrap="true"><%= _('Selfcost') %>:</td>
+          <td id="day_selfcost" nowrap="true"><%= nice_number(quick_stats[8].to_d * ex) if show_data %></td>
+        </tr>
+        <tr>
+          <td nowrap="true"><%= _('Profit') %>:</td>
+          <td id="day_profit" nowrap="true"><%= nice_number(quick_stats[10].to_d * ex) if show_data %></td>
+        </tr>
+        <tr>
+          <td nowrap="true"><%= _('Margin') %>:</td>
+          <td id="day_margin" nowrap="true"><%= number_to_percentage(quick_stats[12], precision: 0, format: "%n %") if show_data %></td>
+        </tr>
+        <% if admin? %>
+          <tr>
+            <td nowrap="true"><%= _('Did_owner_cost') %>:</td>
+            <td id="day_did_owner_cost" nowrap="true"><%= nice_number(quick_stats[11].to_d * ex) if show_data %></td>
+          </tr>
+        <% end %>
+    <% end %>
+  </table>
+<% end %>
+<table class="nb" width="50%">
+  <% if !(admin? || accountant?) %>
+      <tr>
+        <td style="height: 10px"></td>
+      </tr>
+      <tr>
+        <th class="bottom_border" align="left" colspan=2 nowrap="true"> <%= _('Finances') %>:</th>
+      </tr>
+      <tr>
+        <td nowrap="true"><%= _('Account') %>:</td>
+        <td nowrap="true">
+          <% if user.postpaid? %>
+              <%= _('Postpaid') %>
+          <% else %>
+              <%= _('Prepaid') %>
+          <% end %>
+        </td>
+      </tr>
+      <tr>
+        <td nowrap="true"><%= _('Balance') %>:</td>
+        <td nowrap="true"><%= nice_number(user.balance.to_f  * Currency.count_exchange_rate(user.currency.name, session[:show_currency])) %> <%= session[:show_currency] %> <%= "(" + (nice_number(user.get_tax.apply_tax(user.balance.to_f) * Currency.count_exchange_rate(user.currency.name, session[:show_currency]))) + " " + session[:show_currency] + " "+ _('With_TAX') + ")" if user.get_tax.sum_tax.to_f != 0.to_f %></td>
+      </tr>
+      <% if user.postpaid? %>
+          <tr>
+            <td nowrap="true"><%= _('Credit') %>:</td>
+            <td nowrap="true"><%= nice_credit(user, session[:show_currency]) %>
+              <% if not user.credit_unlimited? %>
+                  <%= session[:show_currency] %>
+              <% end %>
+            </td>
+          </tr>
+      <% end %>
+  <% end %>
+
+  <% if allow_manage_providers? %>
+      <tr>
+        <td style="height: 10px"></td>
+      </tr>
+      <tr>
+        <th class="bottom_border" align="left" colspan=2 nowrap="true"> <%= _('Now') %>:</th>
+      </tr>
+      <tr>
+        <td nowrap="true"><%= _('Active_Calls') %>:</td>
+        <td nowrap="true">
+          <div id="active_calls_count" nowrap="true"><%= link_to(Activecall.count_for_user(current_user).to_s + ' / ' + Activecall.count_for_user(user, true).to_s, {:controller => "stats", :action => "active_calls"}, {:id => "active_calls_link"}) %></div>
+        </td>
+      </tr>
+  <% end %>
+</table>
+
+<% if allow_manage_providers? %>
+  <% content_for :scripts do %>
+    <script type="text/javascript">
+      $j(document).ready(
+        function(){
+          setInterval(function(){
+            $j('#active_calls_count').load('<%= Web_Dir %>/stats/active_calls_count');
+          }, <%= (session[:active_calls_refresh_interval].to_i < 3 ? 3 : session[:active_calls_refresh_interval].to_i) * 1000 %>);
+        });
+    </script>
+  <% end %>
+<% end %>
+

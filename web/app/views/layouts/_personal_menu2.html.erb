@@ -1,0 +1,91 @@
+<script type="text/javascript">
+    personal_menu = new dTree('personal_menu');
+    personal_menu.config.inOrder = true;
+    personal_menu.add(0, -1, '<%= _('PERSONAL') %>');
+    personal_menu.add(1, 0, '<%= _('Start_page') %>', '<%= Web_Dir %>/callc/main');
+    <% if Confline.get_value('Hide_quick_stats').to_i == 1 %>
+      personal_menu.add(2, 0, '<%= _('Quick_stats') %>', '<%= Web_Dir %>/callc/show_quick_stats');
+    <% end %>
+
+    <% if !user? || (user? && simple_user_menu_permissions(:personal_details)) %>
+      personal_menu.add(3, 0, '<%= _('Details') %>', '<%= Web_Dir %>/users/personal_details');
+    <% elsif user? && (simple_user_menu_permissions(:personal_details) || simple_user_menu_permissions(:rates) || simple_user_menu_permissions(:search)) %>
+      personal_menu.add(3, 0, '<%= _('Details') %>');
+    <% end %>
+        <% if !user? || (user? && simple_user_menu_permissions(:personal_details)) %>
+          personal_menu.add(4, 3, '<%= _('Personal') %>', '<%= Web_Dir %>/users/personal_details');
+        <% end %>
+        <% if admin? || (show_rates_for_users && (user? && simple_user_menu_permissions(:rates))) %>
+          personal_menu.add(5, 3, '<%= _('Rates') %>', '<%= Web_Dir %>/tariffs/user_rates');
+        <% end %>
+        <% if user? && show_rates_for_users && simple_user_menu_permissions(:search) %>
+          personal_menu.add(6, 3, '<%= _('Search') %>', '<%= Web_Dir %>/stats/search');
+        <% end %>
+
+    <% if !user? || (user? && simple_user_menu_permissions(:devices)) %>
+      personal_menu.add(6, 0, '<%= _('Devices') %>', '<%= Web_Dir %>/devices/user_devices');
+    <% end %>
+
+    <% if user? && session[:fax_device_enabled] && simple_user_menu_permissions(:faxes) %>
+      personal_menu.add(7, 0, '<%= _('Faxes') %>', '<%= Web_Dir %>/stats/faxes_list/<%= session[:user_id] %>');
+    <% end %>
+
+    <% if !user? || (user? && simple_user_menu_permissions(:phonebook)) %>
+      personal_menu.add(8, 0, '<%= _('PhoneBook') %>', '<%= Web_Dir %>/phonebooks/list');
+    <% end %>
+
+    <% if !user? || (user? && simple_user_menu_permissions(:quick_forwards)) %>
+      personal_menu.add(9, 0, '<%= _('Quick_Forwards') %>', '<%= Web_Dir %>/dids/quickforwarddids');
+    <% end %>
+
+    <% if !user? || (user? && simple_user_menu_permissions(:payments)) %>
+      personal_menu.add(10, 0, '<%= _('Payments') %>', '<%= Web_Dir %>/payments/personal_payments');
+    <% end %>
+
+    <% if !user? || (user? && simple_user_menu_permissions(:invoices)) %>
+      personal_menu.add(11, 0, '<%= _('Invoices') %>', '<%= Web_Dir %>/accounting/user_invoices');
+    <% end %>
+
+    <% if !user? || (user? && simple_user_menu_permissions(:calls)) %>
+      personal_menu.add(12, 0, '<%= _('Calls') %>', '<%= Web_Dir %>/stats/last_calls_stats');
+    <% end %>
+
+    <% if session[:show_active_calls_for_users] == 1 && (!user? || (user? && simple_user_menu_permissions(:active_calls))) %>
+      personal_menu.add(13, 0, '<%= _('Active_calls') %>', '<%= Web_Dir %>/stats/active_calls');
+    <% end %>
+
+    <% if !user? || (user? && simple_user_menu_permissions(:clis)) %>
+      personal_menu.add(14, 0, '<%= _('CLIs') %>', '<%= Web_Dir %>/devices/user_device_clis');
+    <% end %>
+
+    <% owner = User.where(:id => current_user.owner_id).first %>
+    <% if sms_active? && (((owner.is_reseller? && current_user.has_reseller_sms_permission?) || !owner.is_reseller? ) && session[:sms_service_active].to_i == 1)%>
+      personal_menu.add(15, 0, '<%= _('Sms') %>', '<%= Web_Dir %>/sms/sms_list');
+      personal_menu.add(22, 15, '<%= _('Mass_SMS') %>', '<%= Web_Dir %>/smsautodialer/user_campaigns');
+      personal_menu.add(16, 15, '<%= _('Send') %>', '<%= Web_Dir %>/sms/sms');
+        <% if admin? || show_rates_for_users%>
+          personal_menu.add(17, 15, '<%= _('Rates') %>', '<%= Web_Dir %>/sms/user_rates');
+        <% end %>
+    <% end %>
+
+    <% if current_user.cards.size.to_i > 0 %>
+      personal_menu.add(18, 0, '<%= _('Calling_cards') %>', '<%= Web_Dir %>/cardgroups/user_list');
+    <% end %>
+
+    <% if simple_user_menu_permissions(:recordings) && show_recordings? && current_user.recording_enabled.to_i == 1%>
+        personal_menu.add(19, 0,'<%= _('Recordings') %>','<%= Web_Dir %>/recordings/list_recordings','', '', '');
+    <% end %>
+
+    <% unless %w[admin accountant reseller].include?(current_user.usertype) %>
+        <% if ad_active_and_user_permissions && simple_user_menu_permissions(:auto_dialer) %>
+          personal_menu.add(20,0,'<%= _('Auto_Dialer') %>','<%= Web_Dir %>/autodialer/user_campaigns');
+        <% end %>
+    <% end %>
+
+    <% if user? && pbx_active? && QueueShowLogToUser.where(user_id: current_user_id).first.present? %>
+        personal_menu.add(23, 0, '<%= _('Queues_Log') %>', '<%= Web_Dir %>/ast_queues/log');
+    <% end %>
+
+    personal_menu.add(21, 0, '<%= _('Logout') %>', '<%= Web_Dir %>/callc/logout');
+    $("personal_menu_div").innerHTML = personal_menu.toString();
+</script>

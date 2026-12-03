@@ -1,0 +1,8 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_music_on_hold')) %>
+<%= form_tag(:action => 'moh_update') do %>
+    <%= render 'form', mohs: @mohs, ivrs: @ivrs %>
+    <% if can_write %>
+      <%= submit_tag _('Save'), data: { disable_with: _('Processing..') } %>
+    <% end %>
+<% end %>
+

@@ -1,0 +1,95 @@
+<table class="bordered">
+  <tr>
+    <td>
+      <%= form_tag(action: :index, search_on: 1, search_pressed: true) do %>
+
+        <table width="500px" class="simple">
+          <tr>
+            <td><%= _('extension') %>:</td>
+            <td><%= text_field_tag(:s_extension, @options[:extension], class: 'input', size: 20, maxlength: 50) %></td>
+            <td ><%= _('Name') %>:</td>
+            <td>
+              <%= text_field_tag(:s_name, @options[:name], class: 'input', size: 20, maxlength: 50) %>
+            </td>
+             <td align="right" width="20%">
+              <%= link_to(b_cross + _('Clear_search'), {action: :index, clear: 1}, {id: 'clear_search'}) if @options[:clear_show].to_i == 1 %>
+            </td>
+          </tr>
+          <tr>
+            <td><%= _('Pbx_pool') %>:</td>
+            <td><%= select_tag(:s_pbx_pool, options_for_select([['All', -1]] + @pools.map{|pool| [pbx_pool_name(pool.id), pool.id]}, @options[:pbx_pool_id])) %></td>
+          </tr>
+          <tr>
+            <td><br><%= submit_tag _('Search'), data: {disable_with: _('Processing..')} %></td>
+          </tr>
+        </table>
+      <% end %>
+    </td>
+  </tr>
+</table>
+<br><br>
+
+
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_ring_groups')) %>
+<% if can_write %>
+  <%= link_to b_add + _('New_Ring_Group'), :action => 'new' %>
+<% end %>
+<br/>
+<br/>
+<%= page_select_header(@options[:page], @total_pages, @options) %>
+
+<table width='100%' class='maintable'>
+  <tr>
+    <th><%= _('Accessible_over_DIDs') %></th>
+    <th><%= sortable_list_header('extension', _('Extension'), @options) %></th>
+    <th><%= sortable_list_header('pbx_pool', _('Pbx_pool'), @options) %></th>
+    <th><%= sortable_list_header('name', _('Name'), @options) %></th>
+    <th><%= sortable_list_header('comment', _('Comment'), @options) %></th>
+    <th><%= _('Devices') %></th>
+    <th align='right'><%= sortable_list_header('ring_time', _('Ring_time') + ' (s)', @options) %></th>
+    <th><%= sortable_list_header('options', _('Options'), @options) %></th>
+    <th><%= sortable_list_header('strategy', _('Strategy'), @options) %></th>
+    <th><%= sortable_list_header('prefix', _('CallerID_prefix'), @options) %></th>
+    <th><%= _('DID_if_no_answer') %></th>
+    <th></th>
+    <th></th>
+  </tr>
+  <% for r in @ringgroups %>
+      <tr>
+        <% if r.dialplan and r.dialplan.dids %>
+            <%= render '/dids/dialplan_dids_list', :plan => r.dialplan, :id => "dp_dids_#{r.dialplan.id}" %>
+        <% else %>
+            <td></td>
+        <% end %>
+        <td id="data2_<%= r.dialplan.id %>"><%= r.dialplan.data2 if r.dialplan %></td>
+        <td id="data6_<%= r.dialplan.id %>"><%= pbx_pool_name(r.dialplan.data6) if r.dialplan.data6.present? %></td>
+        <td id="name_<%= r.dialplan.id %>"><%= r.dialplan.name if r.dialplan %></td>
+        <td id="comment_<%= r.dialplan.id %>"><%= r.comment %></td>
+        <td id="dev_<%= r.dialplan.id %>">
+          <% if r.devices %>
+              <% for dev in r.devices %>
+                <% if accountant_can_read?('manage_device') || admin? || reseller? %>
+                  <%= link_nice_device(dev) %>
+                <% else %>
+                  <%= nice_device(dev) %>
+                <% end %>
+                <br/>
+              <% end %>
+          <% end %>
+        </td>
+        <td id="timeout_<%= r.dialplan.id %>" align='right'><%= r[:timeout] %></td>
+        <td id="options_<%= r.dialplan.id %>"><%= r.options %></td>
+        <td id="strategy_<%= r.dialplan.id %>"><%= r.strategy %></td>
+        <td id="cid_prefix_<%= r.dialplan.id %>"><%= r.cid_prefix %></td>
+        <td id="did_<%= r.dialplan.id %>"><%= r.did.did if r.did %></td>
+        <td align='center'><%= link_to b_edit, {:action => 'edit', :id => r}, :id => "edit_link_#{r.id.to_s}" %></td>
+        <td align='center'>
+          <% if can_write %>
+            <%= link_to b_delete, {:action => 'destroy', :id => r}, :id => "delete_link_#{r.id.to_s}", data: {confirm: _('are_you_sure')}, :method => 'post' %>
+          <% end %>
+        </td>
+      </tr>
+  <% end %>
+</table>
+<br/>
+<%= page_select_header(@options[:page], @total_pages, {}, {:id_prefix => 'page2_'}) %>

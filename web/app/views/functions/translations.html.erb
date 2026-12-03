@@ -1,0 +1,73 @@
+<div id="items">
+<script type="text/javascript">
+    jQuery( function() {
+    jQuery( ".sortable_list" ).sortable({
+      update: function(e, ui)
+      {
+        jQuery.ajax({
+          url: jQuery(this).data("url"),
+          method: "POST",
+          beforeSend: function(xhr) {xhr.setRequestHeader('X-CSRF-Token', jQuery('meta[name="csrf-token"]').attr('content'))},
+          data: jQuery(this).sortable('serialize')
+        });
+      }
+    });
+  });
+</script>
+  <br/>
+  <table width="100%">
+    <tr>
+      <td><b><%= h _('Sorting_translations') %></b></td>
+      <td><b><%= h _('Activating_translations') %></b></td>
+    </tr>
+    <tr>
+      <td>
+        <table>
+          <tr>
+            <td>
+              <ul class="sortable_list ui-sortable" style="list-style-type: none;margin-left: 0px;padding-left: 0px;" data-url="<%= url_for controller: :functions, action: :translations_sort %>">
+                <% for item in @items %>
+                    <% item.active.to_i == 0 ? style = "color: #BBBBBB;" : style = ""
+                       translation = item.translation %>
+                    <% if translation.present? %>
+                    <li id="item_<%= item.id %>" class="ui-sortable-handle" style="height: 18px; <%= style %>">
+                      <%
+                        flag = image_tag("/images/flags/#{translation.try(:flag)}.jpg", :style => 'border-style:none', :title => translation.name)
+                        native_name = ''
+                        native_name += ' / ' + translation.native_name if translation.native_name.length > 0 %>
+                      <%= flag + ' ' + translation.name + native_name %>
+                    <% end %>
+                <% end %>
+              </ul>
+            </td>
+          </tr>
+        </table>
+      </td>
+      <td>
+        <table>
+          <ul style="list-style-type: none;margin-left: 0px;padding-left: 0px;"">
+            <% for tr in @items %>
+              <% translation = tr.translation %>
+              <% if translation.present? %>
+              <li id="item_<%= item.id %>" style="height: 18px; <%= style %>">
+                  <%
+                     tr.active.to_i == 0 ? style = "color: #BBBBBB;" : style = ""
+                     flag = image_tag("/images/flags/#{translation.flag}.jpg", :style => 'border-style:none', :title => translation.name)
+                     native_name = ""
+                     native_name += " / " + translation.native_name if translation.native_name.length > 0 %>
+                  <a style="<%= style %>" id=<%= "translation_#{translation.id}_#{tr.active}" %> onclick="new Ajax.Updater('items', '<%=Web_Dir%>/functions/translations_change_status/<%=tr.id%>', {asynchronous:true, evalScripts:true }); return false;" href="#">
+                    <%= flag + " " + translation.name + native_name %>
+                  </a>
+              </li>
+              <% end %>
+            <% end %>
+          </ul>
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  <%= link_to(b_refresh + _('Refresh_translations'), :action => "translations_refresh") %>
+  <br/>
+  <br/>
+</div>

@@ -1,0 +1,80 @@
+<% if  @notice %>
+    <div id="notice"><%= @notice %> </div>
+<% end %>
+
+<table width="100%">
+  <tr>
+    <td>
+      <b><%= _('Please_confirm_your_selection') %></b>
+    </td>
+  </tr>
+</table>
+
+<% if @amount == "one" %>
+  <table width="100%">
+    <tr>
+      <td>
+        <%= form_tag(action: :create) do %>
+          <br/><b><%= _('DID') %>:</b>
+          <%= @new_did[:did_val].to_s %>
+          <br/><br/>
+          <%= hidden_field_tag(:did_val, @new_did[:did_val]) %>
+          <%= hidden_field_tag 'amount', "one" %>
+          <%= render 'confirm_form', did: @new_did, provider_name: @provider.name, notice: @notice %>
+        <% end %>
+      </td>
+    </tr>
+  </table>
+
+<% elsif @amount == "amount_interval" %>
+  <table width="100%">
+    <tr>
+      <td>
+        <%= form_tag(action: :create_bulk) do %>
+          <br/><b><%= _('DID_interval') %>:</b>
+          <%= @did_start %>
+          <%= hidden_field_tag(:start_number, @did_start) %>
+          -
+          <%= @did_end %>
+          <%= hidden_field_tag 'amount', "amount_interval" %>
+          <%= hidden_field_tag(:end_number, @did_end) %>
+          <br/><br/>
+          <b><%= _('DID_quantity') %>: </b><%= @did_end.to_i - @did_start.to_i + 1%>
+          <br/><br/>
+          <%= render 'confirm_form', did: @new_did, provider_name: @provider.name, notice: @notice %>
+        <% end %>
+      </td>
+    </tr>
+  </table>
+
+<% else %>
+  <table width="100%">
+    <tr>
+      <td>
+        <%= form_tag(action: 'create', provider: @provider.id, filename: @tname) do %>
+        <br/><b><%= _('DID_file') %>:</b>
+          <%= @file.original_filename.to_s %>
+        <br/>
+        <b><%= _('File_size') %>:</b>
+          <%= @file.size.to_s %>
+        <br/><br/>
+        <b><%= _('First_file_lines') %>:</b>
+        <br/><br/>
+          <% @all_dids[0..4].each{|did| %>
+          <%= did.to_s %>
+        <br/>
+          <% } %>
+          <%= "....." if @all_dids.size > 5 %>
+        <br/><br/>
+        <b><%= _('Number_of_DIDs_in_file') %>:</b>
+          <%= @all_dids.size.to_s %>
+        <br/><br/>
+          <%= hidden_field_tag 'amount', "file" %>
+          <%= render 'confirm_form', did: @new_did, provider_name: @provider.name, notice: @notice %>
+        <% end %>
+      </td>
+    </tr>
+  </table>
+<% end %>
+<br/><br/>
+

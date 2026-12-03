@@ -1,0 +1,512 @@
+  <div id="dhtmlgoodies_tabView2">
+  <div class="dhtmlgoodies_aTab">
+    <div id="dhtmlgoodies_tabView3">
+      <div class="dhtmlgoodies_aTab">
+        <br/>
+        <table class="simple" width="100%">
+          <tr>
+            <td width="30"></td>
+            <td id="inv_number_start"><b><%= _('Invoice_Number_Start') %>:</b></td>
+            <td>      <%= text_field_tag('invoice_number_start', Confline.get_value("Invoice_Number_Start"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_number_length"><b><%= _('Invoice_Number_Length') %>:</b></td>
+            <td><%= text_field_tag('invoice_number_length', Confline.get_value("Invoice_Number_Length"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_number_type"><b><%= _('Invoice_Number_Type') %>:</b></td>
+            <td>
+              <% inv_num_type = Confline.get_value("Invoice_Number_Type").to_i %>
+              <%= radio_button_tag('invoice_number_type', '1', (inv_num_type == 1)) %> INV000000001
+              <%= radio_button_tag('invoice_number_type', '2', (inv_num_type == 2)) %> INV070601
+            </td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_start_day"><b><%= _('Invoice_Period_Start_Day') %>:</b></td>
+            <td>
+              <% inv_period_start_day = Confline.get_value("Invoice_Period_Start_Day").to_i %>
+              <select name="invoice_period_start_day">
+                <% (1..31).each { |i| %>
+                    <option value=<%= good_date(i) %> <%= "selected" if inv_period_start_day == i %>> <%= good_date(i) %> </option>
+                <% } %>
+              </select>
+            </td>
+          </tr>
+          <%= raw setting_boolean(_('Invoice_Show_Calls_In_Detailed'), 'invoice_show_calls_in_detailed', "Invoice_Show_Calls_In_Detailed", 0, {:id => 'inv_show_calls'}) %>
+          <%= raw setting_boolean(_("Show_balance_line"), 'invoice_show_balance_line', "Invoice_Show_Balance_Line", 0, {:id => 'inv_show_balance'}) if show_balance_line_setting? %>
+          <%= raw setting_boolean(_("Round_finals_to_2_decimals"), 'invoice_number_digits', "Round_finals_to_2_decimals", 0, {:id => 'inv_num_digits'}) %>
+          <%= raw setting_boolean(_('Short_file_name'), 'invoice_short_file_name', "Invoice_Short_File_Name", 0, {:id => 'inv_short_file_name'}) %>
+          <%= raw setting_boolean(_('Group_Simple_Invoice_Subscriptions'), 'group_simple_invoice_subscriptions', "Group_Simple_Invoice_Subscriptions", 0, {:id => 'group_simple_invoice_subscriptions'}) %>
+          <%= raw setting_boolean(_('Group_Invoice_Quantity_Show'), 'group_invoice_quantity_show', "Group_Invoice_Quantity_Show", 0, {:id => 'group_invoice_quantity_show'}) %>
+          <tr>
+            <td></td>
+            <td id="inv_page_limit" <%= tooltip(_('Invoice_Page_Limit'), _('Invoice_Page_Limit_explanation')) %> >
+              <b><%= _('Invoice_Page_Limit') %>:</b></td>
+            <td><%= text_field_tag('invoice_page_limit', Confline.get_value("Invoice_page_limit"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_did_owner_cost_rename_postpaid" >
+              <b><%= _('Rename_did_owner_cost_label_in_detailed_pdf_invoice') %>:</b></td>
+            <td><%= text_field_tag('inv_did_owner_cost_rename_postpaid', Confline.get_value('inv_did_owner_cost_rename_postpaid'), class: 'input', size: 35, maxlength: 50) %></td>
+          </tr>
+          <%= raw setting_boolean(_('Hide_did_owner_cost_line_in_detailed_pdf_invoice'), 'inv_did_owner_cost_hide_postpaid', "inv_did_owner_cost_hide_postpaid", id: 'inv_did_owner_cost_hide_postpaid') %>
+          <%= raw setting_boolean(_('Show_Destination_with_Prefix_in_Detailed_Invoice'), 'show_destination_with_prefix', 'Show_Destination_with_Prefix', 0, id: 'show_destination_with_prefix') %>
+        </table>
+      </div>
+      <div class="dhtmlgoodies_aTab">
+        <br/>
+        <table class="simple" width="100%">
+          <tr>
+            <td></td>
+            <td id="inv_address_format"><b><%= _('Invoice_Address_Format') %>:</b></td>
+            <td>
+              <% inv_address_format = Confline.get_value("Invoice_Address_Format").to_i %>
+              <%= radio_button_tag('invoice_address_format', '1', (inv_address_format == 1)) %> 1
+              <%= radio_button_tag('invoice_address_format', '2', (inv_address_format == 2)) %> 2
+            </td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_address_1"><b><%= _('Invoice_Address1') %>:</b></td>
+            <td id="invoice_adr_1"><%= text_field_tag('invoice_address1', Confline.get_value("Invoice_Address1"), "class" => "input", :size => "48", :maxlength => "48") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_address_2"><b><%= _('Invoice_Address2') %>:</b></td>
+            <td id="invoice_adr_2"><%= text_field_tag('invoice_address2', Confline.get_value("Invoice_Address2"), "class" => "input", :size => "48", :maxlength => "48") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_address_3"><b><%= _('Invoice_Address3') %>:</b></td>
+            <td id="invoice_adr_3"><%= text_field_tag('invoice_address3', Confline.get_value("Invoice_Address3"), "class" => "input", :size => "48", :maxlength => "48") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_address_4"><b><%= _('Invoice_Address4') %>:</b></td>
+            <td id="invoice_adr_4"><%= text_field_tag('invoice_address4', Confline.get_value("Invoice_Address4"), "class" => "input", :size => "48", :maxlength => "48") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_bank_details_line_1"><b><%= _('Invoice_Bank_Details_Line1') %>:</b></td>
+            <td id="invoice_bank_details_line_1"><%= text_field_tag('invoice_bank_details_line1', Confline.get_value("Invoice_Bank_Details_Line1"), "class" => "input", :size => "30", :maxlength => "30") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_bank_details_line_2"><b><%= _('Invoice_Bank_Details_Line2') %>:</b></td>
+            <td id="invoice_bank_details_line_2"><%= text_field_tag('invoice_bank_details_line2', Confline.get_value("Invoice_Bank_Details_Line2"), "class" => "input", :size => "30", :maxlength => "30") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_bank_details_line_3"><b><%= _('Invoice_Bank_Details_Line3') %>:</b></td>
+            <td id="invoice_bank_details_line_3"><%= text_field_tag('invoice_bank_details_line3', Confline.get_value("Invoice_Bank_Details_Line3"), "class" => "input", :size => "30", :maxlength => "30") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_bank_details_line_4"><b><%= _('Invoice_Bank_Details_Line4') %>:</b></td>
+            <td id="invoice_bank_details_line_4"><%= text_field_tag('invoice_bank_details_line4', Confline.get_value("Invoice_Bank_Details_Line4"), "class" => "input", :size => "30", :maxlength => "30") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_bank_details_line_5"><b><%= _('Invoice_Bank_Details_Line5') %>:</b></td>
+            <td id="invoice_bank_details_line_5"><%= text_field_tag('invoice_bank_details_line5', Confline.get_value("Invoice_Bank_Details_Line5"), "class" => "input", :size => "80", :maxlength => "80") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_bank_details_line_6"><b><%= _('Invoice_Bank_Details_Line6') %>:</b></td>
+            <td id="invoice_bank_details_line_6"><%= text_field_tag('invoice_bank_details_line6', Confline.get_value("Invoice_Bank_Details_Line6"), "class" => "input", :size => "80", :maxlength => "80") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_bank_details_line_7"><b><%= _('Invoice_Bank_Details_Line7') %>:</b></td>
+            <td id="invoice_bank_details_line_7"><%= text_field_tag('invoice_bank_details_line7', Confline.get_value("Invoice_Bank_Details_Line7"), "class" => "input", :size => "80", :maxlength => "80") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_bank_details_line_8"><b><%= _('Invoice_Bank_Details_Line8') %>:</b></td>
+            <td id="invoice_bank_details_line_8"><%= text_field_tag('invoice_bank_details_line8', Confline.get_value("Invoice_Bank_Details_Line8"), "class" => "input", :size => "80", :maxlength => "80") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_balance_line"><b><%= _('Invoice_Balance_Line') %>:</b></td>
+            <td id="invoice_balance_line"><%= text_field_tag('invoice_balance_line', Confline.get_value("Invoice_Balance_Line"), "class" => "input", :size => "70", :maxlength => "70") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_to_pay_line"><b><%= _('Invoice_to_pay_Line') %>:</b></td>
+            <td id="invoice_to_pay_line"><%= text_field_tag('invoice_to_pay_line', Confline.get_value("Invoice_To_Pay_Line"), "class" => "input", :size => "15", :maxlength => "15") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_end_title"><b><%= _('Invoice_End_Title') %>:</b></td>
+            <td id="invoice_end_title"><%= text_field_tag('invoice_end_title', Confline.get_value("Invoice_End_Title"), "class" => "input", :size => "70", :maxlength => "70") %></td>
+          </tr>
+          <%= raw setting_boolean(_('Add_Average_rate_in_detailed_invoice'), 'invoice_add_average_rate', "Invoice_Add_Average_rate") %>
+          <% tip = tooltip(_('Show_Time_in_Minutes'), _('Applies_to_Detailed_Invoice_and_Invoice_by_CallerID')) %>
+          <%= raw setting_boolean(_('Show_Time_in_Minutes'), 'invoice_show_time_in_minutes', "Invoice_Show_Time_in_Minutes", 0, tip: tip) %>
+        </table>
+      </div>
+      <div class="dhtmlgoodies_aTab">
+        <br/>
+        <table class="simple" width="100%">
+          <tr>
+            <td></td>
+            <td id="show_additional_details"><b><%= _('Show_additional_details_on_separate_page') %>:</b></td>
+            <td>
+              <%= check_box_tag 'show_additional_details_on_separate_page_check', 1, Confline.get_value("Invoice_show_additional_details_on_separate_page").to_i == 1, :id => 'show_more_details' %>
+            </td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="additional_details"><b><%= _('Additional_details') %>:</b></td>
+            <td>
+              <%= text_area_tag('show_additional_details_on_separate_page_details', Confline.get_value2("Invoice_show_additional_details_on_separate_page"), "class" => "input", :cols => "58", :rows => "25", :id => 'more_details') %>
+            </td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="dhtmlgoodies_aTab">
+    <div id="dhtmlgoodies_tabView4">
+      <div class="dhtmlgoodies_aTab">
+        <br/>
+        <table class="simple" width="100%">
+          <tr>
+            <td width="30"></td>
+            <td id="prepaid_inv_num_start"><b><%= _('Invoice_Number_Start') %>:</b></td>
+            <td>      <%= text_field_tag('prepaid_invoice_number_start', Confline.get_value("Prepaid_Invoice_Number_Start"), "class" => "input", :size => "35", :maxlength => "50") %>                </td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_num_length"><b><%= _('Invoice_Number_Length') %>:</b></td>
+            <td>      <%= text_field_tag('prepaid_invoice_number_length', Confline.get_value("Prepaid_Invoice_Number_Length"), "class" => "input", :size => "35", :maxlength => "50") %>                </td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_num_type"><b><%= _('Invoice_Number_Type') %>:</b></td>
+            <td>
+              <% inv_num_type = Confline.get_value("Prepaid_Invoice_Number_Type").to_i %>
+              <%= radio_button_tag('prepaid_invoice_number_type', '1', (inv_num_type == 1)) %> INV000000001
+              <%= radio_button_tag('prepaid_invoice_number_type', '2', (inv_num_type == 2)) %> INV070601
+            </td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_start_day"><b><%= _('Invoice_Period_Start_Day') %>:</b></td>
+            <td>
+              <% inv_period_start_day = Confline.get_value("Prepaid_Invoice_Period_Start_Day").to_i %>
+              <select name="prepaid_invoice_period_start_day">
+                <% (1..31).each { |i| %>
+                    <option value=<%= good_date(i) %> <%= "selected" if inv_period_start_day == i %>> <%= good_date(i) %> </option>
+                <% } %>
+              </select>
+            </td>
+          </tr>
+          <%= raw setting_boolean(_('Invoice_Show_Calls_In_Detailed'), 'prepaid_invoice_show_calls_in_detailed', "Prepaid_Invoice_Show_Calls_In_Detailed", :id => 'prep_inv_show_calls') %>
+          <%= raw setting_boolean(_("Round_finals_to_2_decimals"), 'prepaid_invoice_number_digits', "Prepaid_Round_finals_to_2_decimals", :id => 'prep_inv_num_digits') %>
+          <%= raw setting_boolean(_('Short_file_name'), 'prepaid_invoice_short_file_name', "Prepaid_Invoice_Short_File_Name", :id => 'prep_inv_short_file_name') %>
+          <%= raw setting_boolean(_('Group_Simple_Invoice_Subscriptions'), 'prepaid_group_simple_invoice_subscriptions', "Prepaid_Group_Simple_Invoice_Subscriptions", 0, {:id => 'prepaid_group_simple_invoice_subscriptions'}) %>
+          <%= raw setting_boolean(_('Group_Invoice_Quantity_Show'), 'prepaid_group_invoice_quantity_show', "Prepaid_Group_Invoice_Quantity_Show", 0, {:id => 'prepaid_group_invoice_quantity_show'}) %>
+          <tr>
+            <td <%= tooltip(_('Invoice_Page_Limit'), _('Invoice_Page_Limit_explanation')) %> ></td>
+            <td id="prepaid_inv_page_limit"><b><%= _('Invoice_Page_Limit') %>:</b></td>
+            <td><%= text_field_tag('prepaid_invoice_page_limit', Confline.get_value("Prepaid_Invoice_page_limit"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="inv_did_owner_cost_rename_prepaid" >
+              <b><%= _('Rename_did_owner_cost_label_in_detailed_pdf_invoice') %>:</b>
+            </td>
+            <td><%= text_field_tag('inv_did_owner_cost_rename_prepaid', Confline.get_value('inv_did_owner_cost_rename_prepaid'), class: 'input', size: 35, maxlength: 50) %></td>
+          </tr>
+          <%= raw setting_boolean(_('Hide_did_owner_cost_line_in_detailed_pdf_invoice'), 'inv_did_owner_cost_hide_prepaid', "inv_did_owner_cost_hide_prepaid", id: 'inv_did_owner_cost_hide_prepaid') %>
+          <%= raw setting_boolean(_('Show_Destination_with_Prefix_in_Detailed_Invoice'), 'show_destination_with_prefix_prepaid', 'Prepaid_Show_Destination_with_Prefix', 0, id: 'show_destination_with_prefix_prepaid') %>
+        </table>
+      </div>
+      <div class="dhtmlgoodies_aTab">
+        <br/>
+        <table class="simple" width="100%">
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_adr_format"><b><%= _('Invoice_Address_Format') %>:</b></td>
+            <td>
+              <% inv_address_format = Confline.get_value("Prepaid_Invoice_Address_Format").to_i %>
+              <%= radio_button_tag('prepaid_invoice_address_format', '1', (inv_address_format == 1)) %> 1
+              <%= radio_button_tag('prepaid_invoice_address_format', '2', (inv_address_format == 2)) %> 2
+            </td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_adr_1"><b><%= _('Invoice_Address1') %>:</b></td>
+            <td id="prepaid_invoice_adr_1"><%= text_field_tag('prepaid_invoice_address1', Confline.get_value("Prepaid_Invoice_Address1"), "class" => "input", :size => "48", :maxlength => "48") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_adr_2"><b><%= _('Invoice_Address2') %>:</b></td>
+            <td id="prepaid_invoice_adr_2"><%= text_field_tag('prepaid_invoice_address2', Confline.get_value("Prepaid_Invoice_Address2"), "class" => "input", :size => "48", :maxlength => "48") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_adr_3"><b><%= _('Invoice_Address3') %>:</b></td>
+            <td id="prepaid_invoice_adr_3"><%= text_field_tag('prepaid_invoice_address3', Confline.get_value("Prepaid_Invoice_Address3"), "class" => "input", :size => "48", :maxlength => "48") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_adr_4"><b><%= _('Invoice_Address4') %>:</b></td>
+            <td id="prepaid_invoice_adr_4"><%= text_field_tag('prepaid_invoice_address4', Confline.get_value("Prepaid_Invoice_Address4"), "class" => "input", :size => "48", :maxlength => "48") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_bank_det_line_1"><b><%= _('Invoice_Bank_Details_Line1') %>:</b></td>
+            <td id="prepaid_invoice_bank_det_line_1"><%= text_field_tag('prepaid_invoice_bank_details_line1', Confline.get_value("Prepaid_Invoice_Bank_Details_Line1"), "class" => "input", :size => "30", :maxlength => "30") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_bank_det_line_2"><b><%= _('Invoice_Bank_Details_Line2') %>:</b></td>
+            <td id="prepaid_invoice_bank_det_line_2"><%= text_field_tag('prepaid_invoice_bank_details_line2', Confline.get_value("Prepaid_Invoice_Bank_Details_Line2"), "class" => "input", :size => "30", :maxlength => "30") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_bank_det_line_3"><b><%= _('Invoice_Bank_Details_Line3') %>:</b></td>
+            <td id="prepaid_invoice_bank_det_line_3"><%= text_field_tag('prepaid_invoice_bank_details_line3', Confline.get_value("Prepaid_Invoice_Bank_Details_Line3"), "class" => "input", :size => "30", :maxlength => "30") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_bank_det_line_4"><b><%= _('Invoice_Bank_Details_Line4') %>:</b></td>
+            <td id="prepaid_invoice_bank_det_line_4"><%= text_field_tag('prepaid_invoice_bank_details_line4', Confline.get_value("Prepaid_Invoice_Bank_Details_Line4"), "class" => "input", :size => "30", :maxlength => "30") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_bank_det_line_5"><b><%= _('Invoice_Bank_Details_Line5') %>:</b></td>
+            <td id="prepaid_invoice_bank_det_line_5"><%= text_field_tag('prepaid_invoice_bank_details_line5', Confline.get_value("Prepaid_Invoice_Bank_Details_Line5"), "class" => "input", :size => "80", :maxlength => "80") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_bank_det_line_6"><b><%= _('Invoice_Bank_Details_Line6') %>:</b></td>
+            <td id="prepaid_invoice_bank_det_line_6"><%= text_field_tag('prepaid_invoice_bank_details_line6', Confline.get_value("Prepaid_Invoice_Bank_Details_Line6"), "class" => "input", :size => "80", :maxlength => "80") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_bank_det_line_7"><b><%= _('Invoice_Bank_Details_Line7') %>:</b></td>
+            <td id="prepaid_invoice_bank_det_line_6"><%= text_field_tag('prepaid_invoice_bank_details_line7', Confline.get_value("Prepaid_Invoice_Bank_Details_Line7"), "class" => "input", :size => "80", :maxlength => "80") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_bank_det_line_8"><b><%= _('Invoice_Bank_Details_Line8') %>:</b></td>
+            <td id="prepaid_invoice_bank_det_line_8"><%= text_field_tag('prepaid_invoice_bank_details_line8', Confline.get_value("Prepaid_Invoice_Bank_Details_Line8"), "class" => "input", :size => "80", :maxlength => "80") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_balance_line"><b><%= _('Invoice_Balance_Line') %>:</b></td>
+            <td id="prepaid_invoice_balance_line"><%= text_field_tag('prepaid_invoice_balance_line', Confline.get_value("Prepaid_Invoice_Balance_Line"), "class" => "input", :size => "70", :maxlength => "70") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_to_pay_line"><b><%= _('Invoice_to_pay_Line') %>:</b></td>
+            <td id="prepaid_invoice_to_pay_line"><%= text_field_tag('prepaid_invoice_to_pay_line', Confline.get_value("Prepaid_Invoice_To_Pay_Line"), "class" => "input", :size => "15", :maxlength => "15") %></td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_end_title"><b><%= _('Invoice_End_Title') %>:</b></td>
+            <td id="prepaid_invoice_end_title"><%= text_field_tag('prepaid_invoice_end_title', Confline.get_value("Prepaid_Invoice_End_Title"), "class" => "input", :size => "70", :maxlength => "70") %></td>
+          </tr>
+          <%= raw setting_boolean(_('Add_Average_rate_in_detailed_invoice'), 'prepaid_invoice_add_average_rate', "Prepaid_Invoice_Add_Average_rate") %>
+          <% tip = tooltip(_('Show_Time_in_Minutes'), _('Applies_to_Detailed_Invoice_and_Invoice_by_CallerID')) %>
+          <%= raw setting_boolean(_('Show_Time_in_Minutes'), 'prepaid_invoice_show_time_in_minutes', "Prepaid_Invoice_Show_Time_in_Minutes", 0, tip: tip) %>
+        </table>
+      </div>
+      <div class="dhtmlgoodies_aTab">
+        <br/>
+        <table class="simple" width="100%">
+          <tr>
+            <td></td>
+            <td id="prepaid_inv_end_title_2"><b><%= _('Show_additional_details_on_separate_page') %>:</b></td>
+            <td>
+              <%= check_box_tag 'prepaid_show_additional_details_on_separate_page_check', 1, Confline.get_value("Prepaid_Invoice_show_additional_details_on_separate_page").to_i == 1, :id => 'prep_show_more_details' %>
+            </td>
+          </tr>
+          <tr>
+            <td></td>
+            <td id="prepaid_additional_details"><b><%= _('Additional_details') %>:</b></td>
+            <td>
+              <%= text_area_tag('prepaid_show_additional_details_on_separate_page_details', Confline.get_value2("Prepaid_Invoice_show_additional_details_on_separate_page"), "class" => "input", :cols => "58", :rows => "25", :id => 'prep_more_details') %>
+            </td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="dhtmlgoodies_aTab">
+    <br/>
+    <table class="simple" width="100%">
+      <%= raw setting_boolean(_('Invoice_allow_recalculate_after_send'), 'invoice_allow_recalculate_after_send', "Invoice_allow_recalculate_after_send") %>
+      <%= raw setting_boolean(_('Do_not_generate_Invoices_for_blocked_Users'), 'do_not_generate_invoices_for_blocked_users', "Do_not_generate_Invoices_for_blocked_Users") %>
+      <tr>
+        <td></td>
+        <td id="inv_call_rename"  >
+          <b><%= _('inv_call_rename') %>:</b></td>
+          <td><%= text_field_tag('inv_call_rename', Confline.get_value('inv_call_rename'), class: 'input', size: '35', maxlength: '50') %>
+        </td>
+      </tr>
+      <tr>
+        <td></td>
+        <td id="start_value_for_invoice_numbers" >
+          <b><%= _('Start_value_for_Invoice_numbers') %>:</b></td>
+        <td><%= text_field_tag('start_value_for_invoice_numbers', Confline.get_value('Start_value_for_Invoice_numbers'), class: 'input', size: '35', maxlength: '50') %>
+        </td>
+      </tr>
+      <tr>
+        <td></td>
+        <td>
+          <b><%= _('Duration_Format') %>:</b></td>
+        <td>
+          <% format_value = Confline.get_value('Duration_Format').to_s.present? ?  Confline.get_value('Duration_Format').to_s : 'H:M:S' %>
+          <% format_value_min_pre = Confline.get_value('Duration_Format_Minute_Precision').present? ?  Confline.get_value('Duration_Format_Minute_Precision').to_i : 2 %>
+          <%= select_tag(:duration_format, options_for_select(['H:M:S', 'M:S', 'M'], format_value))%>&nbsp;
+          <span id= 'dur_format_precision_wrapper'>
+          <%= select_tag(:duration_format_minute_precision, options_for_select((0..6).to_a, format_value_min_pre)) %>
+          &nbsp;<%= _('Decimal_Places') %>
+          </span>
+          <script type="text/javascript">
+            jQuery(document).ready(function($){
+              show_hide_precision_input($('#duration_format'), $('#dur_format_precision_wrapper'));
+              function show_hide_precision_input(value, element){ value.val() == 'M' ? element.show() : element.hide(); }
+              $('#duration_format').change(function(){ show_hide_precision_input($(this), $('#dur_format_precision_wrapper')); });
+            });
+          </script>
+        </td>
+      </tr>
+    </table>
+  </div>
+  <div class="dhtmlgoodies_aTab">
+    <br/>
+    <table class="simple" width="100%">
+      <tr>
+        <td></td>
+        <td><b><%= _('xslx_template') %>:</b></td>
+        <td> <%= file_field_tag "file"  %> </td>
+      </tr>
+      <tr>
+        <td></td>
+        <td><b><%= _('Clear_Invoice_Cache_Remove_Old_Files') %>:</b></td>
+        <td>
+          <%= check_box_tag 'new_xlsx_template_apply_for_old_invoices', 1, false %>
+        </td>
+      </tr>
+      <%= raw setting_boolean(_('Group_regular_Calls_by_Destination'), 'group_regular_calls_by_destination', 'group_regular_calls_by_destination', session[:user_id]) %>
+      <%= raw setting_boolean(_('Send_XLSX_Invoices_Converted_to_PDF'), 'convert_xlsx_to_pdf', 'convert_xlsx_to_pdf', session[:user_id]) %>
+      <tr>
+        <td></td>
+        <td><b><%= _('addresses_of_cells') %>:</b></td>
+      </tr>
+      <% names_of_cell = invoice_xlsx_cells_names %>
+      <% names_of_cell.push('inv_debt', 'inv_debt_tax', 'inv_total_amount_due') if Confline.get_value('invoice_show_balance_line').to_i == 1 %>
+      <% names_of_cell.each do |name_of_cell| %>
+          <tr>
+            <td></td>
+            <% if name_of_cell.to_s.match(/inv_client_details[2-6]/) %>
+                <td style="padding-left:30px"><b><%= _(name_of_cell) %>:</b></td>
+                <td>
+                  <%= hidden_field_tag(name_of_cell, Confline.get_value("Cell_x6_#{name_of_cell}")) %>
+                  <span id="span_<%= name_of_cell %>" style="padding-left: 3px; font-size: 10px; margin-left: -1px; font-family: Verdana, Geneva, sans-serif;"></span>
+                </td>
+            <% else %>
+                <td style="padding-left:15px"><b><%= _(name_of_cell) %>:</b></td>
+                <td>
+                  <%= text_field_tag(name_of_cell, Confline.get_value("Cell_x6_#{name_of_cell}"), class: 'input', size: 4, maxlength: 4) %>
+                  <% if name_of_cell.include?('inv_details_') %>
+            <span id="warning_<%= name_of_cell %>" style="display: hide;">
+              &nbsp;&nbsp;<%= b_warning %>&nbsp;<%= _('These_values_should_be_on_the_same_row') %>.
+            </span>
+                  <% end %>
+                </td>
+            <% end %>
+          </tr>
+      <% end %>
+      <script type="text/javascript">
+          var address_inputs = jQuery('input[id^="inv_client_details"]').slice(0, 6);
+          var address_spans = jQuery('span[id^="span_inv_client_details"]');
+          var address_first_input = jQuery('input[id^="inv_client_details1"]');
+          var inv_details_inputs = jQuery('input[id^="inv_details_"]');
+          var inv_details_inputs_warnings = jQuery('span[id^="warning_inv_details_"]');
+
+          address_first_input.change(function() {
+              var value = this.value;
+              if (value.length > 1) {
+                  var column = value[0];
+                  var row = parseInt(value.slice(1));
+                  if (!isNaN(row)) {
+                      address_inputs.each(function(index, address_invoice) {
+                          var address_invoice_row = row + index;
+                          address_invoice.value = column + address_invoice_row;
+                      });
+                      change_spans_text();
+                  }
+              }
+          });
+
+          window.onload = change_spans_text();
+
+          function change_spans_text() {
+              address_spans.each(function(index, address_span) {
+                  address_span.textContent = address_inputs[index + 1].value;
+              });
+          }
+
+          function check_inv_details_inputs () {
+              var all_input_rows_match = true;
+              var input_value, previous_value;
+
+              inv_details_inputs.each(function(index, inv_details_input) {
+                  input_value = String(inv_details_input.value).replace(/\D/g,'');
+
+                  // Ignore empty values
+                  if (!input_value) {
+                      return true;
+                  }
+
+                  if (previous_value && previous_value != input_value) {
+                      all_input_rows_match = false;
+                      return false;
+                  }
+
+                  previous_value = input_value;
+              });
+
+              return all_input_rows_match;
+          }
+
+          function show_hide_inv_details_input_warnings(value) {
+              if (value) {
+                  inv_details_inputs_warnings.hide();
+              } else {
+                  inv_details_inputs_warnings.show();
+              }
+          }
+
+          jQuery(document).ready(function () {
+              show_hide_inv_details_input_warnings(check_inv_details_inputs());
+
+              inv_details_inputs.on('change', function() {
+                  show_hide_inv_details_input_warnings(check_inv_details_inputs());
+              });
+          });
+      </script>
+    </table>
+  </div>
+  </div>
+
+  <% content_for :scripts do %>
+      <% invoice_tabs = [_("Postpaid"), _("Prepaid"), _('Functionality'), _('xlsx')] %>
+      <% invoice_tabs2 = [_("Settings"), _("Details"), _('Additional')] %>
+      <% invoice_tabs3 = [_("Settings"), _("Details"), _('Additional')] %>
+      <script type="text/javascript">
+          initTabs('dhtmlgoodies_tabView2', Array('<%= raw invoice_tabs.join("', '")  %>'), 0, 785, 820);
+          initTabs('dhtmlgoodies_tabView3', Array('<%= raw invoice_tabs2.join("', '")  %>'), 0, 770, 460);
+          initTabs('dhtmlgoodies_tabView4', Array('<%= raw invoice_tabs3.join("', '")  %>'), 0, 770, 460);
+      </script>
+  <% end %>

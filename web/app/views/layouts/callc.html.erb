@@ -1,0 +1,348 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <title><%= session[:admin_browser_title] %> <%= raw @page_title %></title>
+  <script type="text/javascript">
+      var mor_web_dir = '<%= Web_Dir %>';
+  </script>
+  <%= stylesheet_link_tag 'application' %>
+  <%= stylesheet_link_tag 'jquery.treetable.css' %>
+  <%# file renamed from jquery.treetable.theme.default.css: Sprockets 4 misreads the dotted name %>
+  <%= stylesheet_link_tag 'jquery-treetable-theme-default' %>
+  <%= javascript_include_tag 'application' %>
+  <%= javascript_include_tag 'jquery-1.8.3.min.js' %>
+  <script type="text/javascript">
+      $j = jQuery.noConflict();
+  </script>
+  <%= javascript_include_tag 'jquery.treetable.js' %>
+  <%= javascript_include_tag 'jqwidgets/jqxcore.js' %>
+  <%= javascript_include_tag 'jquery-ui.min.js' %>
+  <%= stylesheet_link_tag 'jqx.base.css' %>
+  <%= csrf_meta_tags %>
+  <%= yield :head %>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.7.1/css/all.css" integrity="sha384-fnmOCqbTlWIlj8LyTjo7mOUStjsKC4pOpQbqyi7RrhN7udi9RwhKkMHpvLbHG9Sr" crossorigin="anonymous">
+  <link href='https://fonts.googleapis.com/css?family=Open+Sans' rel='stylesheet' type='text/css'>
+</head>
+<body style="overflow-y: hidden">
+
+
+<%= javascript_include_tag 'dtree' %>
+<%= javascript_include_tag 'wz_tooltip' %>
+
+<!--Header-->
+<table width="100%" id="page_header_table">
+  <tr id="page_header">
+    <td>
+      <table width="100%">
+        <tr>
+          <!--LOGO-->
+          <td valign="top" id="td_logo">
+            <% if current_user.present?
+                 logo_redirect = {controller: :callc, action: :main}
+               else
+                 logo_redirect = {controller: :callc, action: :login}
+                 logo_redirect[:id] = params[:id].to_s if params[:id].present?
+               end
+            %>
+            <% if session[:logo_picture].present? %>
+                <%= link_to(image_tag(session[:logo_picture].to_s, style: 'max-height:70px;'), logo_redirect, {id: 'company_logo', title: session[:company]}) %>
+            <% else %>
+                <% user = User.where(uniquehash: params[:id].to_s).first %>
+                <% user_id = user.present? ? user.try(:id).to_i : -1 %>
+                <% if Confline.get_value('Show_logo_on_register_page', user_id).to_i == 1 %>
+                    <%= link_to(image_tag(Confline.get_value('Logo_Picture', user_id).to_s, style: 'max-height:70px;'), logo_redirect, {id: 'company_logo', title: Confline.get_value('Company', user_id)}) %>
+                <% end %>
+            <% end %>
+          </td>
+          <!--User/Language/Logout-->
+          <td align="right">
+            <table style="padding-right: 5px;">
+              <tr>
+                <td>
+                  <div id="page_header_username" class='page_header_right_side_div'>
+                    <% if session[:login] && current_user %>
+                        <%= link_to current_user.nice_name(titleize: true), controller: :users, action: :personal_details, id: session[:user_id] %>
+                    <% end %>
+                  </div>
+                </td>
+
+                <% flag_list_dropdown_html = flag_list_dropdown.html_safe %>
+                <% if flag_list_dropdown_html.present? %>
+                    <td>
+                      <div class='page_header_right_side_div'>
+                        <ul class="language_selection_dropdown">
+                          <li>
+                            <span class="language_selection_dropdown_selected"><%= image_tag("/images/flags/#{Translation.get_flag_by_short_name(session[:lang])}.jpg", style: 'border-style:none', title: Translation.get_name_by_short_name(session[:lang])) %></span>
+                            <ul>
+                              <%= flag_list_dropdown_html %>
+                            </ul>
+                          </li>
+                        </ul>
+                      </div>
+                    </td>
+                <% end %>
+
+                <td>
+                  <div class='page_header_right_side_div'>
+                    <% if session[:login] && current_user %>
+                        <%= link_to b_control_power('Logout'), controller: :callc, action: :logout %>
+                    <% end %>
+                  </div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<!--Menu/Page Title/Page Content-->
+<table style="width: 100%; table-layout: fixed; border-collapse: collapse;">
+  <tr valign="top">
+    <!--Menu-->
+    <% if session[:login] %>
+        <td id="slide_1" class="left_menu" style="width: 220px" rowspan="6">
+          <div id="menu_left">
+            <%= icon(:application_side_expand, {id: :application_side_expand, title: _('Show_menus')}) %>
+            <%= icon(:application_side_contract, {id: :application_side_expand, title: _('Hide_menus')}) %>
+            <br/><br/><br/>
+            <% if admin? || accountant? %>
+                <% if admin? && session[:integrity_check] == 1 %>
+                    <table class='error_table' style=" border-collapse: collapse;">
+                      <tr>
+                        <td>
+                          <%= link_to b_exclamation + _('Please_Check_System_Integrity_Here'), controller: :functions, action: :integrity_check %>
+                        </td>
+                      </tr>
+                    </table>
+                    <br/>
+                <% end %>
+
+                <div id="settings_menu_div" class="tree_menu"></div>
+                <% content_for :scripts do %>
+                    <% if admin? && nm_active? %>
+                        <%= render 'layouts/settings_menu_new' %>
+                    <% else %>
+                        <%= render 'layouts/settings_menu' %>
+                    <% end %>
+                <% end %>
+            <% end %>
+
+            <% if admin? || accountant? %>
+                <div id="addons_menu_div" class="tree_menu"></div>
+                <% content_for :scripts do %>
+                    <% if admin? && nm_active? %>
+                        <br/>
+                    <% else %>
+                        <%= render 'layouts/addons_menu' %>
+                    <% end %>
+                <% end %>
+            <% end %>
+
+            <% if admin? || accountant? %>
+                <div id="statistics_menu_div" class="tree_menu"></div>
+                <% content_for :scripts do %>
+                    <% if admin? && nm_active? %>
+                        <%= render 'layouts/statistics_menu_new' %>
+                    <% else %>
+                        <%= render 'layouts/statistics_menu' %>
+                    <% end %>
+                <% end %>
+            <% end %>
+
+            <% if reseller? %>
+                <div id="reseller_menu_div" class="tree_menu"></div>
+                <div id="reseller_menu_addons_div" class="tree_menu"></div>
+                <% content_for :scripts do %>
+                    <%= render 'layouts/reseller_menu' %>
+                <% end %>
+
+                <div id="reseller_statistics_menu_div" class="tree_menu"></div>
+                <% content_for :scripts do %>
+                    <%= render 'layouts/reseller_statistics_menu' %>
+                <% end %>
+            <% end %>
+
+            <% if partner? %>
+                <div id="partner_menu_div" class="tree_menu"></div>
+                <div id="partner_statistics_menu_div" class="tree_menu"></div>
+
+                <% content_for :scripts do %>
+                    <%= render 'layouts/partner_statistics_menu' %>
+                    <%= render 'layouts/partner_menu' %>
+                <% end %>
+            <% end %>
+
+            <div id="personal_menu_div" class="tree_menu"></div>
+            <% content_for :scripts do %>
+                <% if current_user_permission %>
+                    <%= render 'layouts/personal_menu2' %>
+                <% elsif !partner? %>
+                    <%= render 'layouts/personal_menu' %>
+                <% end %>
+            <% end %>
+          </div>
+        </td>
+    <% end %>
+
+    <!--Page Title-->
+    <td id="up_right_page_title" class="up_right_page_title">
+      <div class="page_title_new">
+        <% if @page_title %>
+            <%= raw @page_title.html_safe %>
+        <% end %>
+      </div>
+
+      <div id="spinner" style="display: none;">
+        <%= image_tag('indicator.gif', border: 0) %>
+      </div>
+      <div id="spinner2" class="spinny" style="display: none;">
+        <span><i class="fa fa-cog fa-spin fa-2x"></i></span>
+        <p>working...</p>
+      </div>
+    </td>
+  </tr>
+
+  <% if flash[:status].present? -%>
+      <tr>
+        <td id="status_row">
+          <div>
+            <span class="alert-close-button" onclick="this.parentElement.parentElement.parentElement.style.display='none';this.parentElement.parentElement.parentElement.remove();read_show_hide_menus();">&times;</span>
+            <span id="status">
+              <%= flash[:status].html_safe %>
+            </span>
+          </div>
+          <% flash[:status] = nil %>
+        </td>
+      </tr>
+  <% end -%>
+
+  <% if flash[:notice].present? -%>
+      <tr>
+        <td id="notice_row">
+          <div>
+            <span class="alert-close-button" onclick="this.parentElement.parentElement.parentElement.style.display='none';this.parentElement.parentElement.parentElement.remove();read_show_hide_menus();">&times;</span>
+            <span id="notice">
+              <%= flash[:notice].html_safe %>
+            </span>
+          </div>
+          <% flash[:notice] = nil %>
+        </td>
+      </tr>
+  <% end -%>
+
+  <% if flash[:warning].present? %>
+      <tr>
+        <td id="warning-message_row">
+          <div>
+            <span class="alert-close-button" onclick="this.parentElement.parentElement.parentElement.style.display='none';this.parentElement.parentElement.parentElement.remove();read_show_hide_menus();">&times;</span>
+            <span id="warning-message">
+              <%= flash[:warning].html_safe %>
+            </span>
+          </div>
+          <% flash[:warning] = nil %>
+        </td>
+      </tr>
+  <% end %>
+
+  <tr>
+    <!--Page Content-->
+    <td align="left" class="main_window">
+      <div id="window_main" >
+        <% if @show_currency_selector %>
+            <%= currency_selector.html_safe %>
+        <% else %>
+            <br/>
+        <% end %>
+
+        <div class="nb">
+          <%= raw yield.html_safe %>
+        </div>
+        <br/>
+      </div>
+    </td>
+  </tr>
+</table>
+
+<!--Footer-->
+<div id="footerbox">
+  <div class="left-element">
+    <% if session[:version] && session[:copyright_title] %>
+        &nbsp;&nbsp;<%= raw session[:version] %> <%= raw session[:copyright_title].to_s.encode('UTF-8', invalid: :replace, undef: :replace, replace: '?') %>
+    <% else %>
+        <% if Confline.get_value('Show_logo_on_register_page', 0).to_i == 1 %>
+            &nbsp;&nbsp;<%= raw Confline.get_value('Version', 0) %> <%= raw Confline.get_value('Copyright_Title', 0).to_s.encode('UTF-8', invalid: :replace, undef: :replace, replace: '?') %>
+        <% end %>
+    <% end %>
+  </div>
+
+  <% if (admin? && session[:hide_manual_link].to_i != 1) || (@help_link && (admin? || reseller? || accountant?) && session[:help_link].to_i == 1) %>
+      <div class="right-element">
+        <!--Help Link-->
+        <% if @help_link && (admin? || reseller? || accountant?) && session[:help_link].to_i == 1 %>
+          <a href="<%= @help_link %>" target="_blank"><%= b_help_link %> Information about this page</a>
+        <% end %>
+        <% if admin? && session[:hide_manual_link].to_i != 1 %>
+          <a href="http://wiki.kolmisoft.com/index.php/MOR_Manual" target="_blank"><%= image_tag('icons/pdf.png', title: _('Manual')) %> Manual</a>
+        <% end %>
+      </div>
+  <% end %>
+</div>
+
+<%= javascript_include_tag 'mor/mor.js' %>
+<script type="text/javascript">
+    read_show_hide_menus();
+
+    $j(".application_side_contract").click(function () {
+        show_hide_menus();
+    });
+
+    $j(".application_side_expand").click(function () {
+        show_hide_menus();
+    });
+
+    <% if session[:show_menu].to_i == 1 %>
+    show_hide_menus2(1);
+    <% end %>
+
+    // Firefox disable form cache on reload
+    $j('input,textarea,select').attr('autocomplete', 'off');
+</script>
+<script type="text/javascript">
+    jQuery(document).ready(function() {
+        var value = $j.cookie("hide_menus");
+
+        reSizemain(value != "hide");
+
+        setTimeout(function() {
+            reSizemain(value != "hide");
+        }, 100);
+
+        window.onresize = function(event){
+            value = $j.cookie("hide_menus");
+            reSizemain(value != "hide");
+        };
+
+        var menu_left = document.getElementById("menu_left");
+
+        if (sessionStorage.scrollTop != "undefined" && menu_left != null) {
+            menu_left.scrollTop = sessionStorage.scrollTop;
+        }
+    });
+
+    jQuery(window).unload(function() {
+        var menu_left = document.getElementById("menu_left");
+
+        if(menu_left != null){
+            sessionStorage.scrollTop = menu_left.scrollTop;
+        }
+    });
+</script>
+
+<%= yield :scripts %>
+
+</body>
+</html>

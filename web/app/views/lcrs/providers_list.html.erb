@@ -1,0 +1,186 @@
+<b>LCR: <%= @lcr.name %></b>
+<br/>
+<br/>
+<b>Order: <%= @lcr.order.to_s.capitalize %></b>
+<br/>
+<br/>
+<% if (accountant? && session[:acc_manage_lcr].to_i == 2) || admin? || reseller? %>
+  <% if @lcr.order.to_s == "priority" %>
+     <%= link_to b_lcr + _('Change_Order'), :action => "providers_sort", :id => params[:id] %>
+      <br/>
+      <br/>
+  <% end %>
+<% end %>
+
+<% if (accountant? && session[:acc_manage_lcr].to_i == 2) || admin? || reseller? %>
+  <% if @lcr.order.to_s == "percent" %>
+      <%= link_to b_lcr + _('Change_Percent'), :action => "providers_percent", :id => params[:id] %>
+      <br/>
+      <br/>
+  <% end %>
+<% end %>
+
+<table width="100%" class="maintable">
+  <tr>
+    <th align="center" width="5%"><%= _('Active') %>?</th>
+    <th align="left"><%= _('Provider') %></th>
+    <th align="left"><%= _('Tech') %></th>
+    <th align="left"><%= _('Host') %>/<%= _('IP') %>:<%= _('Port') %></th>
+    <th align="left"><%= _('Tariff') %></th>
+    <% if @lcr.order.to_s == "priority" %>
+        <th align="right"><%= _('Priority') %> </th>
+    <% end %>
+    <% if @lcr.order.to_s == "percent" %>
+        <th align="right"><%= _('Percent') %> </th>
+    <% end %>
+    <% if (accountant? && session[:acc_manage_lcr].to_i == 2) || admin? || reseller? %>
+      <th></th>
+    <% end %>
+  </tr>
+
+  <% @providers.each_with_index { |prov, i| %>
+      <% device = prov.device %>
+      <tr class="row<%= (i % 2 + 1).to_s %>">
+      <% if (accountant? && session[:acc_manage_lcr].to_i == 2 && current_user.is_responsible_for_provider?(prov)) || admin? || reseller? %>
+      <td id="status_<%= prov.id %>" align="center">
+        <%= form_tag action: 'provider_change_status', id: @lcr.id, prov: prov.id do %>
+            <%= image_submit_tag 'icons/check.png', title: _('Disable') if @lcr.provider_active(prov.id) %>
+            <%= image_submit_tag 'icons/cross.png', title: _('Enable') if not @lcr.provider_active(prov.id) %>
+        <% end %>
+      </td>
+      <% elsif (accountant? && session[:acc_manage_lcr].to_i >= 1) %>
+        <td id="status_<%= prov.id %>" align="center">
+            <%= image_tag 'icons/check.png' if @lcr.provider_active(prov.id) %>
+            <%= image_tag 'icons/cross.png' if not @lcr.provider_active(prov.id) %>
+        </td>
+      <% end %>
+        <td id="name_<%= prov.id %>">
+          <% if prov.common_use == 1 && reseller? %>
+            <% prov.name = prov.common_use_provider_name_for_reseller(current_user_id) %>
+          <% end %>
+          <% if admin? or (reseller? and prov.user_id == current_user.id) %>
+              <%= link_to prov.name, :controller => "providers", :action => "edit", :id => prov.id %>
+          <% else %>
+              <% if current_user.is_responsible_for_provider?(prov) %>
+                <%= prov.name %>
+              <% else %>
+                 <%= 'Provider ' << prov.id.to_s %>
+              <% end %>
+          <% end %>
+          </td>
+        <td id="tech_<%= prov.id %>"><%= prov.tech if admin? || (reseller? and prov.user_id == current_user.id) || (accountant? && session[:acc_manage_lcr].to_i >= 1) %></td>
+        <td id="device_<%= prov.id %>">
+          <% if admin? || (reseller? and prov.user_id == current_user.id) || (accountant? && session[:acc_manage_lcr].to_i >= 1 && current_user.is_responsible_for_provider?(prov)) %>
+             <%= prov.server_ip.to_s + ":" + prov.port.to_s %>
+          <% end %>
+        </td>
+
+
+        <td id="tariff_name_<%= prov.id %>"><%= prov.tariff.name if prov.tariff if admin? || (reseller? and prov.user_id == current_user.id) || (accountant? && session[:acc_manage_lcr].to_i >= 1) %></td>
+
+        <% if @lcr.order.to_s == "priority" %>
+            <td id="priority_<%= prov.id %>" align="right"><%= prov.priority.to_i %></td>
+        <% end %>
+
+        <% if @lcr.order.to_s == "percent" %>
+            <td id="percent_<%= prov.id %>" align="right"><%= prov.percent.to_f / 100 %>%
+            </td>
+        <% end %>
+        <% if (accountant? && session[:acc_manage_lcr].to_i == 2) || admin? || reseller? %>
+          <td id="delete_<%= prov.id %>" align="center">
+            <% if current_user.is_responsible_for_provider?(prov) %>
+              <%= link_to b_delete, {:action => 'remove_provider', :id => @lcr, :prov => prov}, {data: {confirm: _('are_you_sure')}, :method => :post, :id => "delete_link_"+prov.id.to_s} %>
+            <% end %>
+          </td>
+        <% end %>
+      </tr>
+  <% } %>
+</table>
+
+<br/>
+
+<% if (accountant? && session[:acc_manage_lcr].to_i == 2) || admin? || reseller? %>
+<%= form_tag(:action => 'try_to_add_provider', :id => @lcr) do %>
+    <div class="nb"><%= b_add + _('Add_provider') %>:
+      <select name="select_prov" id="select_prov" <%= "disabled" if @other_providers.size == 0 %>  >
+        <option value="0"><%= _('Select_provider') %></option>
+        <% for prov in @other_providers %>
+          <% unless prov.id.to_i == @lcr.failover_provider_id.to_i %>
+            <% device = prov.device %>
+            <% if prov.common_use && prov.common_use == 1 && reseller? %>
+              <% prov.name = prov.common_use_provider_name_for_reseller(current_user_id) %>
+            <% end %>
+            <option value="<%= prov.id %>"> <%= prov.name %>
+              <% if admin? or (reseller? and prov.user_id == current_user.id) %>
+                  -
+                  <%= prov.tech %>/<%= prov.server_ip %>
+              <% end %>
+            </option>
+          <% end %>
+        <% end %>
+      </select>
+      <%#= collection_select(:select_prov, :id, @other_providers, :id, :tech, :prompt => true) %>
+
+      <% if @other_providers.size == 0 %>
+          <%= submit_tag(_('Add'), :disabled => "1", data: { disable_with: _('Processing..') }) %>
+      <% else %>
+          <%= submit_tag _('Add'), data: { disable_with: _('Processing..') } %>
+      <% end %>
+
+    </div>
+<% end %>
+<% end %>
+
+<% if (accountant? && session[:acc_manage_lcr].to_i == 2) || admin? || reseller? %>
+    <div>
+      <br/>
+      <br/>
+      <hr/>
+      <p>
+        <%= form_tag(:action => 'try_to_add_failover_provider', :id => @lcr) do %>
+            <span <%= tooltip(_('Inportant'), _('lcr_first_provider_help')) %> ><%=_('Use_only_one_provider_(Turn_off_failover)')%>:
+            <%= radio_button_tag('no_failover', 0, !@lcr.no_failover? , :onchange=>"hide_failover();") %> <%= _('_No') %>
+            <%= radio_button_tag('no_failover', 1, @lcr.no_failover? , :onchange=>'hide_failover();') %> <%= _('_Yes') %>
+            </span></p>
+            <br/>
+            <div id="f_providers_list" style="display:<%= !@lcr.no_failover? ? '' : 'none' %>;">
+              <%=_('Failover_provider') %>:  <select name="select_prov" id="select_failover_prov"  <%= "disabled" if (@other_providers + @providers).size == 0 %> >
+              <option value="0"><%= _('Do_not_use_Failover_Provider') %></option>
+              <% for prov in @other_providers %>
+                  <% device = prov.device %>
+                  <% if prov.common_use && prov.common_use == 1 && reseller? %>
+                      <% prov.name = prov.common_use_provider_name_for_reseller(current_user_id) %>
+                  <% end %>
+                  <option value="<%= prov.id %>" <%= 'selected' if prov.id == @lcr.failover_provider_id %>  >
+                    <%= prov.name %>
+                    <%  if admin? or (reseller? and prov.user_id == current_user.id) %>
+                        -
+                        <%= prov.tech %>/<%= prov.server_ip %>
+                    <%end%>
+                  </option>
+              <% end %>
+            </select>
+            <span <%= tooltip(_('Do_not_use_Failover_Provider'), _('Do_not_use_failover_explanation')).html_safe %>>
+              <%= b_exclamation %>
+            </span>
+            </div>
+            </div>
+            <br/>
+            <%= submit_tag _('Save_changes') , :disable_with=>_('Processing..') %>
+        <%end%>
+<% end %>
+
+<script >
+    function hide_failover(){
+        var div1 = document.getElementById('f_providers_list');
+        if (div1.style.display == 'none') {
+            div1.style.display = 'block'
+        } else {
+            div1.style.display = 'none'
+        }
+    }
+</script>
+
+
+
+<br/>

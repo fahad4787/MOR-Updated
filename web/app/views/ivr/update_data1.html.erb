@@ -1,0 +1,11 @@
+<% if @action.name =~ /Transfer To|Conditional Transfer/ %>
+    <%= transfer_to(@action) %>
+<% end %>
+
+<% if @action.name == 'Playback' %>
+    <%= playback(@action, 'playback_params') %>
+<% end %>
+
+<% if @action.name == 'Dial Extension' %>
+    <%= dial_extension(@action, 'sound_prompt_params') %>
+<% end %>

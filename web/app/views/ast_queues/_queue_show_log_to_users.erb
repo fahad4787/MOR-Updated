@@ -1,0 +1,108 @@
+<tr>
+  <td height="20"></td>
+</tr>
+<tr>
+  <td colspan="2" class="bottom_border">
+    <b><%= _('Show_log_to_Users') %></b>
+  </td>
+</tr>
+<tr>
+  <td colspan="2" height="10"></td>
+</tr>
+<tr>
+  <td id="show_log_to_users_sortable_table"  valign="top">
+    <%= raw priority_table(show_log_to_users, queue, 'queue_show_log_to_users') %>
+  </td>
+</tr>
+<tr>
+  <td>
+    <table class="simple">
+      <tr>
+        <td colspan="3">
+          <%= link_to_function(b_add + _('Add_new_User'), "$j('.add_new_show_log_to_user').toggle()") %>
+        </td>
+      </tr>
+      <tr class="add_new_show_log_to_user" style="display:none; margin-top:2px;padding-left:4px;" nowrap>
+        <td width="10px">
+          <%= _('User') %>:
+        </td>
+        <td>
+          <%= render 'shared/live_search_field',
+                     object: '',
+                     object_id: '-2',
+                     object_name: 'show_log_to_user',
+                     action_url: {
+                             controller: :ast_queues,
+                             action: :get_show_log_to_users_map,
+                             options: {queue_id: queue.id}
+                     }
+          %>
+        </td>
+        <td id="show_log_to_user_cell">
+          <span id="submit_new_show_log_to_user"><%= b_add %></span>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>
+
+<% content_for :scripts do %>
+    <script type="text/javascript">
+        $j('#submit_new_show_log_to_user').click(function (e) {
+            e.preventDefault();
+
+            if ($("s_show_log_to_user_id").value !== '-2') {
+                var url = '<%= Web_Dir %>/ast_queues/create_queue_show_log_to_user?queue_id=' + <%= queue.id %> + '&user_id=' + $('s_show_log_to_user_id').value;
+
+                new Ajax.Updater(
+                        'show_log_to_users_sortable_table',
+                        url,
+                        {
+                            method: 'post',
+                            asynchronous: false,
+                            onComplete: function(request) { Element.hide('spinner'); },
+                            onLoading:function(request) { Element.show('spinner'); }
+                        }
+                );
+
+                // Cleaning s_show_log_to_user field
+                $j('.add_new_show_log_to_user').toggle();
+                $('s_show_log_to_user_id').value = -2;
+                $('s_show_log_to_user').value = '';
+                var evt = document.createEvent("HTMLEvents");
+                evt.initEvent("change", false, true);
+                $('s_show_log_to_user').dispatchEvent(evt);
+            }
+        });
+
+        $j(document).ready(function(){
+            showAddButton();
+            $('s_show_log_to_user').observe('change', showAddButton);
+        });
+
+        function showAddButton() {
+            var add_button = $('show_log_to_user_cell');
+
+            if ($("s_show_log_to_user_id").value === '-2') {
+                add_button.hide();
+            } else {
+                add_button.show();
+            }
+        }
+
+        function Delete_show_log_to_users(show_log_to_user_id) {
+            if (confirm('<%= _('are_you_sure')%>')) {
+                new Ajax.Updater(
+                        'show_log_to_users_sortable_table',
+                        '<%= Web_Dir %>/ast_queues/delete_queue_show_log_to_user?queue_id=' + <%= queue.id %> + '&show_log_to_user_id=' + show_log_to_user_id,
+                        {
+                            method: 'post',
+                            asynchronous: false,
+                            onComplete: function(request) { Element.hide('spinner'); },
+                            onLoading: function(request) { Element.show('spinner'); }
+                        }
+                );
+            }
+        }
+    </script>
+<% end %>

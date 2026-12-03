@@ -1,0 +1,152 @@
+<div class="form_background" style="width: 500px">
+  <%= form_tag(:action => 'confirm_did_action') do %>
+    <table>
+      <tr>
+        <td colspan="2"><b><%= _('Which_DIDs') %>:</b></td>
+      </tr>
+      <tr>
+        <td class="indented_form_row">
+          <%= radio_button_tag(:which_did, 'interval', @bulk_params[:which_did].to_s != 'pattern', class: 'which_did', id: 'interval') %><b><%= _('DID_interval') %>: </b>
+        </td>
+        <td>
+          <%= text_field_tag 'did_start', @bulk_params[:did_start] %> - <%= text_field_tag 'did_end', @bulk_params[:did_end] %>
+        </td>
+      </tr>
+      <tr>
+        <td class="indented_form_row" <%= tooltip(_('DIDs_match'), _('did_patterns_example')) %>>
+          <%= radio_button_tag(:which_did, 'pattern', @bulk_params[:which_did].to_s == 'pattern', class: 'which_did') %><b><%= _('DIDs_match') %>: </b>
+        </td>
+        <td>
+          <%= text_field_tag 'did_match_pattern', @bulk_params[:did_match_pattern] %>
+        </td>
+      </tr>
+      <tr>
+        <td class="indented_form_row">
+          <b><%= _('Owned_by_User') %>: </b>
+        </td>
+        <td>
+          <%= render 'shared/live_search_field', object: params[:s_user] || @bulk_params[:did_user],
+                                                 object_id: params[:s_user_id] || @bulk_params[:did_user_id],
+                                                 object_name: 'User',
+                                                 action_url: {controller: :users,
+                                                              action: :get_users_map,
+                                                              options: {show_admin: true, hide_partners: true,
+                                                              show_reseller_users: true}
+                                                              } %>
+          &nbsp;&nbsp;<b><%= _('Device') %>:</b>
+          <span id="device_list_span">
+            <%= select_tag("device", options_for_select([[_('All'), ""]] + @devices.map { |d| [nice_device(d, {:image => false}), d.id.to_s] }, @search_device.to_s), :style => "max-width:100px") %>
+          </span>
+        </td>
+      </tr>
+    </table>
+    <br/>
+    <table>
+      <tr>
+        <td colspan="2"><b><%= _('What_to_do') %>:</b></td>
+      </tr>
+      <tr>
+        <td class="border_disabled indented_form_row small_cell">
+          <label for="did_action_1"><b><%= _('Update') %></b></label></td>
+        <td class="border_disabled"><%= radio_button_tag('did_action', '1', (@bulk_params[:did_action].to_i == 1)) %> </td>
+      </tr>
+      <% unless reseller? %>
+        <tr>
+          <td class="border_disabled indented_form_row small_cell">
+            <label for="did_action_2"><b><%= _('Delete') %></b></label></td>
+          <td class="border_disabled"> <%= radio_button_tag('did_action', '2', (@bulk_params[:did_action] == 2)) %></td>
+        </tr>
+        <tr>
+          <td class="border_disabled indented_form_row small_cell">
+            <label for="did_action_3"><b><%= _('Manage_rates') %></b></label></td>
+          <td class="border_disabled"><%= radio_button_tag('did_action', '3', (@bulk_params[:did_action] == 3)) %></td>
+        </tr>
+      <% end %>
+      <% unless reseller? %>
+        <tr>
+          <td class="border_disabled indented_form_row small_cell">
+            <label for="did_action_4"><b><%= _('Add_to_Trunk') %></b></label></td>
+          <% if @trunk.to_i > 0 %>
+              <td class="border_disabled"><%= radio_button_tag('did_action', '4', (@bulk_params[:did_action] == 4)) %></td>
+          <% else %>
+              <td class="border_disabled"><%= radio_button_tag('did_action', '4', (@bulk_params[:did_action] == 4), :disabled => true) %><%= _('No_trunks') %></td>
+          <% end %>
+        </tr>
+      <% end %>
+        <tr>
+          <td class="border_disabled indented_form_row small_cell">
+            <label for="did_action_5"><b><%= _('Reserve_for_user') %></b></label></td>
+          <td class="border_disabled"><%= radio_button_tag('did_action', '5', (@bulk_params[:did_action].to_i == 5)) %></td>
+        </tr>
+        <% unless reseller? %>
+          <tr>
+            <td class="border_disabled indented_form_row small_cell">
+              <label for="did_action_6"><b><%= _('Assign_DialPlan') %></b></label></td>
+            <td class="border_disabled"> <%= radio_button_tag('did_action', '6', (@bulk_params[:did_action].to_i == 6 ), {:disabled => (not @dps_created)}) %><%= _('No_dialplans') if !@dps_created %></td>
+          </tr>
+        <% end %>
+        </td>
+      </tr>
+      <% if pbx_servers_enabled? %>
+          <tr>
+            <td class="border_disabled indented_form_row small_cell">
+              <label for="did_action_4"><b><%= _('Add_to_Cloud_PBX') %></b></label></td>
+              <td class="border_disabled"><%= radio_button_tag('did_action', '7', (@bulk_params[:did_action] == 7)) %></td>
+          </tr>
+      <% end %>
+      <tr>
+        <td colspan="2" height="10px"></td>
+      </tr>
+      <tr>
+        <td colspan="2"><%= submit_tag _('Change'), data: { disable_with: _('Processing..') } %></td>
+      </tr>
+    </table>
+  <% end %>
+</div>
+
+<script type="text/javascript">
+    function device_selection() {
+        new Ajax.Updater('device_list_span', '<%= Web_Dir %>/devices/ajax_get_user_devices', {
+            asynchronous:true,
+            evalScripts:true,
+            onComplete:function(request){
+                Element.hide('spinner');
+            },
+            onLoading:function(request){
+                Element.show('spinner');
+            },
+            parameters:'user_id=' + encodeURIComponent($('s_user_id').value) + '&default=<%= @search_device.to_i.to_s %>&all=true&fax=true'})
+    }
+
+    $j(document).ready(function () {
+        var which_did = $j('.which_did');
+        $j('#interval').is(':checked') ? switch_did('interval') : switch_did('pattern');
+
+        which_did.click(function(){
+           switch_did(this.value);
+        });
+
+
+        device_selection();
+        new Form.Element.EventObserver('s_user', function(element, value) {
+            device_selection();
+        });
+
+        function switch_did(which){
+          if (which == 'interval')
+          {
+            $j('#did_start').prop('disabled', false);
+            $j('#did_end').prop('disabled', false);
+            $j('#did_match_pattern').prop('disabled', true);
+            $j('#did_match_pattern').val('');
+          }else{
+            $j('#did_start').prop('disabled', true);
+            $j('#did_end').prop('disabled', true);
+            $j('#did_match_pattern').prop('disabled', false);
+             $j('#did_start').val('');
+             $j('#did_end').val('');
+          }
+        }
+
+    });
+</script>

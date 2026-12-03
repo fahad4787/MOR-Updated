@@ -1,0 +1,519 @@
+<%= form_tag :action => 'create', :id => @dp do %>
+
+
+
+        <% if @cardgroups.to_a.size > 0 %>
+            <br/><br/>
+            <b><%= _('Calling_cards_dialplan') %></b>
+            <br/><br/>
+
+            <table class="maintable" width="100%">
+              <tr>
+                <th align="left" id='cc_dp_name_column'><%= _('Name') %></th>
+                <th align="right" id='cc_dp_number_length_column'><%= _('Number_length') %> / <%= _('Pin_length') %></th>
+                <th align="center" id='cc_dp_ask_only_pin_column'><%= _('Ask_only_pin') %></th>
+                <th align="center" id='cc_dp_pinless_column'><%= _('Pinless') %></th>
+                <th align="center" id='cc_dp_tell_time_column'><%= _('Tell_Time') %></th>
+                <th align="center" id='cc_dp_tell_hours_column'><%= _('Tell_hours') %></th>
+                <th align="center" id='cc_dp_tell_seconds_column'><%= _('Tell_seconds') %></th>
+                <th align="center" id='cc_dp_tell_rate_column'><%= _('Tell_rate') %></th>
+                <th align="center" id='cc_dp_tell_balance_column'><%= _('Tell_balance') %></th>
+                <th align="center" id='cc_dp_tell_balance_after_call_column'><%= _('Tell_balance_after_call') %></th>
+                <th align="right" id='cc_dp_ask_number_pin_column'><%= _('Ask_number_pin_times') %></th>
+                <th align="right" id='cc_dp_ask_dst_times_column'><%= _('Ask_dst_times') %></th>
+                <th align="center" id='cc_dp_end_ivr_column' <%= raw(nice_end_ivr_tooltip).html_safe %>><%= _('End_IVR') %></th>
+                <th align="right" id='cc_dp_card_balance_lower_column'><%= _('If_Card_balance_lower_than') %></th>
+                <th align="center" id='cc_dp_balance_ivr_column'><%= _('Balance_IVR') %></th>
+                <th></th>
+              </tr>
+
+              <tr class="row1">
+
+                <%= hidden_field_tag 'dialplan[dptype]', "callingcard" %>
+                <td align="left"> <%= text_field_tag 'dialplan[name]', @dp.name, "class" => "input", :size => "30", :maxlength => "50", :id => "name_1" %></td>
+                <td align="right"><select name="dialplan_number_pin_length" id="name_1">
+                  <% for card in @cardgroups %>
+                      <option value=<%= card.id %>> <%= card.number_length %> / <%= card.pin_length %> </option>
+                  <% end %>
+                </select>
+                </td>
+                <td align="center"> <%= check_box_tag 'dialplan[data7]', value = "1", false, :id => "dialplan_data_7" %></td>
+                <td align="center"> <%= check_box_tag 'dialplan[data8]', value = "1", false, :id => "dialplan_data_8" %></td>
+                <td align="center"> <%= check_box_tag 'dialplan[data3]', value = "1", false, :id => "dialplan_data_3" %></td>
+                <td align="center"> <%= check_box_tag 'tell_hours', value = "1", false, :id => "tell_hour" %></td>
+                <td align="center"> <%= check_box_tag 'tell_seconds', value = "1", false, :id => "tell_sec" %></td>
+                <td align="center"> <%= check_box_tag 'dialplan[data13]', value = "1", false, :id => "dialplan_data_13" %></td>
+                <td align="center"> <%= check_box_tag 'dialplan[data4]', value = "1", false, :id => "dialplan_data_4" %></td>
+                <td align="center"> <%= check_box_tag 'dialplan[data10]', value = "1", false, :id => "dialplan_data_10" %></td>
+                <td align="right"> <%= text_field_tag 'dialplan[data5]', @dp_data5, "class" => "input", :size => "10", :maxlength => "10", :id => "dialplan_data_5" %></td>
+                <td align="right"> <%= text_field_tag 'dialplan[data6]', @dp_data6, "class" => "input", :size => "10", :maxlength => "10", :id => "dialplan_data_6" %></td>
+                <td align="center"><select name="end_ivr">
+                  <% @cc_end_ivr.each_with_index { |val, index| %>
+                      <option value=<%= index %> <%= 'selected' if @dp.data9.to_i == (index+1) %>> <%= val %> </option>
+                  <% } %>
+                </select>
+                </td>
+                <td align="right"><%= text_field_tag 'dialplan[data11]', @dp.data11, "class" => "input", :size => "10", :maxlength => "10", :disabled => (@balance_ivrs.size.to_i == 0) %></td>
+                <td align="center">
+                  <select name="dialplan[data12]" id="ivr_balance">
+                    <% if @balance_ivrs and @balance_ivrs.size.to_i > 0 %>
+                        <% for ivr in @balance_ivrs %>
+                            <option value=<%= ivr.id %> <%= 'selected' if @dp.data12.to_i == ivr.id and @dp.data11 != '0' %>> <%= ivr.name %> </option>
+                        <% end %>
+                    <% end %>
+                  </select>
+                </td>
+                <td align="center"><%= image_submit_tag 'icons/add.png', :title => _('Add'), :id => "add_calling_card" %></td>
+              </tr>
+
+            </table>
+            <script type="text/javascript">
+                //<![CDATA[
+                Event.observe(window, 'load', function () {
+
+                    if (!$('dialplan_data_3').checked) {
+                        $('tell_hour').disabled = true;
+                        $('tell_sec').disabled = true;
+                    }
+                });
+
+                Event.observe($('dialplan_data_3'), 'click', function () {
+                            if ($('dialplan_data_3').checked) {
+                                $('tell_hour').disabled = false;
+                                $('tell_sec').disabled = false;
+                            }
+                            else {
+                                $('tell_hour').disabled = true;
+                                $('tell_sec').disabled = true;
+                            }
+                        }
+                );
+
+                if (Boolean(parseFloat($('dialplan_data11').value))) {
+                    $('ivr_balance').disabled = false;
+                } else {
+                    $('ivr_balance').disabled = true;
+                }
+
+                Event.observe($('dialplan_data11'), 'change', function () {
+                            if (Boolean(parseFloat($('dialplan_data11').value))) {
+                                $('ivr_balance').disabled = false;
+                            } else {
+                                $('ivr_balance').disabled = true;
+                            }
+                        }
+                );
+
+
+                //]]>
+            </script>
+        <% else %>
+            <%= b_info + _('To_be_able_to_cc_dialplan_cardgroup_has_to_be_created') %>
+        <% end %>
+
+
+<% end %>
+
+<br/><br/><br/>
+
+<%= form_tag :action => 'create', :id => @dp do %>
+
+    <b><%= _('Authorization_by_pin_dialplan') %></b>
+    <br/><br/>
+
+    <table class="maintable" width="100%">
+      <tr>
+
+        <th align="left" id='ap_dp_name_column'><%= _('Name') %></th>
+        <th align="center" id='ap_dp_use_ani_column'><%= _('Use_ANI') %>?</th>
+        <th align="right" id='ap_db_ask_number_pin_times_column'><%= _('Ask_number_pin_times') %></th>
+        <th align="right" id='ap_dp_ask_dst_times_column'><%= _('Ask_dst_times') %></th>
+        <th align="right" id='ap_dp_tell_balance_before_enering_dst_column'><%= _('Tell_balance_before_entering_destination') %></th>
+        <th align="right" id='ap_dp_tell_balance_after_entering_dst_column'><%= _('Tell_balance_after_entering_destination') %></th>
+        <th align="center" id='ap_dp_save_original_clid_column' <%= raw(tooltip(_('Save_original_CallerID'), _('Save_original_CallerID_explanation'))).html_safe %>><%= _('Save_original_CallerID') %></th>
+        <% if calling_cards_active? %>
+            <th align="center" id='ap_dp_use_cc_column'><%= _('Use_calling_card') %></th>
+        <% end %>
+        <th align="center" id='ap_dp_default_device_column'<%= raw(tooltip(_('dialplan_def_device'), _('dialplan_def_device_explanation'))).html_safe %>><%= _('Default_device') %></th>
+        <th align="center" <%= nice_end_ivr_tooltip%>><%= _('End_IVR') %></th>
+        <th></th>
+
+      </tr>
+
+      <tr class="row1">
+
+        <%= hidden_field_tag 'dialplan[dptype]', "authbypin" %>
+        <td align="left"> <%= text_field_tag 'dialplan[name]', @dp.name, "class" => "input", :size => "30", :maxlength => "50", :id => "name_2" %></td>
+        <td align="center"> <%= check_box_tag 'dialplan[data3]', 1, value = "1", :id => 'data3', :autocomplete => 'off' %></td>
+        <td align="right"> <%= text_field_tag 'dialplan[data1]', @dp_data1, "class" => "input", :size => "10", :maxlength => "10", :id => "data1" %> </td>
+        <td align="right"> <%= text_field_tag 'dialplan[data2]', @dp_data2, "class" => "input", :size => "10", :maxlength => "10", :id => "data2" %></td>
+        <td align="right"> <%= check_box_tag 'dialplan[data9]', 1, @dp.data9 == '1', {id: "data9"} %></td>
+        <td align="right"> <%= check_box_tag 'dialplan[data6]', 1, @dp.data6 == "1", {:id => "data6"} %></td>
+        <td align="center" <%= raw(tooltip(_('Save_original_CallerID'), _('Save_original_CallerID_explanation'))).html_safe %>><%= check_box_tag 'dialplan[data4]', 1, false, {:id => "data4"} %></td>
+        <% if calling_cards_active? %>
+            <td align="center">
+          <span id="dialplan_data_7">
+           <%= select_tag("dialplan[data7]", options_for_select([[_('Not_used'), "0"]]+ @cc_dialplans.map { |dialplan| [dialplan.name, dialplan.id] }.sort_by { |dialplan_name, dialplan_id| dialplan_name.downcase }, :selected => _('Not_used')), :id => 'cc_dialplan') if @cc_dialplans %>
+          </span>
+            </td>
+        <% end %>
+        <td align="center">
+            <table style="margin: -3px">
+                <tr>
+                    <td>
+                        <%= render 'shared/live_search_field', object: @s_user,
+                                                  object_id: @s_user_id,
+                                                  object_name: 'plan_user',
+                                                  action_url: {
+                                                   controller: :users,
+                                                   action: :get_users_map,
+                                                    options: {
+                                                      show_admin: true,
+                                                      show_owned_users_only: true
+                                                    }
+                                                  } %>
+                    </td>
+                    <td>
+                        <span id="users_device">
+                          <% if @selected_device_id %>
+                            <%= select_tag("users_device", options_for_select([[_('Not_used'), ""]]+ @devices.map { |dev| [dev.device_type + "/" + dev.name, dev.id] }, @selected_device_id)) %>
+                          <% end %>
+                        </span>
+                    </td>
+                </tr>
+            </table>
+        </td>
+        <td align="center">
+ 	  <select id="dialplan[data8]" name ="dialplan[data8]">
+ 	    <%@ani_end_ivr.each_with_index{|val,index|%>
+ 	      <option value=<%= index %> <%= 'selected' if @dp.data8.to_i == (index+1)%>  > <%= val %> </option>
+ 	    <% }%>
+ 	  </select>
+ 	</td>
+        <td align="center"> <%= image_submit_tag 'icons/add.png', :title => _('Add'), :id => "dp_PIN_add" %></td>
+      </tr>
+
+    </table>
+    <%= javascript_include_tag "jquery-1.8.3.min.js" %>
+<script type="text/javascript">
+    $.noConflict();
+
+    jQuery(function () {
+        var wsw = jQuery('#data3:checked');
+        if (wsw.val() == undefined) {
+            jQuery('#s_plan_user').css('display', "none");
+            jQuery('#users_device').css('display', "none");
+        }
+    });
+
+    jQuery('#data3').click(function () {
+        var wsw = jQuery('#data3:checked');
+
+        if (wsw.val() == 1) {
+            jQuery('#s_plan_user').css('display', "");
+            jQuery('#users_device').css('display', "");
+            $('cc_dialplan').show()
+        } else {
+            jQuery('#s_plan_user').css('display', "none");
+            jQuery('#users_device').css('display', "none");
+            $('cc_dialplan').hide()
+            $('cc_dialplan').checked = false;
+        }
+    });
+</script>
+<% end %>
+
+
+<br/><br/><br/>
+<%= raw b_info + _('callback_dp_restriction').html_safe unless callback_active? %>
+<br/><br/>
+
+<% if @allow_add_cbdp %>
+
+    <%= form_tag :action => 'create', :id => @dp do %>
+
+        <b><%= _('Callback_dialplan') %></b>
+        <br/><br/>
+
+        <% if @cbdids.size > 0 %>
+
+            <table class="maintable" width="100%">
+              <tr>
+                <th id="name" align="left"><%= _('Name') %></th>
+                <th id="did_on_callback" align="left"><%= _('DID_on_Callback') %></th>
+                <th id="hangup_cause_codes" align="left" <%= raw(tooltip(_('Hangup_cause_codes'), _('How_to_terminate_Callback_initiation_Call_(ISDN/SIP)'))).html_safe %>><%= _('Hangup_cause_codes') %></th>
+                <th id="wait_time" align="right" <%= raw(tooltip(_('Wait_Time') + " (s)", _('How_many_seconds_to_wait_after_initiation_call_to_callback'))).html_safe %> ><%= _('Wait') %>
+                  (s)
+                </th>
+                <th id="initial_callback_device" align="left"><%= _('Initial_callback_device') %></th>
+                <th id="ask_for_card" align="center" <%= raw(tooltip(_('Ask_card_data_after_callback'), _('Ask_card_data_after_callback_explanation'))).html_safe %>><%= _('Ask_for_Card') %>
+                  ?
+                </th>
+                <th></th>
+              </tr>
+
+              <tr class="row1">
+
+                <%= hidden_field_tag 'dialplan[dptype]', "callback" %>
+
+                <td align="left"> <%= text_field_tag 'dialplan[name]', @dp.name, "class" => "input", :size => "30", :maxlength => "50", :id => "callback_dp_name" %></td>
+                <td align="left">
+                <span style="position: relative;">
+		  <input title="DID live search" type="text" size="30" id="dialplan[data1]" name="dialplan[data1]" autocomplete="off" value="<%=raw @cbdids.first.did.to_s << ' - ' << @cbdids.first.dialplan.name.to_s %>" />
+		  <table id="did_list" style='margin-left:2px;margin-top:0px;position:absolute;min-width:100px;border-width: 1px;border-image: initial;-webkit-box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;background-clip: initial;background-color: rgb(255, 255, 255);background-position: initial initial;background-repeat: initial initial;'></table>
+          </span>
+		   <script type='text/javascript'>
+		      Event.observe(window, 'load',  function() {
+			Event.observe($('dialplan[data1]'), 'click', function(){
+			  if ($('dialplan[data1]').value == "") {
+			    $('did_list').innerHTML = "";
+			    <%=raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'empty_click=true'") %>
+			  }
+			    Event.observe($('dialplan[data1]'), 'keyup', function(){
+			      $('did_list').innerHTML = "";
+			      <%=raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'filter=callback&did_livesearch='+$('dialplan[data1]').value") %>
+			    });
+
+			    Event.observe($('did_list'), 'mouseover', function(){
+			      var el = document.getElementById('did_list').getElementsByTagName('td');
+			      for(var i=0;i<el.length;i++){
+				  el[i].onclick=function(){
+				      if (this.id != -2) {
+					  document.getElementById('dialplan[data1]').value = this.innerHTML
+					<%= raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'did_livesearch='") %>
+				      }
+				  }
+				  el[i].onmouseover=function(){
+				      this.style.backgroundColor="#BBBBBB";
+				  }
+				  el[i].onmouseout=function(){
+				      this.style.backgroundColor="rgb(255, 255, 255)";
+				  }
+			      }
+			    });
+
+			});
+		    });
+		    </script>
+                </td>
+                <td align="left"> <%= render partial: '/layouts/hgc_end_select', locals: {:select_field_tag => "dialplan[data6]", :filed_value => @dp.data6.to_i} %> </td>
+                <td align="right"> <%= text_field_tag 'dialplan[data2]', @dp.data2, "class" => "input", :size => "10", :maxlength => "10" %></td>
+                <td align="left">
+                  <div style="float: left">
+                    <%= render 'shared/live_search_field', object: params[:s_user], object_id: params[:s_user_id] || '-2', object_name: 'user', action_url: {controller: :users, action: :get_users_map, options: {show_users_only: true} }, style: {class: 'input'} %>
+                  </div>
+                  <span id="s_device_span">
+                    <% if @cb_devices.present? %>
+                        <%= select_tag("s_device", options_for_select(@cb_devices.map { |dev| [nice_device(dev, {:image => false}), dev.id.to_s] }, params[:s_device].to_s)) %>
+                    <% end %>
+                  </span>
+                  <div id="user_not_selected_info" style="float: left; <%= "display: none; " if @cb_devices.present? %>">
+                    <%= b_exclamation(style: 'vertical-align: bottom') + _('Please_select_User') %>
+                  </div>
+                  <div id="user_has_no_devices" style="display: none; float: left;">
+                    <%= b_exclamation(style: 'vertical-align: bottom') + _('User_has_no_Devices') %>
+                  </div>
+
+                </td>
+                <td align="center" <%= raw(tooltip(_('Ask_card_data_after_callback'), _('Ask_card_data_after_callback_explanation'))).html_safe %>> <%= check_box_tag 'dialplan[data4]', value = "1", checked = (@dp.data4 == "1"), :id => 'callback_dialplan[data4]_'+@dp.id.to_s %></td>
+                <td align="center"> <%= image_submit_tag 'icons/add.png', :title => _('Add'), :id => "cb_add" %></td>
+              </tr>
+
+            </table>
+
+        <% else %>
+
+            <%= _('No_available_dialplans') %>
+
+        <% end %>
+        <br/>
+        <br/>
+        <br/>
+    <% end %>
+<% end %>
+
+<% if pbx_active? && (!reseller? || current_user.reseller_allow_edit('pbx_functions')) %>
+    <b><%= _('IVR_dialplan') %></b>
+    <br/>
+    <br/>
+    <br/>
+    <%= form_tag(:action => 'create', :id => @dp) do %>
+        <% @create = true %>
+        <%= hidden_field_tag 'dialplan[dptype]', "ivr" %>
+        <%= render 'dialplan', create: @create, update: @update, ivrs: @ivrs, dp: @dp, timeperiods: @timeperiods %>
+    <% end %>
+<% end %>
+
+<br/>
+<br/>
+<%= javascript_include_tag "jquery-1.8.3.min.js" %>
+<script type="text/javascript">
+    $.noConflict();
+
+    jQuery(function () {
+        var wsw = jQuery('#data3:checked');
+        if (wsw.val() == undefined) {
+            jQuery('#user').css('display', "none");
+            jQuery('#users_device').css('display', "none");
+        }
+    });
+
+    jQuery('#data3').click(function () {
+        var wsw = jQuery('#data3:checked');
+
+        if (wsw.val() == 1) {
+            jQuery('#user').css('display', "");
+            jQuery('#users_device').css('display', "");
+            $('cc_dialplan').show()
+        } else {
+            jQuery('#user').css('display', "none");
+            jQuery('#users_device').css('display', "none");
+            $('cc_dialplan').hide()
+            $('cc_dialplan').checked = false;
+        }
+    });
+</script>
+
+<% if !current_user.owner.is_partner?%>
+    <b><%= _('Quickforward_dialplan') %></b>
+    <br/>
+    <br/>
+    <%= form_tag(:action => 'create', :id => @dp) do %>
+      <%= hidden_field_tag 'dialplan[dptype]', "quickforwarddids" %>
+      <table class="maintable" width="100%">
+        <tr>
+          <th align="left" id="quickforward_dp_name" ><%= _('Name') %></th>
+          <th align="center" id="quickforward_dp_user"><%= _('User') %></th>
+          <th align="center" id="quickforward_dp_device"><%= _('Device') %></th>
+          <th align="center" id="quickforward_dp_diversion"><%= _('Use_diversion_instead_of_callerid') %></th>
+          <th></th>
+        </tr>
+        <tr>
+          <td align="left"><%= text_field_tag 'dialplan[name]', @dp.name, "class" => "input", :size => "30", :maxlength => "50", :id => "quickforward_dp_name" %></td>
+          <td align="center">
+            <div style="width:125px; margin: auto">
+                <%= render 'shared/live_search_field', object: @s_quickforwards_user,
+                                                    object_id: @s_quickforwards_user_id,
+                                                    object_name: 'Quickforwards_user',
+                                                    action_url: {
+                                                     controller: :users,
+                                                     action: :get_users_map,
+                                                      options: {
+                                                        show_admin: true,
+                                                        show_owned_users_only: true
+                                                      }
+                                                    } %>
+            </div>
+          </td>
+          <td align="center">
+            <span id="quickforwards_device">
+              <% if @selected_device_id %>
+                <%= select_tag("users_device", options_for_select([[_('Not_used'), ""]]+ @quickforwards_devices.map { |dev| [dev.device_type + "/" + dev.name, dev.id] }, @selected_device_id)) %>
+              <% end %>
+            </span>
+          </td>
+          <td align="center"><%= check_box_tag 'dialplan[data10]', 1, @dp.data10 == "1", {:id => "data10"} %></td>
+          <td align="center"><%= image_submit_tag 'icons/add.png', :title => _('Add'), :id => "cb_add" %></td>
+        </tr>
+      </table>
+    <% end %>
+  <% end %>
+
+<script type="text/javascript">
+  new Form.Element.EventObserver('s_quickforwards_user', function(element, value) {
+    new Ajax.Updater('quickforwards_device', '<%= Web_Dir %>/dialplans/dialplans_device_ajax', {
+      asynchronous:true,
+      evalScripts:true,
+      onComplete:function(request){
+        Element.hide('spinner');
+      },
+      onLoading:function(request){
+        Element.show('spinner');
+      },
+      parameters:'id=' + encodeURIComponent($('s_quickforwards_user_id').value)
+    })
+  })
+
+</script>
+
+
+<script type="text/javascript">
+  new Form.Element.EventObserver('s_plan_user', function(element, value) {
+    new Ajax.Updater('users_device', '<%= Web_Dir %>/dialplans/dialplans_device_ajax', {
+      asynchronous:true,
+      evalScripts:true,
+      onComplete:function(request){
+        Element.hide('spinner');
+      },
+      onLoading:function(request){
+        Element.show('spinner');
+      },
+      parameters:'id=' + encodeURIComponent($('s_plan_user_id').value)
+    })
+  })
+
+</script>
+
+
+<script type="text/javascript">
+  Event.observe(window, 'load',  function(){
+    hideShowExclamation();
+    disableCbAddSubmit();
+  });
+
+  new Form.Element.EventObserver('s_user', function(element, value) {
+    new Ajax.Updater(
+      's_device_span',
+      '<%= Web_Dir %>/devices/get_devices_for_search',
+      {
+        asynchronous:true,
+        evalScripts:true,
+        onComplete:function(request){
+          Element.hide('spinner');
+          hideShowExclamation();
+          disableCbAddSubmit();
+        },
+        onLoading:function(request){
+          Element.show('spinner');
+        },
+        parameters:'user_id=' + encodeURIComponent($('s_user_id').value) + '&dont_show_all=true'
+      }
+    )
+  })
+
+
+  function hideShowExclamation(){
+
+    var user_id = $("s_user_id");
+
+    var user_has_no_devices = $('user_has_no_devices');
+    var device_list_span = $('s_device_span');
+    var user_not_selected_info = $('user_not_selected_info');
+
+
+    if(user_id.value === '-2'){
+      user_has_no_devices.hide();
+      device_list_span.hide();
+      user_not_selected_info.show();
+    } else if ($('s_device').length === 0){
+      device_list_span.hide();
+      user_not_selected_info.hide();
+      user_has_no_devices.show();
+    } else {
+      user_has_no_devices.hide();
+      user_not_selected_info.hide();
+      device_list_span.show();
+    }
+  }
+
+
+  function disableCbAddSubmit(){
+    var submit = $('cb_add');
+
+    if(($("s_user_id").value === '-2' || $('s_device').length === 0)){
+      submit.disabled = true;
+    } else {
+      submit.disabled = false;
+    }
+  }
+</script>

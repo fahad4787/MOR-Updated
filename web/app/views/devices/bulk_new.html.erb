@@ -1,0 +1,98 @@
+<div class="nb"><%= b_user + _('User') %>: <%= link_nice_user(@user) %></div>
+<br/>
+<%= form_tag action: 'bulk_create', user_id: @user.id do %>
+    <table class="simple" width="100%">
+      <tr>
+        <td valign="top">
+          <table class="simple">
+            <tr>
+              <td class="bottom_border">
+                <b><%= _('General') %></b>
+              </td>
+            </tr>
+            <tr>
+              <td height="10"></td>
+            </tr>
+            <tr>
+              <td valign="top">
+                <table class="simple">
+                  <tr>
+                    <td id="device_number"><%= _('Number_of_devices') %> (Max.<%= @max %>):</td>
+                    <td id="device_number_value"><%= text_field_tag 'number_of_devices', nil, class: 'input' %> </td>
+                  </tr>
+                  <tr>
+                    <td id="device_description_name"><%= _('Description') %>:</td>
+                    <td id="device_description_value"><%= text_field_tag 'description', nil, class: 'input' %> <%= select_tag 'description_postfix', options_for_select([[_('None'), 2], ['_ID', 1]]) %></td>
+                  </tr>
+                  <tr>
+                    <td><%= _('Pin') %>:</td>
+                    <td>
+                      <%= radio_button_tag('device_pin', 'random', 1) %><%= _('Random') %>
+                      <%= radio_button_tag('device_pin', 'none') %><%= _('None') %>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><%= _('Device_group') %>:</td>
+                    <td>
+                      <%= select_tag('devicegroup_id', options_for_select(@devgroups.map{|dg| [dg.name, dg.id]})) %>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td colspan="2">
+                      <%= _('Type') %>:
+                      <% @devicetypes.each do |dt| %>
+                          <% unless (dt.name == 'H323' && hide_h323_type?) || (dt.name == 'IAX2' && hide_iax2_type?) %>
+                              <%= radio_button_tag('device_type', dt.name, (@device_type.to_s == dt.name.to_s)) %> <%= print_tech dt.name %>
+                          <% end %>
+                      <% end %>
+                      <% if session[:fax_device_enabled] && (admin? || reseller? || (accountant? && session[:acc_fax_device].to_i > 1)) %>
+                          <%= radio_button_tag('device_type', 'FAX', (@device_type == 'FAX')) %> FAX
+                      <% end %>
+                    </td>
+                  </tr>
+                </table>
+            <tr>
+              <td colspan="2" height="10"></td>
+            </tr>
+            <tr>
+              <td colspan="2" class="bottom_border"><b><%= _('Comment') %></b></td>
+            </tr>
+            <tr>
+              <td colspan="2" height="10"></td>
+            </tr>
+            <tr>
+              <td valign="top" colspan="2">
+                <table>
+                  <tr>
+                    <td><%= text_area_tag 'device_comment', '', cols: 60, rows: 10 %></td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+    <%= submit_tag _('Create'), data: { disable_with: _('Processing..') } %>
+<% end %>
+
+<script type="text/javascript">
+ jQuery(document).ready(function ($) {
+	$('#number_of_devices').on('keyup keydown', function(e){
+        if (e.keyCode != 46
+            && e.keyCode != 8){
+          if ($(this).val() > <%= @max %>) {
+            e.preventDefault();
+            $(this).val(<%= @max %>);
+          }else if($(this).val() < 0) {
+            e.preventDefault();
+            $(this).val(0);
+          }
+      }
+      var key = e.keyCode;
+      if (!((key == 8) || (key == 46) || (key >= 35 && key <= 40) || (key >= 48 && key <= 57) || (key >= 96 && key <= 105))) {
+        e.preventDefault();
+      }
+    });
+});
+</script>

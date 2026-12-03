@@ -1,0 +1,9 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_ivr')) %>
+<%= form_tag(:action => 'update', :id => @period.id) do %>
+    <%= render 'timeperiod', period: @period %>
+    <% if can_write %>
+      <%= submit_tag _('Save_changes'), data: { disable_with: _('Processing..') } %>
+     <% end %>
+<% end %>
+
+<br>

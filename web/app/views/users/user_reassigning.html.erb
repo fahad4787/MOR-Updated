@@ -1,0 +1,56 @@
+<%= form_tag action: :reassign_to_user do %>
+    <table>
+      <tr><td colspan="2" class="bottom_border"><b><%= _('Reassign_User_From') %></b></td></tr>
+      <tr><td height="10"></td></tr>
+      <tr>
+        <td nowrap style="padding-right: 20px;"><%= b_user + _('Select_Owner') %>:</td>
+        <td nowrap>
+          <%= render('shared/live_search_field',
+                     object: params[:s_owner_from].to_s,
+                     object_id: params[:s_owner_from_id] || -2,
+                     object_name: 'owner_from',
+                     action_url: {
+                             controller: :users,
+                             action: :get_users_map,
+                             options: {user_owner: corrected_user_id, hide_accountants: true, hide_partners: true}
+                     }
+              )
+          %>
+        </td>
+      </tr>
+      <tr id="">
+        <td id="user_from_header" class="no_wrap invisible"><%= b_user + _('Owners_User') %>:</td>
+        <td id="user_from">&nbsp;</td>
+      </tr>
+      <tr><td height="20"></td></tr>
+      <tr><td colspan="2" class="bottom_border"><b><%= _('Reassign_User_to') %></b></td></tr>
+      <tr><td height="10"></td></tr>
+      <tr>
+        <td nowrap><%= b_user + _('Select_Owner') %>:</td>
+        <td nowrap>
+          <%= render('shared/live_search_field',
+                     object: params[:s_owner_to].to_s,
+                     object_id: params[:s_owner_to_id] || -2,
+                     object_name: 'user_to',
+                     action_url: {
+                             controller: :users,
+                             action: :get_users_map,
+                             options: {user_owner: corrected_user_id, hide_accountants: true}
+                     }
+              )
+          %>
+        </td>
+      </tr>
+
+
+          <tr id="user_to">
+            <td id="user_to_header" class="no_wrap invisible"><%= b_user + _('Owners_User') %>:</td>
+            <td id="user_to">&nbsp;</td>
+          </tr>
+      <tr>
+        <td colspan="2" style="padding-top: 25px;">
+          <%= submit_tag _('Reassign'), data: {disable_with: _('Processing..'), confirm: _('are_you_sure')} %>
+        </td>
+      </tr>
+    </table>
+<% end %>

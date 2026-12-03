@@ -1,0 +1,64 @@
+<br/>
+<br/>
+<b><%= name %></b>
+<br/>
+<br/>
+<table width="70%" class="maintable">
+  <tr>
+    <th id="<%= type %>_enable_column" align="center"><%= _('Enabled') %>?</th>
+    <th id="<%= type %>_name_column" align="left"><%= _('Name') %></th>
+    <th id="<%= type %>_cut_column" align="left"><%= _('Cut') %></th>
+    <th id="<%= type %>_add_column" align="left"><%= _('Add') %></th>
+    <th id="<%= type %>_min_len_column" align="right"><%= _('Min_len') %></th>
+    <th id="<%= type %>_max_len_column" align="right"><%= _('Max_len') %></th>
+    <% if type == 'src' %>
+      <th id="<%= type %>_change_callerid_name_column" align="center"><%= _('Change_CallerID_name') %></th>
+    <% end %>
+    <% if !accountant? || accountant_can_write?('device_manage') %>
+      <th colspan="2"></th>
+    <% end %>
+  </tr>
+  <% rules.each { |rule| %>
+      <tr class="row<%= cycle(1, 2) %>">
+        <td align="center" id="prov_enable_<%= rule.id %>_<%= rule.enabled %>">
+        <% if !accountant? || accountant_can_write?('device_manage') %>
+            <%= form_tag :action => 'change_status', :id => rule.id do %>
+                <%= image_submit_tag 'icons/check.png', :title => _('Disable') if rule.enabled == 1 %>
+                <%= image_submit_tag 'icons/cross.png', :title => _('Enable') if rule.enabled == 0 %>
+            <% end %>
+          <% else %>
+            <%= image_tag 'icons/check.png', :title => _('Disable') if rule.enabled == 1 %>
+            <%= image_tag 'icons/cross.png', :title => _('Enable') if rule.enabled == 0 %>
+        <% end %>
+        </td>
+        <td id="name_<%= rule.id %>" align="left"><%= rule.name %></td>
+        <td id="cut_<%= rule.id %>" align="left"><%= rule.cut %></td>
+        <td id="add_<%= rule.id %>" align="left"><%= rule.add %></td>
+        <td id="minlen_<%= rule.id %>" align="right"><%= rule.minlen %></td>
+        <td id="maxlen_<%= rule.id %>" align="right"><%= rule.maxlen %></td>
+        <% if type == 'src' %>
+          <td id="change_callerid_name_<%= rule.id %>" align="center"><%= check_box_tag "change_callerid_name_#{rule.id}", value = '1', rule.change_callerid_name.to_i == 1, disabled: true %></td>
+        <% end %>
+        <% if !accountant? || accountant_can_write?('device_manage') %>
+        <td align="center"><%= link_to b_edit, {action: :edit_rule, id: rule.id}, :id => "edit_img_"+rule.id.to_s %></td>
+        <td align="center"><%= link_to b_delete, {:action => :destroy, :id => rule.id}, :id => "delete_img_"+rule.id.to_s, data: {confirm: _('are_you_sure')}, :method => :post %></td>
+        <% end %>
+      </tr>
+  <% } %>
+<% if !accountant? || accountant_can_write?('device_manage') %>
+  <%= form_tag action: :create, pr_type: type, id: devicerulegroup_id do %>
+      <tr>
+        <th align="left"><%= _('Add') %>:</th>
+        <th align="left"><%= text_field_tag 'name', "", "class" => "input", :size => "25", :maxlength => "50" %></th>
+        <th align="left"><%= text_field_tag 'cut', "", "class" => "input", :size => "10", :maxlength => "20" %></th>
+        <th align="left"><%= text_field_tag 'add', "", "class" => "input", :size => "10", :maxlength => "20" %></th>
+        <th align="right"><%= text_field_tag 'minlen', "", "class" => "input", :size => "5", :maxlength => "5" %></th>
+        <th align="right"><%= text_field_tag 'maxlen', "", "class" => "input", :size => "5", :maxlength => "5" %></th>
+        <% if type == 'src' %>
+          <th align="center"><%= check_box_tag 'change_callerid_name', value = '1', false %></td>
+        <% end %>
+        <th colspan=2 align="center">     <%= image_submit_tag 'icons/add.png', :title => _('Add') %></th>
+      </tr>
+  <% end %>
+  <% end %>
+</table>

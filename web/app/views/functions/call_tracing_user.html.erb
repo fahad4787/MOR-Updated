@@ -1,0 +1,180 @@
+  <% status, global_status, reason = 1, 1, 0 %>
+  <table width="70%">
+  <tr>
+  <td>
+  <table width="100%" class="maintable call_tracing_info">
+
+    <tr class="row2">
+      <th class="title"><%= b_user + _('user') %>:</th>
+      <th class="name"><%= (accountant? and session[:acc_user_manage].to_i.zero?) ? nice_user(@user) : link_nice_user_if_own(@user) %></th>
+      <th class="status"><%= _('Status') %></th>
+      <th class="explanation"><%= _('Explanation') %></th>
+    </tr>
+
+    <tr class="row1">
+      <td align="left"><%= _('Blocked') %>?</td>
+      <td align="right" id="blocked">
+        <% if @user.blocked? %>
+            <%= _('_Yes') %>
+            <% status, global_status = 0, 0 %>
+        <% else %>
+            <%= _('_No') %>
+        <% end %>
+      </td>
+      <td align="center" id="blocket_status"> <%= status == 1 ? b_check : b_cross %></td>
+      <td align="center" id="blocket_explanation"> <%= _('CT_blocked') if status == 0 %></td>
+    </tr>
+
+    <tr class="row2">
+      <td><%= b_money + _('Balance') %>:</td>
+      <td id="balance" align="right"><%= nice_number(@user.balance) %> <%= current_user.currency.name %></td>
+      <td colspan=2></td>
+    </tr>
+
+    <tr class="row1">
+      <td><%= b_money + _('Credit') %>:</td>
+      <td id="credit" align="right"><%= (nice_number(@user.credit) + " " + current_user.currency.name) if @user.credit != -1 and @user.postpaid == 1 %> <%= _('Unlimited') if @user.credit == -1 and @user.postpaid == 1 %> <%= "0.00 " + current_user.currency.name if @user.postpaid == 0 %></td>
+      <td colspan=2></td>
+    </tr>
+
+    <%
+       status = 1
+       status, global_status, reason = 0, 0, 1 if @user.postpaid == 0 and @user.balance <= 0
+       status, global_status, reason = 0, 0, 2 if check_user_for_status(@user)
+    %>
+
+    <tr class="row2">
+      <td><%= _('User_type') %>:</td>
+      <td id="usertype" align="right"><%= _('Prepaid') if @user.postpaid != 1 %> <%= _('Postpaid') if @user.postpaid == 1 %></td>
+      <td id="usertype_status" align="center"> <%= status == 1 ? b_check : b_cross %></td>
+      <td id="usertype_explanation" align="center"> <%= _('CT_finances_prepaid') if reason == 1 and status == 0 %><%= _('CT_finances_postpaid') if reason == 2 and status == 0 %></td>
+    </tr>
+
+    <tr class="row1">
+      <td <%= tooltip(_('Current_tariff'), _('Current_tariff_explanation')) %> align="left"><%= b_view + _('Current_tariff') %>:</td>
+      <td id="tariff" align="right" width="20%"><%= (accountant? and session[:acc_tariff_manage].to_i.zero?) ? nice_tariff(@u_tariff) : link_nice_tariff_if_own(@u_tariff) %></td>
+      <td colspan=2></td>
+    </tr>
+
+    <tr class="row2">
+      <td align="left"><%= b_view + _('Tariff_type') %>:</td>
+      <td id="tariff_type" align="right" width="20%"><%= _('Retail') if @u_tariff.purpose == "user" %><%= _('Wholesale') if @u_tariff.purpose == "user_wholesale" %></td>
+      <td colspan=2></td>
+    </tr>
+
+    <tr class="row1">
+      <td><%= b_rates + _('Total_rates') %>:</td>
+      <td id="total_rates" align="right"><%= @u_tariff.rates.size %> </td>
+      <td colspan=2></td>
+    </tr>
+
+    <%
+       status = 1
+       dev_count = @devices.count
+       if  dev_count == 0
+         status, global_status = 0, 0
+       end
+    %>
+
+    <tr class="row2">
+      <td><%= b_device + _('Total_devices') %>:</td>
+      <td id="total_devices" align="right"><%= (accountant? and session[:acc_device_manage].to_i.zero?) ? dev_count : link_show_devices_if_own(@user, :text => dev_count) %> </td>
+      <td id="total_devices_status" align="center"> <%= status == 1 ? b_check : b_cross %></td>
+      <td id="total_devices_explanation" align="center"> <%= _('CT_user_no_devices') if status == 0 %></td>
+    </tr>
+
+    <tr class="row1">
+      <td><%= _('Allow_loss_calls') %>:</td>
+      <td id="allow_loss_calls" align="right"><%= _('_Yes') if @user.allow_loss_calls == 1 %><%= _('_No') if @user.allow_loss_calls == 0 %> </td>
+      <td align="center" colspan=2></td>
+    </tr>
+
+  </table>
+
+  <br/>
+  <br/>
+
+  <% if @reseller %>
+      <table class="call_tracing_info maintable">
+
+        <tr class="row2">
+          <th class="title" id="reseller"><%= b_reseller + _('Reseller') %>:</th>
+          <th class="name" id="reseller_name"><%= link_nice_user_if_own(@reseller) %></th>
+          <th class="status" id="reseller_status"><%= _('Status') %></th>
+          <th class="explanation" id="reseller_explanation"><%= _('Explanation') %></th>
+        </tr>
+
+
+        <tr class="row1">
+          <td class="title"><%= _('Allow_loss_calls') %>:</td>
+          <td class="name" id="reseller_allow_loss_calls" class="name"><%= @reseller.allow_loss_calls.to_i == 1 ? _('_Yes') : _('_No') %></td>
+          <td colspan=2></td>
+        </tr>
+
+        <tr class="row2">
+          <td class="title"><%= b_view + _('Tariff') %>:</td>
+          <td class="name" id="reseller_tariff" align="right" width="20%"><%= link_nice_tariff_if_own(@r_tariff) %></td>
+          <td colspan=2></td>
+        </tr>
+
+        <tr class="row1">
+          <td class="title"><%= b_view + _('Tariff_type') %>:</td>
+          <td class="name" id="reseller_tariff_type"><%= _('Retail') if @r_tariff.purpose == "user" %><%= _('Wholesale') if @r_tariff.purpose == "user_wholesale" %></td>
+          <td colspan=2></td>
+        </tr>
+
+        <tr class="row2">
+          <td class="title"><%= b_rates + _('Total_rates') %>:</td>
+          <td class="name" id="total_reseller_rates"><%= @r_tariff.rates.size %> </td>
+          <td colspan=2></td>
+        </tr>
+      </table>
+
+      <br/>
+      <br/>
+  <% end %>
+
+    <% if global_status == 1 %>
+        <div id="status2">
+          <%= _('Set_Call_parameters_and_press_Trace_Call') %>
+        </div>
+        <br/>
+        <%= form_tag action: :call_tracing_device, user: @user.id do %>
+            <table width="70%" class="simple">
+              <tr class="row1">
+                <td align="left"><%= _('Device') %>:</td>
+                <td><%= select_tag('device', options_for_select(@devices.map { |dev| [dev.device_type + '/' + dev.name, dev.id] }, params[:device]), :style => "width:135px") %></td>
+              </tr>
+              <tr class="row1">
+                <td align="left"><%= _('Server') %>:</td>
+                <td>
+                <% if @servers.count > 0 %>
+                  <%= select_tag('server', options_for_select(@servers.map { |ser| [ser.server_ip + (ser.comment == '' ? '' : ' (' + ser.comment + ')'), ser.id] }, params[:server]), :style => "width:135px") %></td>
+                <% else %>
+                  <%= select_tag('server', options_for_select([[_('No_active_servers'), '']]), style: "width:135px") %>
+                <% end %>
+              </tr>
+              <tr class="row1">
+                <td align="left"><%= _('Source') %>:</td>
+                <td><%= text_field_tag 'source', params[:source], class: 'input', size: 20, maxlength: 30 %></td>
+              </tr>
+              <tr class="row1">
+                <td align="left"><%= _('Destination') %>:</td>
+                <td><%= text_field_tag 'destination', params[:destination], class: 'input', size: 20, maxlength: 30 %></td>
+              </tr>
+              <tr class="row1">
+                <td align="left"><%= _('Call_Time') %>:</td>
+                <td><%= select_datetime((params[:date_from].present? ? Time.mktime(params[:date_from][:year], params[:date_from][:month], params[:date_from][:day], params[:date_from][:hour], params[:date_from][:minute]) : Time.now), end_year: (Date.today.year + 1), prefix: 'date_from', use_month_numbers: false) %></td>
+              </tr>
+            </table>
+            <br/>
+            <div>
+              <%= submit_tag _('Trace_Call'), data: {disable_with: _('Processing..')} if @devices.count > 0 %>
+            </div>
+        <% end %>
+    <% else %>
+        <div id="error"> <%= _('CT_User_Bad_status') %> </div>
+    <% end %>
+  </td>
+  </tr>
+  </table>

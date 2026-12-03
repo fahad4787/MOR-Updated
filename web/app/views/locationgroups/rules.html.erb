@@ -1,0 +1,40 @@
+<b><%= _('Locationgroup') %>: <%= @location_group.name %></b>
+<br/><br/>
+<b><%= _('Rules') %> </b>
+<br/><br/>
+<table width="100%" class="maintable">
+  <tr>
+    <th align="left"><%= _('Name') %></th>
+    <th align="left"><%= _('Cut') %></th>
+    <th align="left"><%= _('Add') %></th>
+    <th align="right"><%= _('Min_len') %></th>
+    <th align="right"><%= _('Max_len') %></th>
+    <% if (accountant? && session[:acc_manage_locations].to_i == 2) || admin? || reseller? %>
+      <th></th>
+      <th></th>
+    <% end %>
+  </tr>
+  <% @rules.each_with_index do |rule, index| %>
+    <tr class="row<%= (index % 2 + 1).to_s %>">
+      <td align="left" ><%= rule.name %> </td>
+      <td align="left"><%= rule.src_cut %> </td>
+      <td align="left"><%= rule.src_add %> </td>
+      <td align="right"><%= rule.src_minlen %> </td>
+      <td align="right"><%= rule.src_maxlen %> </td>
+      <% if (accountant? && session[:acc_manage_locations].to_i == 2) || admin? || reseller? %>
+        <td align="center"><%= link_to b_edit, {action: :rule_edit, id: rule.id}, id: "edit_#{rule.id}" %></td>
+        <td align="center"><%= link_to b_delete, {action: :rule_destroy, id: rule.id}, id: "delete_#{rule.id}", data: {confirm: _('are_you_sure')}, method: :post %></td>
+      <% end %>
+    </tr>
+  <% end %>
+  <% if (accountant? && session[:acc_manage_locations].to_i == 2) || admin? || reseller? %>
+     <%= form_tag action: :rule_add, id: @location_group.id do %>
+       <th align="left"><%= text_field_tag 'rule[name]', '', class: 'input', size: 25, maxlength: 50 %></th>
+       <th align="left"><%= text_field_tag 'rule[src_cut]', '', class: 'input', size: 10, maxlength: 20 %></th>
+       <th align="left"><%= text_field_tag 'rule[src_add]', '', class: 'input', size: 10, maxlength: 20 %></th>
+       <th align="right"><%= text_field_tag 'rule[src_minlen]', '', class: 'input', size: 15, maxlength: 15 %></th>
+       <th align="right"><%= text_field_tag 'rule[src_maxlen]', '', class: 'input', size: 15, maxlength: 15 %></th>
+       <th align="center" colspan="2"><%= image_submit_tag 'icons/add.png', title: _('Add') %></th>
+     <% end %>
+  <% end %>
+</table>

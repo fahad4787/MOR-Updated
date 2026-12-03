@@ -1,0 +1,6 @@
+<%= form_tag action: :carrier_create, id: @user.id do %>
+<%= render 'carriers_form', options: @options %>
+<br>
+<br>
+<%= submit_tag _('Create'), data: { disable_with: _('Processing..') } %>
+<% end %>

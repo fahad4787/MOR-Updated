@@ -1,0 +1,44 @@
+<%= raw b_info + _('resellers_and_pro_restriction') if !reseller_active? and  !reseller_pro_active?%>
+<br><br>
+<% acc_manage_user = !accountant? || accountant_can_write?('user_manage') %>
+<% if @resellers %>
+    <table width="100%" class="maintable">
+      <tr>
+        <th><%= _('Reseller') %></th>
+        <th align="center"><%= _('Group') %></th>
+        <% if acc_manage_user %>
+            <th align="center"><%= _('Login_as') %></th>
+            <th align="left"><%= _('Users') %></th>
+        <% end %>
+        <th align="right"><%= _('Tariffs') %></th>
+        <th align="right"><%= _('Devices') %></th>
+        <th align="right"><%= _('Calls') %></th>
+        <th align="right"><%= _('Calling_card_groups') %></th>
+        <th align="right"><%= _('Calling_Cards') %></th>
+        <th align="right"><%= _('DIDs') %></th>
+        <th align="right"><%= _('Call_limit') %></th>
+        <th align="right"><%= _('Unlimited_calls') %></th>
+      </tr>
+
+      <% @resellers.each_with_index { |r, i| %>
+          <tr class="row<%= (i % 2 + 1).to_s %>">
+            <td id="user_<%= r.id %>"><%= link_to_if(acc_manage_user, nice_user(r), { controller: :users, action: :edit, id: r.id }) %></td>
+
+            <td id="group_<%= r.id %>"><%= link_to(r.group_name, {:controller => :permissions, :action => :edit, :id => r.group_id, :group_type => "reseller"}, {:id => "edit_group_#{r.group_id}"}) unless r.group_name.blank? %></td>
+            <% if acc_manage_user %>
+              <td id="login_as_<%= r.id %>" align="center"><%= link_to b_login_as, {:controller => "functions", :action => 'login_as_execute', :user => r}, data: {confirm: _('are_you_sure')}, :method => :post if r.id.to_i != 0 %></td>
+            <td id="users_<%= r.id %>" align="left"><%= link_to b_user + limited_number(r).to_s, :controller => 'users', :action => 'reseller_users', :id => r.id %></td>
+            <% end %>
+            <td id="tariff_<%= r.id %>" align="right"><%= r.f_tariffs.to_i %></td>
+            <td id="devices_<%= r.id %>" align="right"><%= r.f_devices.to_i %></td>
+            <td id="calls_<%= r.id %>" align="right"><%= @calls_by_reseller.present? ? @calls_by_reseller[r.id] : '' %></td>
+            <td id="cardgroups_<%= r.id %>" align="right"><%= r.f_cardgroups.to_i %></td>
+            <td id="cards_<%= r.id %>" align="right"><%= r.f_cards.to_i %></td>
+            <td id="dids_<%= r.id %>" align="right"><%= r.f_dids.to_i %></td>
+            <td id="call_limit_<%= r.id %>" align="right"><%= r.f_call_limit.to_i %></td>
+            <td id="call_limit_<%= r.id %>" align="right"><%= r.f_unlimited.to_i %><%= ' ' + _('device(s)') %></td>
+          </tr>
+      <% } %>
+    </table>
+<% end %>
+

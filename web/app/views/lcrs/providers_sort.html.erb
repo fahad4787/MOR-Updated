@@ -1,0 +1,33 @@
+<%= javascript_include_tag 'sortable.js' %>
+<b>LCR: <%= @lcr.name %></b>
+<br/>
+<br/>
+<% if Confline.get_value("LCR_priority_using_drag_and_drop", 0).to_i == 1 %>
+  <ul class="sortable_list" style="list-style-type: none;margin-left: 0px;padding-left: 0px;" data-url="<%= Web_Dir %>/lcrs/providers_sort_save?id=<%= @lcr.id %>">
+    <% for item in @items do %>
+      <li id="item_<%= item.id %>">
+        <%= image_tag 'icons/check.png', :title => _('Disable') if @lcr.provider_active(item.id) %>
+        <%= image_tag 'icons/cross.png', :title => _('Enable') if not @lcr.provider_active(item.id) %>
+        <% if current_user.usertype == 'reseller' and item.common_use == 1 %>
+          <% item.name = _('Provider') + ' ' + item.id.to_s %>
+        <% end %>
+        <%= current_user.is_responsible_for_provider?(item) ? item.name : 'Provider ' + item.id.to_s %><% unless current_user.usertype == 'reseller' and item.common_use == 1 %>:<%= item.tech.to_s %><%= (":" + item.tariff.name.to_s) if item.tariff %><% end %>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <table>
+    <tr>
+    <% for item in @items do %>
+      <% if (current_user.usertype == 'reseller' and item.common_use == 1) || !current_user.is_responsible_for_provider?(item) %>
+        <% item.name = _('Provider') + ' ' + item.id.to_s %>
+      <% end %>
+    <% end %>
+      <td id='sortable_table'>
+        <%= raw priority_table(@items,@lcr) %>
+      </td>
+    </tr>
+  </table>
+  <br/>
+<% end %>
+<%= link_to b_back + _('Back'), :action => 'providers_list', :id => @lcr.id %>

@@ -1,0 +1,32 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_blf')) %>
+<%= link_to b_back + _('Back'), action: :list %>
+<br/><br/>
+<% if can_write %>
+  <%= link_to b_add + _('Assign_device'), action: :assign_device_new, id: @blf_group.id %>
+  <br/><br/>
+<% end %>
+<table class="maintable" width="50%">
+  <tr>
+    <th width="20%" align="left"><%= _('BLF_Extension') %></th>
+    <% unless user? %>
+        <th align="left"><%= _('User') %></th>
+    <% end %>
+    <th align="left"><%= _('Device') %></th>
+    <th width="5%"></th>
+    <th width="5%"></th>
+  </tr>
+  <% @blf_group_devices.each_with_index do |assigned_device, index| %>
+      <tr class="row<%= (index % 2 + 1) %>">
+        <td align="left" id="device_<%= assigned_device.id %>"><%= assigned_device.extension %></td>
+        <% unless user? %>
+            <td align="left" id="user_<%= assigned_device.id %>"><%= assigned_device.device.user.nice_name %></td>
+        <% end %>
+        <td align="left" id="device_<%= assigned_device.id %>"><%= nice_device_no_pic(assigned_device.device) %><%= " - #{assigned_device.device.description}" if assigned_device.device.description.present? %></td>
+        <td align="center" id="edit_<%= assigned_device.id %>"><%= link_to b_edit, {action: :assign_device_edit, id: @blf_group.id, assigned_device_id: assigned_device.id} %></td>
+        <td align="center" id="destroy_<%= assigned_device.id %>">
+        <% if can_write %>
+          <%= link_to b_delete, {action: :assign_device_destroy, id: @blf_group.id, device_id: assigned_device.id}, {data: {confirm: _('are_you_sure')}, method: :post, id: "delete_link_#{assigned_device.id}"} %></td>
+        <% end %>
+      </tr>
+  <% end %>
+</table>

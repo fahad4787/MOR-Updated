@@ -1,0 +1,7 @@
+<%= raw render 'ivr_edit', lv_ivr: @ivr, lv_block: @block, actions: @actions, block: @block, ivr_sound_files: @ivr_sound_files, ivr_voices: @ivr_voices, blocks: @blocks, extensions: @extensions %>
+<br/>
+<br/>
+<%= link_to b_back + _('back'), :action => :index %>
+
+<%= javascript_include_tag "wz_tooltip" %>
+<%= javascript_include_tag "excanvas" %>

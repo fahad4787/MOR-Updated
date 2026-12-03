@@ -1,0 +1,6 @@
+<%= form_for @dispute, url: {action: :update, id: @dispute.id}, html: {method: 'post'} do |f| %>
+    <%= render 'form',  f: f, currencies: @currencies, templates: @templates, dispute: @dispute, providers: @providers %>
+    <br>
+    <%= f.submit _('Update'), data: {disable_with: _('Processing..')} %>
+	<%= f.submit _('Import_CDR'), name: 'cdr_import', type: 'reset', onclick: "location.href = '#{Web_Dir}/cdr_disputes/proceed_to_import/#{@dispute.id}'" %>
+<% end %>

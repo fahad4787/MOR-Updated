@@ -1,0 +1,367 @@
+<tr>
+  <td colspan="2" height="20"></td>
+</tr>
+<tr <%= tooltip(_('Advanced'), _('Advanced_Options_Notice')) %>>
+  <td colspan="2" class="bottom_border">
+    <b><%= _('Advanced') %></b>
+  </td>
+</tr>
+<tr>
+  <td colspan="2" height="10"></td>
+</tr>
+<% if device_type == 'SIP' %>
+        <tr <%= tooltip(_('Fromuser_Fromdomain'), _('Fromuser_Fromdomain_device_advanced_info')) %>>
+          <td> <%= _('Fromuser') %>:</td>
+          <td> <%= text_field_tag 'fromuser', device.fromuser, class: 'input' %>  </td>
+        </tr>
+        <tr <%= tooltip(_('Fromuser_Fromdomain'), _('Fromuser_Fromdomain_device_advanced_info')) %>>
+          <td> <%= _('Fromdomain') %>:</td>
+          <td> <%= text_field_tag 'fromdomain', device.fromdomain, class: 'input' %>  </td>
+        </tr>
+        <tr <%= tooltip(_('Trustrpid'), _('Trustrpid_device_advanced_info')) %>>
+          <td> <%= _('Trustrpid') %>:</td>
+          <td>
+            <%= radio_button_tag('device[trustrpid]', 'no', device.trustrpid == 'no') %> <%= _('_No') %>
+            <%= radio_button_tag('device[trustrpid]', 'yes', device.trustrpid == 'yes') %> <%= _('_Yes') %>
+          </td>
+        </tr>
+        <tr <%= tooltip(_('Sendrpid'), _('Sendrpid_device_advanced_info')) %>>
+          <td> <%= _('Sendrpid') %>:</td>
+          <td>
+            <%= radio_button_tag('device[sendrpid]', 'no', device.sendrpid == 'no') %> <%= _('_No') %>
+            <%= radio_button_tag('device[sendrpid]', 'yes', device.sendrpid == 'yes') %> <%= _('_Yes') %>
+          </td>
+        </tr>
+        <tr <%= tooltip(_('Insecure'), _('Insecure_device_advanced_info')) %>>
+          <td> <%= _('Insecure') %>:</td>
+          <% if params[:action] == 'default_device' || !ccl_active? %>
+            <td>
+              <%= _('Port') %>: <%= check_box_tag 'insecure_port', '1', device.insecure.to_s.include?('port') %>
+              <%= _('Invite') %>: <%= check_box_tag 'insecure_invite', '1', device.insecure.to_s.include?('invite') %>
+            </td>
+          <% else %>
+            <td>
+              <%= _('Port') %>: <%= check_box_tag 'insecure_port', '1', device.insecure.to_s.include?('port'), disabled: ccl_active? %>
+              <%= _('Invite') %>: <%= check_box_tag 'insecure_invite', '1', device.insecure.to_s.include?('invite'), disabled: ccl_active?  %>
+            </td>
+          <% end %>
+        </tr>
+
+        <% if session[:usertype] != 'reseller' %>
+            <tr <%= tooltip(_('SIP_302_Reinvite_Support'), _('SIP_302_Reinvite_Support_Explanation')) %>>
+              <td><%= b_exclamation + _('SIP_302_Reinvite_Support') %>:</td>
+              <td>
+                <%= radio_button_tag('device[promiscredir]', 'no', device.promiscredir.to_s == 'no') %> <%= _('_No') %>
+                <%= radio_button_tag('device[promiscredir]', 'yes', device.promiscredir.to_s == 'yes') %> <%= _('_Yes') %>
+              </td>
+            </tr>
+        <% end %>
+        <tr <%= tooltip(_('Disable_global_pass_privacy'), _('Disable_global_pass_privacy_device_advanced_info')) %>>
+          <td> <%= _('Disable_global_pass_privacy') %>:</td>
+          <td>
+            <%= radio_button_tag('device[disable_global_pass_privacy]', '0', device.disable_global_pass_privacy.to_i == 0) %> <%= _('_No') %>
+            <%= radio_button_tag('device[disable_global_pass_privacy]', '1', device.disable_global_pass_privacy.to_i == 1) %> <%= _('_Yes') %>
+          </td>
+        </tr>
+        <tr <%= tooltip(_('Usereqphone'), _('Send_usereqphone_in_the_SIP_URI_RFC_3261'))%>>
+          <td> <%= _('Usereqphone') %>:</td>
+          <td>
+            <%= radio_button_tag('device[usereqphone]', 'no', device.usereqphone.to_s == 'no') %> <%= _('_No') %>
+            <%= radio_button_tag('device[usereqphone]', 'yes', device.usereqphone.to_s == 'yes') %> <%= _('_Yes') %>
+          </td>
+        </tr>
+        <tr <%= tooltip(_('Custom_SIP_Header'), _('Custom_SIP_Header_device_advanced_info'))%>>
+          <td> <%= _('Custom_SIP_Header') %>:</td>
+          <td> <%= text_field_tag 'custom_sip_header', device.custom_sip_header, class: 'input' %>  </td>
+        </tr>
+
+<% end %>
+<% lang = device.language.to_s.blank? ? 'en' : device.language %>
+<% if device_type != 'Virtual' %>
+    <tr <%= tooltip(_('Grace_Time'), _('Grace_Time_Explanation')) %>>
+      <td> <%= _('Grace_Time') %>:</td>
+      <td> <%= text_field_tag 'grace_time', device.grace_time, :size => 5, "class" => "input" %> s</td>
+    </tr>
+    <% if device_type == 'SIP' %>
+      <tr <%= tooltip(_('Progressinband'), _('Progressinband_device_advanced_info'))%>>
+        <td> <%= _('Progressinband') %>:</td>
+        <td>
+          <%= radio_button_tag('device[progressinband]', 'no', device.progressinband.to_s == 'no') %> <%= _('_No') %>
+          <%= radio_button_tag('device[progressinband]', 'yes', device.progressinband.to_s == 'yes') %> <%= _('_Yes') %>
+          <%= radio_button_tag('device[progressinband]', 'never', device.progressinband.to_s == 'never') %> <%= _('Never') %>
+        </td>
+      </tr>
+      <tr <%= tooltip(_('Video_support'), _('Video_support_device_advanced_info'))%>>
+        <td><%= _('Video_support') %>:</td>
+        <td>
+          <%= radio_button_tag('device[videosupport]', 'no', device.videosupport == 'no') %> <%= _('_No') %>
+          <%= radio_button_tag('device[videosupport]', 'yes', device.videosupport == 'yes') %> <%= _('_Yes') %>
+        </td>
+      </tr>
+    <% end %>
+    <tr <%= tooltip(_('Allow_duplicate_calls'), _('Allow_duplicate_calls_device_advanced_info'))%>>
+      <td nowrap><%= _('Allow_duplicate_calls') %>:</td>
+      <td>
+        <%= radio_button_tag('device[allow_duplicate_calls]', '0', device.allow_duplicate_calls.to_i == 0) %> <%= _('_No') %>
+        <%= radio_button_tag('device[allow_duplicate_calls]', '1', device.allow_duplicate_calls.to_i == 1) %> <%= _('_Yes') %>
+      </td>
+    </tr>
+    <% if device_type != 'FAX' %>
+      <tr <%= tooltip(_('Fake_Ring'), _('Fake_Ring_Explanation')) %>>
+        <td><%= _('Fake_Ring') %>:</td>
+        <td>
+          <%= radio_button_tag('device[fake_ring]', '0', device.fake_ring.to_i == 0) %> <%= _('_No') %>
+          <%= radio_button_tag('device[fake_ring]', '1', device.fake_ring.to_i == 1) %> <%= _('_Yes') %>
+        </td>
+      </tr>
+    <% end %>
+<% end %>
+
+<tr <%= tooltip(_('Language'), _('Device_Language_Explanation')) %>>
+  <td><%= _('Language') %>:</td>
+  <td>
+    <%= text_field_tag 'device[language]', lang, size: 10, class: 'input' %>
+  </td>
+</tr>
+
+<% if device_type == 'Virtual' %>
+  <tr <%= tooltip(_('Allow_duplicate_calls'), _('Allow_duplicate_calls_device_advanced_info'))%>>
+    <td nowrap><%= _('Allow_duplicate_calls') %>:</td>
+    <td>
+      <%= radio_button_tag('device[allow_duplicate_calls]', '0', device.allow_duplicate_calls.to_i == 0) %> <%= _('_No') %>
+      <%= radio_button_tag('device[allow_duplicate_calls]', '1', device.allow_duplicate_calls.to_i == 1) %> <%= _('_Yes') %>
+    </td>
+  </tr>
+<% end %>
+<% if device_type != "Virtual" %>
+    <tr <%= tooltip(_('Change_Failed_Code_To'), h(_('Change_Failed_Code_To_Explanation'))) %> >
+      <td><%= _('Change_Failed_Code_To') %>:</td>
+      <td>
+        <%= render partial: '/layouts/hgc_end_select', locals: {:select_field_tag => "device[change_failed_code_to]", :filed_value => device.change_failed_code_to.to_i} %>
+      </td>
+    </tr>
+<% end %>
+<% if default.to_i != 1 %>
+    <tr <%= tooltip(_('Forward_DID'), h(_('Forward_DID_device_advanced_info'))) %>>
+      <td><%= _('Forward_DID') %>:</td>
+      <td>
+<% current_forward_did = ( fdid = device.forward_did_id.to_i and fdid > 0 ? Did.select("did").where(["id = ?", fdid]).first.did.to_s : "" ) rescue "Invalid DID" %>
+      <span style="position: relative;">
+      <input title="DID live search" type="text" size="30" id="forward_did" name="forward_did" autocomplete="off" value="<%=raw current_forward_did %>" style="margin-top:0px;" />
+      <table id="did_list" style='z-index:1;margin-left:2px;margin-top:0px;position:absolute;min-width:100px;border-width: 1px;border-image: initial;-webkit-box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;background-clip: initial;background-color: rgb(255, 255, 255);background-position: initial initial;background-repeat: initial initial;'></table>
+      </span>
+      </span><br/><br/>
+           <script type='text/javascript'>
+              Event.observe(window, 'load',  function() {
+                Event.observe($('forward_did'), 'click', function(){
+                  if ($('forward_did').value == "") {
+                    $('did_list').innerHTML = "";
+                    <%=raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'empty_click=true'") %>
+                  }
+                    Event.observe($('forward_did'), 'keyup', function(){
+                      $('did_list').innerHTML = "";
+                      <%=raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'filter=forward_dids&did_livesearch='+$('forward_did').value") %>
+                    });
+
+                    Event.observe($('did_list'), 'mouseover', function(){
+                      var el = document.getElementById('did_list').getElementsByTagName('td');
+                      for(var i=0;i<el.length;i++){
+                          el[i].onclick=function(){
+                              if (this.id != -2) {
+                                  document.getElementById('forward_did').value = this.innerHTML
+                                <%= raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'did_livesearch='") %>
+                              }
+                          }
+                          el[i].onmouseover=function(){
+                              this.style.backgroundColor="#BBBBBB";
+                          }
+                          el[i].onmouseout=function(){
+                              this.style.backgroundColor="rgb(255, 255, 255)";
+                          }
+                      }
+                    });
+
+                });
+            });
+            </script>
+      </td>
+    </tr>
+<% end %>
+<tr <%= tooltip(_('Anti_resale_auto_answer'), _('Anti_resale_auto_answer_device_advanced_info')) %>>
+  <td nowrap> <%= _('Anti_resale_auto_answer') %>: </td>
+  <td>
+    <%= radio_button_tag('device[anti_resale_auto_answer]', '0', (not device.anti_resale_auto_answer?)) %> <%= _('_No') %>
+    <%= radio_button_tag('device[anti_resale_auto_answer]', '1', device.anti_resale_auto_answer?) %> <%= _('_Yes') %>
+  </td>
+</tr>
+<% if provider_billing_active? and device_type != "FAX" %>
+    <tr <%= tooltip(_('Time_limit_per_day'), _('Time_limit_per_day_device_advanced_info')) %>>
+      <td nowrap> <%= _('Time_limit_per_day') %>: </td>
+      <td>
+        <%= text_field_tag 'device[time_limit_per_day]', device.time_limit_per_day, :size => 10, "class" => "input" %>
+        <%= _('min') %>
+      </td>
+    </tr>
+    <tr>
+      <td nowrap> <%= _('Time_limit_per_month') %>: </td>
+      <td>
+        <%= text_field_tag 'device[time_limit_per_month]', device.time_limit_per_month, size: 10, class: 'input' %>
+        <%= _('min') %> &nbsp;
+        <%= select_day(device.time_limit_per_month_day_of_reset, {}, id: 'device_time_limit_per_month_day_of_reset', name: 'device[time_limit_per_month_day_of_reset]') %>
+        &nbsp;<%= _('Day_of_reset') %>
+      </td>
+    </tr>
+<% end %>
+<% if device_type == 'SIP'  %>
+  <tr <%= tooltip(_('Transport'), _('Transport_device_advanced_info')) %>>
+    <td> <%= _('Transport') %>: </td>
+    <td>
+      <%= radio_button_tag('device[transport]', 'udp', (device.transport == 'udp')) %> <%= _('udp') %>
+      <%= radio_button_tag('device[transport]', 'tcp', (device.transport == 'tcp')) %> <%= _('tcp') %>
+      <%= radio_button_tag('device[transport]', 'udp,tcp', (device.transport == 'udp,tcp')) %> <%= _('udp_tcp') %>
+      <%= radio_button_tag('device[transport]', 'tcp,udp', (device.transport == 'tcp,udp')) %> <%= _('tcp_udp') %>
+      <%= radio_button_tag('device[transport]', 'tls', (device.transport == 'tls')) %> <%= _('tls') %>
+    </td>
+  </tr>
+<% end %>
+<% if ['SIP', 'FAX'].include?(device_type) %>
+  <tr <%= tooltip(_('T_38_support'), _('T_38_support_device_advanced_info')) %>>
+    <td> <%= _('T_38_support') %>: </td>
+    <td>
+      <%= radio_button_tag('device[t38pt_udptl]', "no", (device.t38pt_udptl == 'no')) %> <%= _('_No') %>
+      <%= radio_button_tag('device[t38pt_udptl]', "yes", (device.t38pt_udptl == 'yes')) %> <%= _('_Yes') %>
+      <%= radio_button_tag('device[t38pt_udptl]', "fec", (device.t38pt_udptl == 'yes,fec')) %> <%= _('Fec') %>
+      <%= radio_button_tag('device[t38pt_udptl]', "redundancy", (device.t38pt_udptl == 'yes,redundancy')) %> <%= _('Redundancy') %>
+      <%= radio_button_tag('device[t38pt_udptl]', "none", (device.t38pt_udptl == 'yes,none')) %> <%= _('None') %>
+    </td>
+  </tr>
+<% end %>
+<% if device_type == 'SIP' %>
+  <tr <%= tooltip(_('SIP_Session_Timers'), _('SIP_Session_Timers_device_advanced_info')) %>>
+    <td> <%= _('SIP_Session_Timers') %>: </td>
+    <td>
+      <%= radio_button_tag('device[session-timers]', "", !device['session-timers'].present?) %> <%= _('Default') %>
+      <%= radio_button_tag('device[session-timers]', "accept", (device['session-timers'] == 'accept')) %> <%= _('Accept') %>
+      <%= radio_button_tag('device[session-timers]', "originate", (device['session-timers'] == 'originate')) %> <%= _('Originate') %>
+      <%= radio_button_tag('device[session-timers]', "refuse", (device['session-timers'] == 'refuse')) %> <%= _('Refuse') %>
+    </td>
+  </tr>
+  <tr <%= tooltip(_('SIP_Session_Refresher'), _('SIP_Session_Refresher_device_advanced_info')) %>>
+    <td> <%= _('SIP_Session_Refresher') %>: </td>
+    <td>
+      <%= radio_button_tag('device[session-refresher]', "", !device['session-refresher'].present?) %> <%= _('Default') %>
+      <%= radio_button_tag('device[session-refresher]', "uac", (device['session-refresher'] == 'uac')) %> <%= _('UAC') %>
+      <%= radio_button_tag('device[session-refresher]', "uas", (device['session-refresher'] == 'uas')) %> <%= _('UAS') %>
+    </td>
+  </tr>
+  <tr <%= tooltip(_('SIP_Session_Expires'), _('SIP_Session_Expires_device_advanced_info')) %>>
+    <td> <%= _('SIP_Session_Expires') %>: </td>
+    <td>
+      <%= text_field_tag 'device[session-expires]', device['session-expires'].to_s, :size => 3, "class" => "input" %> <%= _('seconds') %>
+    </td>
+  </tr>
+  <tr <%= tooltip(_('SIP_Session_Minse'), _('SIP_Session_Minse_device_advanced_info')) %>>
+    <td> <%= _('SIP_Session_Minse') %>: </td>
+    <td>
+      <%= text_field_tag 'device[session-minse]', device['session-minse'].to_s, :size => 3, "class" => "input" %> <%= _('seconds') %>
+    </td>
+  </tr>
+  <tr <%= tooltip(_('SRTP_encryption'), _('SRTP_encryption_device_advanced_info')) %>>
+    <td> <%= _('SRTP_encryption') %>: </td>
+    <td>
+      <%= radio_button_tag('device[encryption]', "no",  (not device.srtp_encryption?)) %> <%= _('_No') %>
+      <%= radio_button_tag('device[encryption]', "yes", device.srtp_encryption?) %> <%= _('_Yes') %>
+    </td>
+  </tr>
+<% end %>
+<% if ['SIP','IAX2', 'dahdi', 'H323'].include? device_type %>
+  <script type='text/javascript' >
+    Event.observe(window, 'load', function() {
+      <% if device.device_type.to_s == 'SIP' %>
+          var ipAuthRadio = $('ip_authentication_dynamic_1');
+          Event.observe(ipAuthRadio, 'change', function(event) { if (ipAuthRadio.checked) toggleInsecureOptions(true); });
+
+          <% if !ccl_active? %>
+            var dynamicRadio = $('ip_authentication_dynamic_2');
+            Event.observe(dynamicRadio, 'change', function(event) { if (dynamicRadio.checked) toggleInsecureOptions(false); });
+          <% end %>
+
+          function toggleInsecureOptions(checkedValue){
+            $('insecure_port').checked = checkedValue;
+            $('insecure_invite').checked = checkedValue;
+          }
+      <% end %>
+    });
+  </script>
+    <tr <%= tooltip(_('Limit_up_to__numbser__calls_during__number__seconds'), _('Limit_up_to__numbser__calls_during__number__seconds_device_advanced_info')) %>>
+      <td colspan="2">
+        <%= _('Limit_up_to') %> <%= text_field_tag 'device[cps_call_limit]', device.cps_call_limit, :size => 3, "class" => "input" %> <%= _('calls') + ', ' + _('during') %> <%= text_field_tag 'device[cps_period]', device.cps_period, :size => 3, "class" => "input" %> <%= _('seconds') %>
+      </td>
+    </tr>
+<% end %>
+<% if default.to_i != 1 && device_type == 'SIP' %>
+  <tr <%= tooltip(_('Outbound_proxy'), _('Outbound_proxy_device_advanced_info')) %>>
+    <td><%= _('Outbound_proxy') %>:</td>
+    <td>
+      <%= text_field_tag 'device[outboundproxy]', device.outboundproxy, :size => 30, "class" => "input" %>
+    </td>
+  </tr>
+<% end %>
+<% if device_type == 'SIP' %>
+    <tr <%= tooltip(_('Hangup_Call_if_PDD_is_more_than'), _('Hangup_Call_if_PDD_is_more_than_device_advanced_info')) %>>
+      <td> <%= _('Hangup_Call_if_PDD_is_more_than') %>: </td>
+      <td>
+        <%= text_field_tag 'device[pdd_limit]', device['pdd_limit'].to_s, size: 3, class: 'input' %> <%= _('seconds') %>
+      </td>
+    </tr>
+    <tr <%= tooltip(_('Localize_PAI'), _('Localize_PAI_device_advanced_info')) %>>
+      <td> <%= _('Localize_PAI') %>: </td>
+      <td>
+        <%= radio_button_tag('device[localize_pai]', '0',  (device.localize_pai.to_i == 0)) %> <%= _('_No') %>
+        <%= radio_button_tag('device[localize_pai]', '1', (device.localize_pai.to_i == 1)) %> <%= _('_Yes') %>
+      </td>
+    </tr>
+    <tr <%= tooltip(_('Pass_PAI'), _('Pass_PAI_device_advanced_info')) %>>
+      <td nowrap><%= _('Pass_PAI') %>:</td>
+      <td>
+        <%= radio_button_tag('device[change_device_pass_pai]', '-1', device.change_device_pass_pai.to_i == -1) %> <%= _('Global') %>
+        <%= radio_button_tag('device[change_device_pass_pai]', '0', device.change_device_pass_pai.to_i == 0) %> <%= _('_No') %>
+        <%= radio_button_tag('device[change_device_pass_pai]', '1', device.change_device_pass_pai.to_i == 1) %> <%= _('_Yes') %>
+      </td>
+    </tr>
+<% end %>
+
+<% if admin? && device_type == 'SIP' %>
+  <tr <%= tooltip(_('Music_On_Hold_to_Device'), "#{mohs.empty? ? "<i>#{_('You_have_to_create_Music_On_Hold')}</i><br/><br/>" : ''}#{_('Music_On_Hold_to_Device_device_advanced_info')}") %>>
+    <td><%= _('Music_On_Hold_to_Device') %>:</td>
+    <td>
+      <%=
+        select_tag(
+          'device[mohinterpret]',
+          options_for_select(
+            [[_('default'), '']] + mohs.map { |moh| [moh.moh_name, "moh#{moh.id}"] },
+            device.mohinterpret.to_s
+          ),
+          disabled: mohs.empty?,
+          style: 'width:150px;'
+        )
+      %>
+    </td>
+  </tr>
+  <tr <%= tooltip(_('Music_On_Hold_from_Device'), "#{mohs.empty? ? "<i>#{_('You_have_to_create_Music_On_Hold')}</i><br/><br/>" : ''}#{_('Music_On_Hold_from_Device_device_advanced_info')}") %>>
+    <td><%= _('Music_On_Hold_from_Device') %>:</td>
+    <td>
+      <%=
+        select_tag(
+          'device[mohsuggest]',
+          options_for_select(
+            [[_('default'), '']] + mohs.map { |moh| [moh.moh_name, "moh#{moh.id}"] },
+            device.mohsuggest.to_s
+          ),
+          disabled: mohs.empty?,
+          style: 'width:150px;'
+        )
+      %>
+    </td>
+  </tr>
+<% end %>

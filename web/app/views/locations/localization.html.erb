@@ -1,0 +1,70 @@
+<% if reseller? and (Confline.get_value('disallow_coppy_localization').to_i != 1) %>
+    <%= form_tag :action => 'import_admins_locations' do %>
+        <table width="100%">
+          <tr>
+            <td align="left"><%= submit_tag _("Create_same_rules_as_Admins"), :onclick => "return confirm('#{_('Are_you_sure')}');", data: {confirm: _('are_you_sure')}, :method => :post, data: { disable_with: _('Processing..') } %></td>
+          </tr>
+        </table>
+        <br/>
+    <% end %>
+<% end %>
+<%= page_select_header(@options[:page], @total_pages, nil, @options) %>
+<%= form_tag :action => 'location_add' do %>
+    <table width="100%" class="maintable">
+      <tr>
+        <th align="left"><%= _('Location') %></th>
+        <th align="center"><%= _('Rules') %></th>
+        <th align="center"><%= _('Devices') %></th>
+        <% if (accountant? && session[:acc_manage_locations].to_i == 2) || admin? || reseller? %>
+        <th></th>
+        <th></th>
+          <% if @locations.size > 1 %>
+            <th></th>
+          <% end %>
+        <% end %>
+      </tr>
+      <% @locations.each_with_index { |loc, i| %>
+          <% devices = loc.devices.count %>
+          <tr class="row<%= (i % 2 + 1).to_s %>">
+            <td id="name_<%= loc.id %>" align="left"><%= loc.name %></td>
+            <td id="rule_<%= loc.id %>" align="center"><%= link_to b_rules(_('Location_rules')), :action => 'location_rules', :id => loc.id %>
+              (<%= loc.locationrules.size %>)
+            </td>
+            <td id="view_<%= loc.id %>" align="center"><%= link_to b_view, :action => 'location_devices', :id => loc.id %>
+              (<%= devices %>)
+            </td>
+            <% if (accountant? && session[:acc_manage_locations].to_i == 2) || admin? || reseller? %>
+                <td align="center">
+                  <% if loc.id != 1 && loc.name != 'Default location' -%>
+                      <%= link_to b_clone, action: :location_clone, id: loc.id -%>
+                  <% end -%>
+                </td>
+                <td align="center">
+                  <% if loc.id != 1 && loc.name != 'Default location' -%>
+                      <%= link_to b_edit, action: :edit_localization, id: loc.id -%>
+                  <% end -%>
+                </td>
+            <% end %>
+              <%#Ticket 3459 do not delete last localization%>
+              <% if (accountant? && session[:acc_manage_locations].to_i == 2) || admin? || reseller? %>
+                <% if @locations.size > 1 %>
+        	 	    <td id="delete_<%= loc.id %>" align="center">
+                    <%= link_to(b_delete, {:action => 'location_destroy', :id => loc.id}, {data: {confirm: _('are_you_sure')}, :method => :post, :id => "delete_link_#{loc.id}"}) if devices == 0 and (loc.id != 1 and loc.name != "Default location") %>
+                      </td>
+                <% end %>
+              <% end %>
+          </tr>
+      <% } %>
+      <% if (accountant? && session[:acc_manage_locations].to_i == 2) || admin? || reseller? %>
+        <tr>
+          <th align="left">
+            <%= text_field_tag 'name', "", "class" => "input", :size => "19", :maxlength => "50" %>
+            <%= image_submit_tag 'icons/add.png', :title => _('Add') %>
+          </th>
+          <th colspan=<%= @locations.size > 1 ? '5' : '4' %>></th>
+        </tr>
+      <% end %>
+    </table>
+ <br/>
+<%= page_select_header(@options[:page], @total_pages, nil, @options) %>
+<% end %>

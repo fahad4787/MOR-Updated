@@ -1,0 +1,105 @@
+<%= form_tag action: :detailed_report, search_on: 1, page: 1 do %>
+  <table class="bordered simple" style="padding:4px;min-width:280px;">
+    <tr>
+      <td><%= _('Source') %>:</td>
+      <td><%= text_field_tag :src, @options[:src], style: 'width:225px;', class: 'input' %></td>
+      <td align="right" width='max-width:100px;'>
+        <% unless @options.slice(:src, :dst).values.all?(&:blank?) && @options[:code] == 'TT' %>
+          <%= link_to b_cross + _('Clear_search'), action: :detailed_report, clear: true %>
+        <% end %>
+      </td>
+    </tr>
+    <tr>
+      <td><%= _('Destination') %>:</td>
+      <td colspan="2"><%= text_field_tag :dst, @options[:dst], style: 'width:225px;', class: 'input' %></td>
+    </tr>
+    <tr>
+      <td><%= _('Code') %>:</td>
+      <td colspan="2"><%= select_tag('code', options_for_select(CdrDisputesHelper.codes_for_select, @options[:code]), style: 'width:230px;')%></td>
+    </tr>
+    <tr>
+      <td colspan="3"><%= submit_tag _('Search'), data: { disable_with: _('Processing..') } %></td>
+    </tr>
+  </table>
+<% end %>
+
+<br>
+
+<%= page_select_header(@options[:page], @total_pages, nil, @options) %>
+<table class="maintable" width="100%">
+  <thead>
+    <tr>
+      <th rowspan="2" align="center" ><%= raw nice_list_order('mismatch_type', _('Code'), @options, search_on: params[:search_on]) %></th>
+      <th colspan="2"><%= _('Source') %></th>
+      <th colspan="2"><%= _('Destination') %></th>
+      <th colspan="2"><%= _('Start_Time') %></th>
+      <th colspan="3"><%= _('Billsec') %></th>
+      <th colspan="3"><%= _('Price') %></th>
+    </tr>
+    <tr class="smaller-header">
+      <th align="left" ><%= raw nice_list_order('l_src', _('Local'), @options, search_on: params[:search_on]) %></th>
+      <th align="left" ><%= raw nice_list_order('e_src', _('External'), @options, search_on: params[:search_on]) %></th>
+
+      <th align="left" ><%= raw nice_list_order('l_dst', _('Local'), @options, search_on: params[:search_on]) %></th>
+      <th align="left" ><%= raw nice_list_order('e_dst', _('External'), @options, search_on: params[:search_on]) %></th>
+
+      <th align="center" ><%= raw nice_list_order('l_start_time', _('Local'), @options, search_on: params[:search_on]) %></th>
+      <th align="center" ><%= raw nice_list_order('e_start_time', _('External'), @options, search_on: params[:search_on]) %></th>
+
+      <th align="center" ><%= raw nice_list_order('l_billsec', _('Local'), @options, search_on: params[:search_on]) %></th>
+      <th align="center" ><%= raw nice_list_order('e_billsec', _('External'), @options, search_on: params[:search_on]) %></th>
+      <th align="center" ><%= raw nice_list_order('dt_billsec', _('Delta'), @options, search_on: params[:search_on]) %></th>
+
+      <th align="right" ><%= raw nice_list_order('l_price', _('Local'), @options, search_on: params[:search_on]) %></th>
+      <th align="right" ><%= raw nice_list_order('e_price', _('External'), @options, search_on: params[:search_on]) %></th>
+      <th align="right" ><%= raw nice_list_order('dt_price', _('Delta'), @options, search_on: params[:search_on]) %></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @disputed_cdrs.each_with_index do |cdr, index| %>
+      <tr class="row<%= (index % 2 + 1) %>">
+        <td id="cdr-<%= cdr.id %>-code" align="center" class="<%= CdrDisputesHelper.cell_class(cdr.code.to_i) %>"><%= cdr.code %></td>
+
+        <td id="cdr-<%= cdr.id %>-l-src" align="left"><%= cdr.l_src || '-' %></td>
+        <td id="cdr-<%= cdr.id %>-e-src" align="left"><%= cdr.e_src || '-' %></td>
+
+        <td id="cdr-<%= cdr.id %>-l-dst" align="left"><%= cdr.l_dst || '-' %></td>
+        <td id="cdr-<%= cdr.id %>-e-dst" align="left"><%= cdr.e_dst || '-' %></td>
+
+        <td id="cdr-<%= cdr.id %>-l-start-time" align="center">
+          <%= cdr.l_start_time ? nice_date_time(cdr.l_start_time, 0) : '-' %>
+        </td>
+        <td id="cdr-<%= cdr.id %>-e-start-time" align="center">
+          <%= cdr.e_start_time ? nice_date_time(cdr.e_start_time, 0) : '-' %>
+        </td>
+
+        <td id="cdr-<%= cdr.id %>-l-billsec" align="center">
+          <%= cdr.l_billsec ? nice_time(cdr.l_billsec, true, @formatting[:time_format]) : '-' %>
+        </td>
+        <td id="cdr-<%= cdr.id %>-e-billsec" align="center">
+          <%= cdr.e_billsec ? nice_time(cdr.e_billsec, true, @formatting[:time_format]) : '-' %>
+        </td>
+        <td id="cdr-<%= cdr.id %>-dt-billsec" align="center">
+          <%= cdr.dt_billsec ? nice_time(cdr.dt_billsec, true, @formatting[:time_format]) : '-' %>
+        </td>
+
+        <td id="cdr-<%= cdr.id %>-l-price" align="right">
+          <%= cdr.l_price ? nice_number(cdr.l_price) : '-' %>
+        </td>
+        <td id="cdr-<%= cdr.id %>-e-price" align="right">
+          <%= cdr.e_price ? nice_number(cdr.e_price) : '-' %>
+        </td>
+        <td id="cdr-<%= cdr.id %>-dt-price" align="right">
+          <%= cdr.dt_price ? nice_number(cdr.dt_price) : '-' %>
+        </td>
+      </tr>
+    <% end %>
+    <% if @disputed_cdrs.empty? %>
+      <tr>
+        <td colspan="13" align="center"><%= _('No_data_found_no_dots') %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+<br>
+<%= page_select_header(@options[:page], @total_pages, nil, @options) %>

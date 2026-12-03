@@ -1,0 +1,160 @@
+<% type = @invoice.invoice_type %>
+<table width="80%">
+  <tr>
+    <td width="60%" rowspan='2' style='vertical-align: top;'>
+      <table width="95%" class="maintable">
+        <tr class="row1">
+          <th align="left"><%= _('User') %>:</th>
+          <td id="user" align="right"><%=  nice_user(@user) %></td>
+        </tr>
+        <tr class="row2">
+          <th align="left"><%= _('Invoice_number') %>:</th>
+          <td id="number" align="right"><%= @invoice.number %> </td>
+        </tr>
+        <tr class="row1">
+          <th align="left"><%= _('Period_start') %>:</th>
+          <td id="period_start" align="right"><%= nice_date(@invoice.period_start, 0) %> </td>
+        </tr>
+        <tr class="row2">
+          <th align="left"><%= _('Period_end') %>:</th>
+          <td id="period_end" align="right"><%= nice_date(@invoice.period_end, 0) %> </td>
+        </tr>
+        <tr class="row1">
+          <th align="left"><%= _('Time_zone') %>:</th>
+          <td id="time_zone" align="right"><%= @invoice.timezone %></td>
+        </tr>
+        <tr class="row2">
+          <th align="left"><%= _('Issue_date') %>:</th>
+          <td id="issue_date" align="right"><%= nice_date(@invoice.issue_date, 0) %> </td>
+        </tr>
+        <tr class="row1">
+          <th align="left"><%= _('Paid') %>:</th>
+          <td id="paid" align="right">
+            <%= b_cross if @invoice.paid == 0 %>
+            <%= b_check if @invoice.paid == 1 %>
+          </td>
+        </tr>
+        <tr class="row2">
+          <th align="left"><%= _('Paid_date') %>:</th>
+          <td id="paid_date" align="right"><%= nice_date_time @invoice.paid_date if @invoice.paid == 1 %> </td>
+        </tr>
+        <tr class="row1">
+          <th align="left"><%= _('Price') %>:</th>
+          <td id="price" align="right"><%= nice_invoice_number(@invoice.read_attribute(:price).to_d * @invoice.invoice_exchange_rate.to_f, type) %> </td>
+        </tr>
+        <tr class="row2">
+          <th align="left"><%= _('Price_with_VAT') %>:</th>
+          <td id="price_with_vat" align="right"><%= nice_invoice_number(@invoice.read_attribute(:price_with_vat).to_d * @invoice.invoice_exchange_rate.to_f, type) %> </td>
+        </tr>
+        <tr class="row1">
+          <th align="left"><%= _('Currency') %>:</th>
+          <td id="currency" align="right"> <%= @invoice.invoice_currency.to_s.upcase %></td>
+        </tr>
+      </table>
+    </td>
+    <td width="20%" style='vertical-align: top;'>
+      <% simple_pdf, simple_csv, detailed_pdf, detailed_csv, by_cid_pdf, by_cid_csv, inv_xlsx = show_invoice_icons(@invoices_status) %>
+      <% if (@user.generate_invoice.to_i == 1) &&
+        (simple_pdf || simple_csv || detailed_pdf || detailed_csv || by_cid_pdf || by_cid_csv || inv_xlsx) %>
+        <table width="95%" class="maintable">
+          <% if inv_xlsx %>
+            <% row_name, row_num = row_with_number('2') %>
+            <tr class=<%= row_name %>>
+              <th align="left"><%= _('Invoice') %>:</th>
+              <td align="center">
+                <%= form_tag action: :export_invoice_to_xlsx, id: @invoice.id, as_pdf: 1 do %>
+                  <%= image_submit_tag 'icons/pdf.png', title: _('Invoice') %>
+                <% end %>
+              </td>
+              <td align="center">
+                <%= form_tag action: :export_invoice_to_xlsx, id: @invoice.id do %>
+                  <%= image_submit_tag 'icons/excel.png', title: _('Invoice') %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+          <% if simple_pdf || simple_csv %>
+            <% row_name, row_num = row_with_number(row_num) %>
+            <tr class=<%= row_name %>>
+              <th align="left"><%= _('Invoice_simplified') %>:</th>
+              <% if simple_pdf %>
+                <td align="center">
+                  <%= form_tag :action => 'generate_invoice_pdf', :id => @invoice.id do %>
+                    <%= image_submit_tag 'icons/pdf.png', :title => _('Invoice_simplified') %>
+                  <% end %>
+                </td>
+              <% elsif detailed_pdf || by_cid_pdf %>
+                  <td></td>
+              <% end %>
+              <% if simple_csv %>
+                <td align="center">
+                  <%= form_tag :action => 'generate_invoice_csv', :id => @invoice.id do %>
+                    <%= image_submit_tag 'icons/excel.png', :title => _('Invoice_simplified') %>
+                  <% end %>
+                </td>
+              <% elsif detailed_csv || by_cid_csv || inv_xlsx %>
+                <td></td>
+              <% end %>
+            </tr>
+          <% end %>
+          <!-- if Invoice is generated for Manual Payment, only xlsx and Simple Invoice links are shown -->
+          <% unless (@invoice.invoice_type.downcase == 'prepaid') and (@invoice_invoicedetails.size == 1) and (@invoice_invoicedetails.first.name == "Manual Payment") %>
+            <% if detailed_pdf || detailed_csv %>
+              <% row_name, row_num = row_with_number(row_num) %>
+              <tr class=<%= row_name %>>
+                <th align="left"><%= _('Invoice_detailed') %>:</th>
+                <% if detailed_pdf %>
+                  <td align="center">
+                    <%= form_tag :action => 'generate_invoice_detailed_pdf', :id => @invoice.id do %>
+                      <%= image_submit_tag 'icons/pdf.png', :title => _('Invoice_detailed') %>
+                    <% end %>
+                  </td>
+                <% elsif simple_pdf || by_cid_pdf %>
+                  <td></td>
+                <% end %>
+                <% if detailed_csv %>
+                  <td align="center">
+                    <%= form_tag :action => 'generate_invoice_detailed_csv', :id => @invoice.id do %>
+                      <%= image_submit_tag 'icons/excel.png', :title => _('Invoice_detailed') %>
+                    <% end %>
+                  </td>
+                <% elsif simple_csv || by_cid_csv || inv_xlsx %>
+                  <td></td>
+                <% end %>
+              </tr>
+            <% end %>
+            <% if by_cid_pdf || by_cid_csv %>
+              <% row_name, row_num = row_with_number(row_num) %>
+              <tr class=<%= row_name %>>
+                <th align="left"><%= _('Invoice_by_CallerID') %>:</th>
+                <% if by_cid_pdf %>
+                  <td align="center">
+                    <%= form_tag :action => 'generate_invoice_by_cid_pdf', :id => @invoice.id do %>
+                      <%= image_submit_tag 'icons/pdf.png', :title => _('Invoice_by_CallerID') %>
+                    <% end %>
+                  </td>
+                <% elsif simple_pdf || detailed_pdf %>
+                  <td></td>
+                <% end %>
+                <% if by_cid_csv %>
+                  <td align="center">
+                    <%= form_tag :action => 'generate_invoice_by_cid_csv', :id => @invoice.id do %>
+                      <%= image_submit_tag 'icons/excel.png', :title => _('Invoice_by_CallerID') %>
+                    <% end %>
+                  </td>
+                <% elsif simple_csv || detailed_csv || inv_xlsx %>
+                  <td></td>
+                <% end %>
+              </tr>
+            <% end %>
+          <% end %>
+        </table>
+      <% end %>
+    </td>
+  </tr>
+  <tr>
+    <td style='vertical-align: bottom;'>
+      <%= link_to b_forward + _('Invoice_details'), { action: 'invoice_details_list', id: @invoice.id } %>
+    </td>
+  </tr>
+</table>

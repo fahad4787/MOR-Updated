@@ -1,0 +1,165 @@
+<div>
+  <% if @options[:search_on].to_i == 1 %>
+      <%= b_call + _('total_calls') %>: <b><%= @total_local_calls %></b>
+  <% end %>
+</div>
+<br/>
+
+<table class="bordered">
+  <tr>
+    <td>
+      <%= form_tag action: :local_calls, search_on: 1, search_pressed: true do %>
+          <table width="500px" class="simple">
+            <tr>
+              <td><%= _('From') %>:</td>
+              <td nowrap="true" colspan=3><%= select_datetime(Time.mktime(session[:year_from], session[:month_from], session[:day_from], session[:hour_from], session[:minute_from]), end_year: Date.today.year+1, prefix: 'date_from', use_month_numbers: false) %></td>
+              <td nowrap align="right" width="20%">
+                <% if @options[:clear] %>
+                    <%= link_to b_cross + _('Clear_search'), {action: :local_calls, clear: 1}, {id: 'clear_search'} %>
+                <% end %>
+              </td>
+            </tr>
+            <tr>
+              <td><%= _('Till') %>:</td>
+              <td nowrap="true" colspan=3><%= select_datetime(Time.mktime(session[:year_till], session[:month_till], session[:day_till], session[:hour_till], session[:minute_till]), end_year: Date.today.year+1, prefix: 'date_till', use_month_numbers: false) %></td>
+              <td></td>
+            </tr>
+            <tr>
+              <td><%= _('User') %>:</td>
+              <td>
+                <%=
+                    render 'shared/live_search_field',
+                           object: @options[:originator],
+                           object_id: @options[:originator_id],
+                           object_name: 'Originator',
+                           action_url: {
+                                   controller: :users, action: :get_users_map,
+                                   options: {
+                                           show_users_only: true,
+                                           show_reseller_users: true,
+                                           responsible_accountant_including_owner_users: (accountant_show_assigned_users? ? current_user_id : '')
+                                   }
+                           },
+                           style: {class: 'input'}
+                %>
+              </td>
+              <td><%= _('Device') %>:</td>
+              <td>
+                <span id="device_list_span">
+                  <%= select_tag('s_device', options_for_select([[_('All'), '']] + (@options[:devices].try(:map) { |dev| [nice_device(dev), dev.id] } || []), @options[:s_device]), style: 'width:126px;') %>
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <td nowrap><%= _('IP') %>:</td>
+              <td nowrap><%= text_field_tag(:s_ip, @options[:s_ip], class: 'input', maxlength: 16) %></td>
+              <% if admin? || accountant? || current_user.reseller_allow_providers_tariff? %>
+                  <% providers = current_user.reseller_allow_providers_tariff? ? current_user.load_providers({select: 'id, name', where: 'hidden = 0', order: 'providers.name ASC'}) : Provider.visible_assigned_providers(current_user).all %>
+                  <td><%= _('Provider') %>:</td>
+                  <td>
+                    <span id="provider_list_span">
+                      <%= select_tag('s_provider_id', options_for_select([[_('All'), '']] + (current_user.reseller_allow_providers_tariff? ? natsort_provider_list(providers) : (providers.collect { |p| [ p.name, p.id ] } || [])), @options[:s_provider_id]), style: 'width:126px;') %>
+                    </span>
+                  </td>
+              <% end %>
+            </tr>
+            <tr>
+              <td nowrap><%= _('Channel') %>:</td>
+              <td nowrap <%= 'colspan="3"' unless calls_local_clid_column_exists? %>><%= text_field_tag(:s_channel, @options[:s_channel], class: 'input', maxlength: 255) %></td>
+              <% if calls_local_clid_column_exists? %>
+                  <td nowrap><%= _('CallerID') %>:</td>
+                  <td nowrap><%= text_field_tag(:s_clid, @options[:s_clid], class: 'input', maxlength: 255) %></td>
+              <% end %>
+            </tr>
+            <tr>
+              <td><br/><%= submit_tag _('Search'), data: { disable_with: _('Processing..') } %></td>
+            </tr>
+          </table>
+      <% end %>
+    </td>
+  </tr>
+</table>
+
+<br/><br/>
+
+<% if @options[:search_on].to_i == 1 %>
+    <% if @local_calls.present? %>
+        <% if @total_pages.to_i > 1 %>
+            <%= page_select_header(@options[:page], @total_pages, nil, @options) %>
+        <% end %>
+
+        <table class="maintable" width="100%">
+          <tr>
+            <th align="center" rowspan="2"><%= sortable_list_header('calldate', _('Time'), @options) %></th>
+            <th align="center" colspan="<%= calls_local_clid_column_exists? ? '5' : '4' %>"><%= _('Originator') %></th>
+            <th align="center" colspan="3"><%= _('Terminator') %></th>
+          </tr>
+          <tr>
+            <th align="left"><%= sortable_list_header('src_user_id', _('User'), @options) %></th>
+            <th align="left"><%= sortable_list_header('src_device_id', _('Device'), @options) %></th>
+            <% if calls_local_clid_column_exists? %>
+                <th align="left"><%= sortable_list_header('clid', _('CallerID'), @options) %></th>
+            <% end %>
+            <th align="left"><%= sortable_list_header('src_ip', _('IP'), @options) %></th>
+            <th align="left"><%= sortable_list_header('src_channel', _('Channel'), @options) %></th>
+            <th align="left"><%= sortable_list_header('dst_user_id', _('User'), @options) %></th>
+            <th align="left"><%= sortable_list_header('dst_device_id', _('Device'), @options) %></th>
+            <th align="left"><%= sortable_list_header('dst_ip', _('IP'), @options) %></th>
+          </tr>
+          <% @local_calls.each_with_index do |calls_local, i| %>
+              <tr class="row<%= (i % 2 + 1).to_s %>">
+                <% src_user_owner = (corrected_user_id == calls_local['src_user_owner_id'].to_i) %>
+                <% dst_user_owner = (corrected_user_id == calls_local['dst_user_owner_id'].to_i) %>
+                <% if @options[:show_only_assigned_users].to_i == 1 %>
+                  <% src_user_owner = nil unless calls_local['src_resp_accountant'].to_i == current_user_id %>
+                  <% dst_user_owner = nil unless calls_local['dst_resp_accountant'].to_i == current_user_id %>
+                <% end %>
+                <td nowrap id="calldate_<%= calls_local.id %>" align="center"><%= nice_date_time(calls_local['calldate']) %></td>
+                <td nowrap id="src_user_id_<%= calls_local.id %>" align="left"><%= src_user_owner ? link_to(calls_local['nice_src_user'].to_s, controller: :users, action: :edit, id: calls_local['src_user_id']) : calls_local['nice_src_user'].to_s %></td>
+                <% if calls_local['src_user_id'].to_i == -1 %>
+                  <td nowrap id="src_device_id_<%= calls_local.id %>" align="left"><%= src_user_owner ? link_to(calls_local['nice_src_device'].to_s, controller: :providers, action: :edit, id: calls_local['src_provider_id']) : calls_local['nice_src_device'].to_s %></td>
+                <% else %>
+                  <td nowrap id="src_device_id_<%= calls_local.id %>" align="left"><%= src_user_owner ? link_to(calls_local['nice_src_device'].to_s, controller: :devices, action: :device_edit, id: calls_local['src_device_id']) : calls_local['nice_src_device'].to_s %></td>
+                <% end %>
+                <% if calls_local_clid_column_exists? %>
+                    <td nowrap id="src_clid_<%= calls_local.id %>" align="left"><%= calls_local['clid'] %></td>
+                <% end %>
+                <td nowrap id="src_ip_<%= calls_local.id %>" align="left"><%= calls_local['src_ip'] %></td>
+                <td nowrap id="src_channel_<%= calls_local.id %>" align="left"><%= calls_local['src_channel'] %></td>
+                <td nowrap id="dst_user_id_<%= calls_local.id %>" align="left"><%= dst_user_owner ? link_to(calls_local['nice_dst_user'].to_s, controller: :users, action: :edit, id: calls_local['dst_user_id']) : calls_local['nice_dst_user'].to_s %></td>
+                <td nowrap id="dst_device_id_<%= calls_local.id %>" align="left"><%= dst_user_owner ? link_to(calls_local['nice_dst_device'].to_s, controller: :devices, action: :device_edit, id: calls_local['dst_device_id']) : calls_local['nice_dst_device'].to_s %></td>
+                <td nowrap id="dst_ip_<%= calls_local.id %>" align="left"><%= calls_local['dst_ip'] %></td>
+              </tr>
+          <% end %>
+        </table>
+
+        <% if @total_pages.to_i > 1 %>
+            </br>
+            <%= page_select_header(@options[:page], @total_pages, nil, @options) %>
+        <% end %>
+    <% else %>
+        <%= "#{_('No_calls')}..." %>
+    <% end %>
+<% else %>
+    <%= b_info + _('press_search_button_to_show_data') %>
+<% end %>
+
+<script type="text/javascript">
+    new Form.Element.EventObserver('s_originator', function(element, value) {
+        new Ajax.Updater('device_list_span',
+                '<%= Web_Dir %>/devices/ajax_get_user_devices',
+                {
+                    evalScripts: true,
+                    onComplete: function(request){
+                        Element.hide('spinner');
+                        var select = $('s_device');
+                        if (select) {
+                            select.style = 'width:126px;';
+                        }
+                    },
+                    onLoading: function(request){Element.show('spinner');},
+                    parameters: 'user_id=' + encodeURIComponent($('s_originator_id').value) + '&all=true&fax=false'
+                }
+        );
+    });
+</script>

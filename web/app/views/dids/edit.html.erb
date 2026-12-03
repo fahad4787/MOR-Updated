@@ -1,0 +1,496 @@
+<b><%= _('DID') %>: <%= @did.did %></b>
+<br/><br/>
+<b><%= _('Current_status') %>: <%= @did.status.capitalize.capitalize %></b>
+<br/>
+
+<% if @did.status != "free" and @did.dialplan %>
+  <%= _('Assigned_to_dial_plan') %>: <%= @did.dialplan.name %><br />
+<% end %>
+
+<% if @did.user and @did.status != "free" %>
+  <%= b_user + _('Assigned_to_user') %>:
+  <%if @did.user_id != 0 and @did.reseller_id != 0 %>
+    <%= nice_user(@did.user) %>
+  <% else %>
+    <%= link_nice_user(@did.user) %>
+  <% end %>
+  <br />
+<% end %>
+
+<% if @did.device %>
+  <%= b_device + _('Assigned_to_device') %>:
+  <%if show_did_as_nice_device(@did) %>
+    <%= nice_device @did.device %>
+  <% else %>
+    <%= link_nice_device @did.device %>
+  <% end %>
+  <br />
+<% end %>
+
+<% if @did.status == "closed" %>
+  <br/><%= _('Reserved_for_user_till') %>: <%= nice_date_time @did.closed_till %><br />
+<% end %>
+
+<br/><br/>
+<b><%= _('Possible_choices') %>:</b>
+<br/><br/>
+
+<%= form_tag(:action => 'update', :id => @did) do %>
+  <%= hidden_field_tag 'status', "provider" %>
+
+  <table class="maintable" width="50%">
+    <tr>
+      <th align="left">    <%= _('Details') %>    </th>
+    </tr>
+    <tr class="row1">
+      <td>
+        <br/><br/>
+        <table cellpadding="2" cellspacing="2">
+          <% if current_user.usertype == 'accountant' or allow_manage_providers_tariffs? %>
+            <tr>
+              <td><b><%= _('DID') %>:</b></td>
+              <td><%= text_field_tag 'did[did]', @did.did, "class" => "input", :size => "50", :id => "did_did" %></td>
+            </tr>
+            <tr <%= tooltip(_('DID_Provider'), _('DID_Provider_Explanation')) %>>
+          <% end %>
+          <%= render 'create_form', did: @did, providers: @providers, pin_ivrs: @pin_ivrs, owner_user: @details[:owner_user],
+                                    tone_zones: Did.tonezones.sort, cc_tariffs: Did.cc_tariffs(correct_owner_id),
+                                    owner_user_id: @details[:owner_user_id], mohs: @mohs, num_pools: @num_pools
+          %>
+          <td><%= submit_tag _('Change'), id: 'submit_change', data: { disable_with: _('Processing..') } %></td>
+          <td>&nbsp;</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  <% if current_user.usertype != 'reseller' %>
+    <script type="text/javascript">
+      new Form.Element.EventObserver('user_id', function(element, value) {new Ajax.Updater('device_list_span', '<%= Web_Dir %>/devices/ajax_get_user_devices', {asynchronous:true, evalScripts:true, onComplete:function(request){Element.hide('spinner');}, onLoading:function(request){Element.show('spinner');}, parameters:'user_id=' + encodeURIComponent(value) + '&default=<%= @did.device_id %>'})})
+    </script>
+  <% end %>
+  <br/>
+<% end %>
+
+
+<% if @choice_free %>
+  <%= form_tag(:action => 'update', :id => @did) do %>
+    <%= hidden_field_tag 'status', "free" %>
+      <table class="maintable" width="50%">
+        <tr>
+          <th align="left">    <%= @did.reseller and !reseller? ? _('Unassign_from_Reseller') : _('Make_did_free') %>    </th>
+        </tr>
+        <tr class="row1">
+          <td>
+            <br/><%= b_check + _('Make_did_free_expanded') %>
+            <br/><br/>
+            <% if @did.reseller and !reseller? %>
+              <%= submit_tag _('Unassign_from_Reseller'), {:onclick => "return confirm('#{_('Are_you_sure')}');", data: {:confirm => _("Are you sure?")}, data: { disable_with: _('Processing..') }} %>
+            &nbsp;
+            <% if admin? && @did.provider.user_id != current_user.id %>
+                <span <%= tooltip(_('DID_Provider'), _('DIDs_Provider_is_set_to_Resellers_Please_select_new_Provider_which_will_be_used_after_DID_is_unassigned')) %> >
+                    <strong><%= _('Provider') %>:</strong>
+                    <% if current_user.show_only_assigned_providers? %>
+                        <% responsible_providers = @providers.where("id = #{@did.provider_id} #{Provider.assigned_providers_cond(current_user, ' OR')}") %>
+                    <% else %>
+                        <% responsible_providers = @providers %>
+                    <% end %>
+                    <%= select_tag("did[provider_id]", options_for_select((responsible_providers.map { |p| [provider_name(p), p.id] }), @did.provider_id)) %>
+                </span>
+            <% end %>
+            <% else %>
+              <%= submit_tag _('Make_did_free'), data: { disable_with: _('Processing..') } %>
+              <br/>
+            <% end %>
+          </td>
+        </tr>
+      </table>
+      <br/>
+  <% end %>
+<% end %>
+
+
+<% if @choice_reserved %>
+  <%= form_tag(:action => 'update', :id => @did) do %>
+    <%= hidden_field_tag 'status', "reserved" %>
+    <table class="maintable" width="50%">
+      <tr>
+        <th align="left">    <%= _('Reserve_did_for_user') %>    </th>
+      </tr>
+      <tr class="row1">
+        <td>
+          <br/><%= _('Reserve_did_for_user_expanded') %>
+          <br/><br/>
+          <%= b_user %>
+          <%= render 'shared/live_search_field', object: params[:s_user_reserve] || '',
+                                                 object_id: params[:s_user_id_reserve] || -2,
+                                                 object_name: 'User',
+                                                 left_margin: 20,
+                                                 action_url:
+                                                  {controller: 'users',
+                                                    action: 'get_users_map',
+                                                    options:
+                                                    {show_reseller_users: true,
+                                                      show_admin: true,
+                                                      hide_partners: true
+                                                    }
+                                                  }
+          %>
+          <span id="user_not_selected_info"><%= b_exclamation + _('Please_select_User') %></span>
+          <br/><br/>
+          <%= submit_tag(_('Reserve'), id: 'submit_reserve', data: { disable_with: _('Processing..') }) %>
+          <br/>
+        </td>
+      </tr>
+    </table>
+    <br/>
+
+    <script type="text/javascript">
+      new Form.Element.EventObserver('s_user', hideSubmitButton);
+
+      function hideSubmitButton(){
+        var user_id = $("s_user_id");
+        if(user_id.value === '-2'){
+          $('submit_reserve').disabled = true;
+          $('user_not_selected_info').show();
+        } else {
+          $('submit_reserve').disabled = false;
+          $('user_not_selected_info').hide();
+          }
+      }
+
+      var userIdField = $('s_user_id');
+      var submitField = $('submit_reserve');
+
+      function toogleStatus(){
+        if (parseInt(userIdField.value) >= 0 ) {
+          submitField.show();
+        } else {
+          submitField.hide();
+        }
+      }
+
+      toogleStatus();
+
+      Event.observe($('s_user'), 'change', toogleStatus);
+    </script>
+  <% end %>
+<% end %>
+
+<% if @choice_active and @did.dialplan_id == 0 %>
+  <%= form_tag(:action => 'update', :id => @did) do %>
+    <%= hidden_field_tag 'status', "active" %>
+    <table class="maintable" width="50%">
+      <tr>
+        <th align="left"> <%= b_device %>   <%= _('Assign_did_to_device') %>    </th>
+      </tr>
+      <tr class="row1">
+        <td>
+          <br/><%= _('Assign_did_to_device_expanded') %>:<br/><br/>
+          <% if @free_devices.size > 0 %>
+            <%= b_device %>
+            <%= select_tag("device_id", options_for_select(@free_devices.map { |dev| ["#{nice_device(dev, {:image => false})}#{ (" - " + dev.description.to_s) if dev.description.to_s.length > 0 }", dev.id] }, @did.device_id)) %>
+            <br/><br/>
+            <%= submit_tag(_('Assign'), data: { disable_with: _('Processing..') }) %>
+            <br/>
+          <% else %>
+            <%= _('No_free_devices') %>
+            <br/><br/>
+          <% end %>
+        </td>
+      </tr>
+    </table>
+    <br/>
+  <% end %>
+    <% if !reseller? or @reseller_can_assing_to_trunk %>
+        <%= form_tag(:action => 'update', :id => @did) do %>
+            <%= hidden_field_tag 'status', "active" %>
+            <table class="maintable" width="50%">
+              <tr>
+                <th align="left"> <%= b_trunk %>   <%= _('Assign_did_to_Trunk') %>    </th>
+              </tr>
+              <tr class="row1">
+                <td>
+                  <br/><%=raw _('Assign_did_to_trunk_expanded') %>
+                  <br/><br/>
+
+                  <% if @available_trunks.size > 0 %>
+                      <%= b_trunk %>
+                      <%= select_tag 'device_id', options_for_select(@available_trunks.map { |dev| description = ' - ' + dev.description.to_s if dev.description.to_s.length > 0; ["#{nice_user(dev.user)} - #{nice_device(dev, image: false)}" + description.to_s, dev.id]}, (@did.device_id.to_i > 0 && @did.device.is_trunk? ? @did.device_id : Confline.get_value('Default_trunk_for_did', session[:user_id])).to_i) %>
+                      <br/><br/>
+                      <%= submit_tag(_('Assign'), data: { disable_with: _('Processing..') }) %>
+                      <br/>
+                  <% else %>
+                      <%= _('No_free_trunks_for_did') %>
+                      <br/><br/>
+                  <% end %>
+                </td>
+              </tr>
+            </table>
+            <br/>
+        <% end %>
+    <% end %>
+
+    <% if (!reseller? || @reseller_can_assing_to_trunk) && (@did.user && @did.user.is_pbx?) %>
+        <%= form_tag(action: :assign_to_cloud_pbx, id: @did) do %>
+            <%= hidden_field_tag 'status', 'active' %>
+            <table class="maintable" width="50%">
+              <tr>
+                <th align="left"> <%= b_trunk %>   <%= _('Assign_DID_to_Cloud_PBX') %>    </th>
+              </tr>
+              <tr class="row1">
+                <td>
+                  <br/>
+                  <%= _('Assign_DID_to_Cloud_PBX') %>
+                  <br/>
+                  <br/>
+                  <%= hidden_field_tag 'device_id', @did.user.pbx_device_id %>
+                  <%= submit_tag(_('Assign_DID'), data: { disable_with: _('Processing..') }) %>
+                  <br/><br/>
+                </td>
+              </tr>
+            </table>
+            <br/>
+        <% end %>
+    <% end %>
+<% end %>
+
+<% if @choice_closed and @did.dialplan_id == 0 %>
+    <%= form_tag(:action => 'update', :id => @did) do %>
+        <%= hidden_field_tag 'status', "closed" %>
+        <table class="maintable" width="50%">
+          <tr>
+            <th align="left">    <%= _('Stop_did_subscription_for_user') %>    </th>
+          </tr>
+          <tr class="row1">
+            <td>
+
+              <% days_for_did_close = Confline.get_value("Days_for_did_close", 0).to_i %>
+
+              <br/><%= b_cross + _('Days_to_reserve_did_to_user') %>: <%= days_for_did_close %>
+              <br/>
+              <%= _('User_will_be_able_to_return_this_did_till') %>
+              : <%= nice_date_time (Time.now + days_for_did_close.days) %>
+              <br/><br/>
+              <%= submit_tag _('Stop'), data: { disable_with: _('Processing..') } %>
+              <br/>
+            </td>
+          </tr>
+        </table>
+        <br/>
+    <% end %>
+<% end %>
+
+<% if @qf_rule_collisions %>
+  <table class="maintable" width="50%">
+    <tr>
+      <th align="left">  <%= _('DID_matches_quickforward_rule') %>    </th>
+    </tr>
+    <tr class="row1">
+      <td>
+         <br /><%= b_exclamation %><%= (reseller? and !@rs_show_dp) ? _('Collisions_with_Quickforwards_Rules_rs') : ((reseller? and @rs_show_dp and !@rs_rules) ? _('Collisions_with_admin_Quickforwards_Rules') : _('Collisions_with_Quickforwards_Rules')) %>. <br /><br />
+         <% if !reseller? or (reseller? and @rs_show_dp) %>
+           <br /><%= link_to(b_forward + _('Quickforwards_Rules'), :controller => :quickforwards_rules, :action => :list) %>. <br /><br />
+         <% end %>
+      </td>
+    </tr>
+  </table>
+  <br />
+<% end %>
+
+<% if @choice_free_dp and (!reseller? or (reseller? and (@rs_show_dp or !@qf_rule_collisions))) %>
+  <table class="maintable" width="50%">
+    <tr>
+      <th align="left">    <%= _('Assign_to_dialplan') %>    </th>
+    </tr>
+    <tr class="row1">
+      <td>
+        <br/><%= b_forward %><%= _('Assign_to_dialplan_extended') %><br/><br/>
+          <table>
+            <tr>
+              <td style="padding-right: 5px">
+                <% if calling_cards_active? || @allow_add_cbdid %>
+                  <% if @ccdps and @ccdps.size.to_i > 0 %>
+                    <%= form_tag :action => 'assign_to_dp', :id => @did.id do %>
+                    <b><%= _('Calling_cards_dialplan') %>:</b>
+              </td>
+              <td>
+                <select name="dp_id">
+                  <% @ccdps.each do |dp| %>
+                    <option value=<%= dp.id %>> <%= dp.name %> </option>
+                  <% end %>
+                </select>
+                <%= image_submit_tag 'icons/check.png', :title => _('Assign') %>
+                    <% end %>
+                  <% end %>
+                <% end %>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-right: 5px">
+                <% if @abpdps and @abpdps.size.to_i > 0 %>
+                  <%= form_tag :action => 'assign_to_dp', :id => @did.id do %>
+                    <b><%= _('Authorization_by_pin_dialplan') %>:</b>
+              </td>
+              <td>
+                <select name="dp_id">
+                  <% @abpdps.each do |dp| %>
+                    <option value=<%= dp.id %>> <%= dp.name %> </option>
+                  <% end %>
+                </select>
+                   <%= image_submit_tag 'icons/check.png', :title => _('Assign'), :id => "assign_to_dp_pin" %>
+                   <% end %>
+                <% end %>
+              </td>
+            </tr>
+            <% if @allow_add_cbdid %>
+              <tr>
+                <td style="padding-right: 5px">
+                  <% if @cbdps and @cbdps.size.to_i > 0 %>
+                    <%= form_tag :action => 'assign_to_dp', :id => @did.id do %>
+                      <b><%= _('Callback_dialplan') %>:</b>
+                </td>
+                <td>
+                  <select name="dp_id">
+                    <% @cbdps.each do |dp| %>
+                      <option value=<%= dp.id %>> <%= dp.name %> </option>
+                    <% end %>
+                  </select>
+                    <%= image_submit_tag 'icons/check.png', :title => _('Assign'), :id => "assign_to_dp_callback" %>
+                    <% end %>
+                  <% end %>
+                  </td>
+              </tr>
+            <% end %>
+            <% if @qfddps and not @qfddps.empty? %>
+              <tr>
+                <td style="padding-right: 5px">
+                  <%= form_tag :action => 'assign_to_dp', :id => @did.id do %>
+                    <b><%= _('Quick_Forwards_dialplan') %></b>
+                </td>
+                <td>
+                  <select name="dp_id">
+                    <% @qfddps.each do |dp| %>
+                      <option value=<%= dp.id %>> <%= dp.name %> </option>
+                    <% end %>
+                  </select>
+                    <%= image_submit_tag 'icons/check.png', :title => _('Assign') %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+              <tr>
+                <td style="padding-right: 5px">
+                  <% if @pbxfdps and not @pbxfdps.empty? %>
+                    <%= form_tag :action => 'assign_to_dp', :id => @did.id do %>
+                      <b><%= _('PBX_Functions_dialplan') + ':' %></b>
+                </td>
+                <td>
+                  <select name="dp_id">
+                    <% @pbxfdps.each do |dp| %>
+                      <option value=<%= dp.id %>> <%= dp.data2 %>
+                      - <%= dp.pbxfunction.name if dp.pbxfunction %> </option>
+                    <% end %>
+                  </select>
+                    <%= image_submit_tag 'icons/check.png', :title => _('Assign') %>
+                    <% end %>
+                  <% end %>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding-right: 5px">
+                  <% if @ivrs and @ivrs.size > 0 %>
+                    <%= form_tag :action => 'assign_to_dp', :id => @did.id do %>
+                    <b><%= _('Ivr_Dialplan') + ':' %></b>
+                </td>
+                <td>
+                  <select name="dp_id">
+                    <% @ivrs.each do |dp| %>
+                        <option value=<%= dp.id %>><%= dp.name %> </option>
+                    <% end %>
+                  </select>
+                    <%= image_submit_tag 'icons/check.png', :title => _('Assign') %>
+                    <% end %>
+                  <% end %>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding-right: 5px">
+                  <% if @ringdps and not @ringdps.empty? %>
+                    <%= form_tag :action => 'assign_to_dp', :id => @did.id do %>
+                    <b><%= _('Ring_Group_dialplan') + ':' %></b>
+                </td>
+                <td>
+                  <select name="dp_id">
+                    <% @ringdps.each do |dp| %>
+                        <option value=<%= dp.id %>> <%= dp.data2 %> - <%= dp.name %> </option>
+                    <% end %>
+                  </select>
+                    <%= image_submit_tag 'icons/check.png', :title => _('Assign') %>
+                    <% end %>
+                  <% end %>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding-right: 5px">
+                  <% if @queues and not @queues.empty? %>
+                    <%= form_tag :action => 'assign_to_dp', :id => @did.id do %>
+                    <b><%= _('Queue_dialplan') %>:</b>
+                </td>
+                <td>
+                    <select name="dp_id">
+                      <% @queues.each do |dp| %>
+                        <option value=<%= dp.id %>> <%= dp.name %> </option>
+                      <% end %>
+                    </select>
+                    <%= image_submit_tag 'icons/check.png', :title => _('Assign') %>
+                    <% end %>
+                  <% end %>
+                </td>
+              </tr>
+        </table>
+        </td>
+      </tr>
+  </table><br/><br/>
+<% end %>
+
+<% if @choice_active_dp %>
+    <%= form_tag(:action => 'update', :id => @did) do %>
+        <%= hidden_field_tag 'status', "free", :id => "status_free" %>
+        <table class="maintable" width="50%">
+          <tr>
+            <th align="left">    <%= _('Make_did_free') %>    </th>
+          </tr>
+          <tr class="row1">
+            <td id="make_did_free">
+              <br/><%= b_check + _('Make_did_free_expanded') %>
+              <br/><br/>
+              <%= submit_tag _('Make_did_free'), data: { disable_with: _('Processing..') } %>
+              <br/>
+            </td>
+          </tr>
+        </table>
+        <br/>
+    <% end %>
+<% end %>
+
+<% if @choice_terminated and !reseller? %>
+    <%= form_tag(:action => 'update', :id => @did) do %>
+        <%= hidden_field_tag 'status', "terminated" %>
+        <table class="maintable" width="50%">
+          <tr>
+            <th align="left">    <%= _('Terminate_did') %>    </th>
+          </tr>
+          <tr class="row1">
+            <td>
+              <br/><%= b_cross %><%= _('Disable_did_expanded') %>
+              <br/><br/>
+              <%= submit_tag _('Terminate'), data: { disable_with: _('Processing..') } %>
+              <br/>
+            </td>
+          </tr>
+        </table>
+        <br/>
+    <% end %>
+<% end %>

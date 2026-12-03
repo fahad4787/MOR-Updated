@@ -1,0 +1,7 @@
+<%= form_for @provider_deviation, url: {action: :create} do |f| %>
+    <%= render 'form',  f: f, provider_deviation: @provider_deviation, lcrs: @lcrs, providers: @providers,emails: @emails %>
+    <br>
+    <% if session[:acc_provider_deviations].to_i > 1 || admin? %>
+    	<%= f.submit _('Create'), data: {disable_with: _('Processing..')} %>
+    <% end %>
+<% end %>

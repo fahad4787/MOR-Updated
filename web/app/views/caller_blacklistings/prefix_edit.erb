@@ -1,0 +1,15 @@
+<%= form_tag(action: :prefix_update, id: @prefix.id) do %>
+  <table class="simple">
+    <tr>
+      <td><%= _('Prefix') %> :</td>
+      <td id="prefix"><%= text_field 'prefix', 'value', size: '19', class: 'input' %></td>
+    </tr>
+    <tr>
+      <td><%= _('Score') %> :</td>
+      <td id="score"><%= text_field 'prefix', 'score', size: '19', class: 'input' %></td>
+    </tr>
+  </table>
+  <br/><br/>
+  <%= submit_tag(_('Update'), data: { disable_with: _('Processing..') }) %>
+<% end %>
+<br/><br/>

@@ -1,0 +1,7 @@
+<%= form_tag action: :update, id: @device_rule_group.id do %>
+<%= label_tag :name, _('Device_Rule_Group_name') %>: &nbsp;<%= text_field_tag :name, @device_rule_group.name, class: 'input' %><br /><br />
+<%= submit_tag _('Save_changes') %>
+<% end %>
+
+<br /><br />
+<%= link_to b_back + _('back') , action: 'list' %>

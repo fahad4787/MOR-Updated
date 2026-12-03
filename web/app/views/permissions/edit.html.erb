@@ -1,0 +1,97 @@
+<% can_write = !accountant? || accountant_can_write?('manage_resellers') %>
+<% js_hash = [] %>
+<%= form_tag({:action => :update, :id => @group.id}, {:id => "permissions_form"}) do %>
+    <% if can_write %>
+       <fieldset class="no-border">
+     <% else %>
+       <fieldset disabled class="no-border">
+   <% end %>
+    <%= hidden_field_tag(:group_type, params[:group_type]) %>
+    <table>
+      <tr>
+        <td><%= _("Name") %>:</td>
+        <td><%= text_field_tag("name", @group.name, :class => "input", :size => "50", :maxlength => "255") %></td>
+      </tr>
+      <tr>
+        <td><%= _("Description") %>:</td>
+        <td><%= text_field(:group, :description, :class => "input", :size => "50", :maxlength => "255") %></td>
+      </tr>
+    </table>
+    <% if params[:group_type] == "accountant" %>
+        <%= _("Accountant_Can_Only_View") if params[:group_type] == "accountant" %>
+        <%= _("Reseller_Can_Only_View") if params[:group_type] == "reseller" %>
+        <%= hidden_field_tag("only_view", "0", {:id => "view_only_hidden"}) %>
+        : <%= check_box_tag "only_view", "1", @group.only_view == true %>
+        <br/>
+    <% end %>
+    <br/>
+    <table id="permissions_table" class="maintable" width="60%">
+      <% old_group = ""
+         acc_group_rights = @group.acc_group_rights
+      %>
+      <% @rights.each_with_index { |right, i| %>
+          <% gr = acc_group_rights.select { |r| r.acc_right_id == right.id }[0] -%>
+          <% js_hash << "#{right.name.downcase}: #{(gr ? gr.value : 0)}" if !(%w[Active_Calls].member?(right.permission_group) || %w[see_only_users_prices local_calls call_tracing_usage].include?(right.name)) %>
+          <% if right.permission_group != old_group -%>
+              <tr>
+                <th><%= _(right.permission_group) %></th>
+                <th align="center"><%= _("Disabled") %></th>
+              <% if params[:group_type] == "reseller" %>
+                <th align="center"><%= _("Enabled") %></th>
+              <% else %>
+                <th align="center"><%= _("Read") %></th>
+                <th align="center"><%= _("Read_Edit") %></th>
+              <% end %>
+              </tr>
+          <% end %>
+          <tr class="row<%= (i % 2 + 1).to_s %>" <%= tooltip(_('Warning'), _('active_calls_graph_is_not_affected_by_setting')) if %w(graph).include?(right.name) %>>
+            <td id="name_<%= right.name.downcase %>" align="left"><%= _(right.nice_name) %></td>
+            <td id="disabled_<%= right.name.downcase %>" align="center"><%= radio_button_tag("right_#{right.id}", 0, gr ? gr.value.to_i == 0 : true, {:id => "#{right.name.downcase}_0"}) %></td>
+          <% if params[:group_type] != "reseller" %>
+            <td id="read_<%= right.name.downcase %>" align="center"><%= radio_button_tag("right_#{right.id}", 1, gr ? gr.value.to_i == 1 : false, {:id => "#{right.name.downcase}_1"}) %></td>
+          <% end %>
+            <td id="write_<%= right.name.downcase %>" align="center"><%= radio_button_tag("right_#{right.id}", 2, gr ? gr.value.to_i == 2 : false, {:id => "#{right.name.downcase}_2", disabled: (%w[Functions Active_Calls].member?(right.permission_group) || %w[see_only_users_prices local_calls].include?(right.name))}) %></td>
+          </tr>
+          <% old_group = right.permission_group -%>
+      <% } %>
+    </table>
+    <br/>
+    <% if can_write %>
+    <%= submit_tag _("Update"), data: { disable_with: _('Processing..') } %>
+    <% else %>
+    <script>
+      jQuery("form").on("submit", function (e) {
+        return false;
+      });
+   </script>
+    <% end %>
+    </fieldset>
+<% end %>
+<script type="text/javascript">
+
+    function reselect(event) {
+
+        if ($('only_view').checked) {
+            selectables.each(function (pair) {
+                if ($(pair.key + "_2").checked) {
+                    $(pair.key + "_1").checked = true;
+
+                    // fix radiobutton selection from view to disabled, when 'Only View' is used
+                    disabled_view_1.map( function(item) { $(item).checked = false; } );
+                    disabled_view_0.map( function(item) { $(item).checked = true; } )
+                }
+                $(pair.key + "_2").disabled = true;
+            });
+        }
+        else {
+            selectables.each(function (pair) {
+                $(pair.key + "_2").disabled = false;
+            });
+        }
+    }
+    var selectables = $H({<%= js_hash.join(", ") %>});
+    Event.observe('only_view', 'click', reselect);
+    reselect();
+    // disabling view selection
+    disabled_view_1.map( function(item) { $(item).disabled = true; } )
+</script>

@@ -1,0 +1,101 @@
+<table class="bordered">
+  <tr>
+    <td>
+      <%= form_tag action: :log, search_on: 1, search_pressed: true do %>
+          <table width="500px" class="simple">
+            <tr>
+              <td><%= _('From') %>:</td>
+              <td nowrap="true" colspan=5><%= select_datetime(Time.mktime(session[:year_from], session[:month_from], session[:day_from], session[:hour_from], session[:minute_from]), end_year: Date.today.year+1, prefix: 'date_from', use_month_numbers: false) %></td>
+              <td nowrap align="right" width="20%">
+                <% if @options[:clear] %>
+                    <%= link_to b_cross + _('Clear_search'), {action: :log, clear: 1}, {id: 'clear_search'} %>
+                <% end %>
+              </td>
+            </tr>
+            <tr>
+              <td><%= _('Till') %>:</td>
+              <td nowrap="true" colspan=5><%= select_datetime(Time.mktime(session[:year_till], session[:month_till], session[:day_till], session[:hour_till], session[:minute_till]), end_year: Date.today.year+1, prefix: 'date_till', use_month_numbers: false) %></td>
+              <td></td>
+            </tr>
+            <tr>
+              <td nowrap><%= _('Queue_Name') %>:</td>
+              <td nowrap><%= text_field_tag(:s_queuename, @options[:s_queuename], class: 'input', size: 12, maxlength: 50) %></td>
+
+              <td nowrap><%= _('Agent') %>:</td>
+              <td nowrap><%= text_field_tag(:s_agent, @options[:s_agent], class: 'input', size: 12, maxlength: 50) %></td>
+
+              <td nowrap><%= _('Event') %>:</td>
+              <td nowrap><%= text_field_tag(:s_event, @options[:s_event], class: 'input', size: 12, maxlength: 50) %></td>
+            </tr>
+            <tr>
+              <td nowrap><%= "#{_('Data')} 1" %>:</td>
+              <td nowrap><%= text_field_tag(:s_data1, @options[:s_data1], class: 'input', size: 12, maxlength: 50) %></td>
+
+              <td nowrap><%= "#{_('Data')} 2" %>:</td>
+              <td nowrap><%= text_field_tag(:s_data2, @options[:s_data2], class: 'input', size: 12, maxlength: 50) %></td>
+
+              <td nowrap><%= "#{_('Data')} 3" %>:</td>
+              <td nowrap><%= text_field_tag(:s_data3, @options[:s_data3], class: 'input', size: 12, maxlength: 50) %></td>
+            </tr>
+            <tr>
+              <td nowrap><%= "#{_('Data')} 4" %>:</td>
+              <td nowrap><%= text_field_tag(:s_data4, @options[:s_data4], class: 'input', size: 12, maxlength: 50) %></td>
+
+              <td nowrap><%= "#{_('Data')} 5" %>:</td>
+              <td nowrap><%= text_field_tag(:s_data5, @options[:s_data5], class: 'input', size: 12, maxlength: 50) %></td>
+
+              <td nowrap><%= "#{_('Call_ID')}" %>:</td>
+              <td nowrap><%= text_field_tag(:s_callid, @options[:s_callid], class: 'input', size: 12, maxlength: 50) %></td>
+            </tr>
+            <tr>
+              <td><br/><%= submit_tag _('Search'), data: { disable_with: _('Processing..') } %></td>
+            </tr>
+          </table>
+      <% end %>
+    </td>
+  </tr>
+</table>
+
+<br/><br/>
+
+<% if @log.present? %>
+    <% if @total_pages.to_i > 1 %>
+        <%= page_select_header(@options[:page], @total_pages, nil, @options) %>
+    <% end %>
+
+    <table class="maintable" width="100%">
+      <tr>
+        <th align="center"><%= sortable_list_header('time', _('Time'), @options) %></th>
+        <th align="left"><%= sortable_list_header('callid', _('Call_ID'), @options) %></th>
+        <th align="left"><%= sortable_list_header('queuename', _('Queue_Name'), @options) %></th>
+        <th align="left"><%= sortable_list_header('agent', _('Agent'), @options) %></th>
+        <th align="left"><%= sortable_list_header('event', _('Event'), @options) %></th>
+        <th align="left"><%= sortable_list_header('data1', "#{_('Data')} 1", @options) %></th>
+        <th align="left"><%= sortable_list_header('data2', "#{_('Data')} 2", @options) %></th>
+        <th align="left"><%= sortable_list_header('data3', "#{_('Data')} 3", @options) %></th>
+        <th align="left"><%= sortable_list_header('data4', "#{_('Data')} 4", @options) %></th>
+        <th align="left"><%= sortable_list_header('data5', "#{_('Data')} 5", @options) %></th>
+      </tr>
+      <% @log.each_with_index do |log, i| %>
+          <tr class="row<%= (i % 2 + 1).to_s %>">
+            <td id="time_<%= log.id %>" align="center"><%= nice_user_timezone(log.try(:converted_time).to_s) if log.try(:converted_time).to_s.present? %></td>
+            <td id="callid_<%= log.id %>" align="left"><%= log.try(:callid) %></td>
+            <td id="queuename_<%= log.id %>" align="left"><%= log.try(:queuename) %></td>
+            <td id="agent_<%= log.id %>" align="left"><%= log.try(:agent) %></td>
+            <td id="event_<%= log.id %>" align="left"><%= log.try(:event) %></td>
+            <td id="data1_<%= log.id %>" align="left"><%= log.try(:data1) %></td>
+            <td id="data2_<%= log.id %>" align="left"><%= log.try(:data2) %></td>
+            <td id="data3_<%= log.id %>" align="left"><%= log.try(:data3) %></td>
+            <td id="data4_<%= log.id %>" align="left"><%= log.try(:data4) %></td>
+            <td id="data5_<%= log.id %>" align="left"><%= log.try(:data5) %></td>
+          </tr>
+      <% end %>
+    </table>
+
+    <% if @total_pages.to_i > 1 %>
+        </br>
+        <%= page_select_header(@options[:page], @total_pages, nil, @options) %>
+    <% end %>
+<% else %>
+  <%= _('No_Log') %>
+<% end %>

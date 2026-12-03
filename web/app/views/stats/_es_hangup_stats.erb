@@ -1,0 +1,143 @@
+<table width="100%" class="bordered">
+  <tr><td colspan="2" style="text-align:center;"><h2><%= _('Hangup_cause_codes') %></h2></td></tr>
+  <tr>
+    <td width="50%" align="center">
+      <div id="hgc_piechart"></div>
+    </td>
+    <td align="center">
+      <div id="hgc_area"></div>
+    </td>
+  </tr>
+  <tr>
+    <table width="100%" class="maintable">
+      <tr>
+        <th align="left"><%= _('Cause_code') %></th>
+        <th align="left"><%= _('Description') %></th>
+        <th align="right"><%= _('Total_calls') %></th>
+        <th align="right"></th>
+        <th align="center"><%= _('Calls') %></th>
+      </tr>
+      <% calls[:calls].each_with_index do |call, index| %>
+          <tr class="row<%= (index % 2 + 1).to_s %>">
+            <td align="left">
+              <%= call[:hc_code].to_s %>
+            </td>
+            <td align="left">
+              <%= call[:hc_description].to_s.html_safe %>
+            </td>
+            <td align="right">
+              <%= call[:calls].to_i %>
+            </td>
+            <td align="right" nowrap>
+              <%= nice_number((call[:calls].to_f / calls[:total_calls].to_f) * 100, {nice_number_digits: 2, change_decimal: true, global_decimal: session[:global_decimal]}) %> %
+            </td>
+            <td align="center">
+              <%= link_to b_call, action: :last_calls_stats, s_call_type: 'all', s_provider: search_data[:provider_id],
+                          s_country: search_data[:code], s_hgc: call[:hc_id],
+                          s_user: nice_user(search_data[:user]), s_user_id: search_data[:user_id], s_device: search_data[:device_id]
+              %>
+            </td>
+          </tr>
+      <% end %>
+    </table>
+  </tr>
+</table>
+<script type="text/javascript">
+  jQuery(document).ready(function($) {
+    // Load the Visualization API and the corechart package.
+    google.charts.load("42", { packages: ["corechart"] });
+
+    // Set a callback to run when the Google Visualization API is loaded.
+    google.charts.setOnLoadCallback(drawCharts);
+
+    // Callback that creates and populates the data tables,
+    //  instantiates the charts, passes in the data, and draws charts
+    function drawCharts() {
+      // Data formatters
+      var dateFormat = "<%= js_date_format %>";
+      var dateFormatter = new google.visualization.DateFormat({
+        pattern: dateFormat,
+      });
+      var numberFormatter = new google.visualization.NumberFormat({
+        pattern: "#",
+        fractionDigits: 0
+      });
+
+      // Pie chart options
+      var optionsPie = {
+        pieHole: 0.4,
+        width: 450,
+        height: 270,
+        sliceVisibilityThreshold: 0,
+        chartArea: {
+          width: "100%",
+          height: "85%",
+          top: 10
+        },
+        backgroundColor: "transparent",
+        legend: {
+          position: "none"
+        }
+      };
+
+      // Area chart options
+      var optionsCol = {
+        sliceVisibilityThreshold: 0,
+        chartArea: {
+          width: "60%",
+          height: "85%",
+          top: 5
+        },
+        vAxis: {
+          format: "#.#"
+        },
+        hAxis : {
+          format: dateFormat,
+          gridlines: { color: "#fff", count: 5 }
+        },
+        backgroundColor: "transparent"
+      };
+
+      var hgcData = new google.visualization.DataTable();
+      hgcData.addColumn("string", "HGC");
+      hgcData.addColumn("number", "Calls");
+      hgcData.addRows(<%= raw graph[:calls] %>);
+
+      numberFormatter.format(hgcData, 1);
+
+      // Instantiate and draw our charts, passing in some options
+      var hgcChart = new google.visualization.PieChart(
+        document.getElementById("hgc_piechart")
+      )
+      hgcChart.draw(hgcData, optionsPie);
+
+      var qualData = new google.visualization.DataTable();
+      qualData.addColumn("date", "<%= _('Day') %>");
+      qualData.addColumn("number", "<%= _('Good_Calls') %>");
+      qualData.addColumn("number", "<%= _('Bad_Calls') %>");
+      var rawQualData = <%= raw graph[:hangupcausecode] %>;
+      qualData.addRows(rawQualData);
+
+      dateFormatter.format(qualData, 0);
+      numberFormatter.format(qualData, 1);
+      numberFormatter.format(qualData, 2);
+
+      if (rawQualData.length === 1) {
+        optionsCol["hAxis"]["ticks"] = [rawQualData[0][0]];
+      }
+
+      // Instantiate and draw our charts, passing in some options
+      var qualChart = new google.visualization.ColumnChart(
+        document.getElementById("hgc_area")
+      )
+      qualChart.draw(qualData, optionsCol);
+
+      // In order to make Google Charts responsive we
+      //   need to redraw them on resize
+      $(window).resize(function(){
+        hgcChart.draw(hgcData, optionsPie);
+        qualChart.draw(qualData, optionsCol);
+      });
+    }
+  });
+</script>

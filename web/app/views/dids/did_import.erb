@@ -1,0 +1,288 @@
+<% if @step == 2 %>
+  <span id="file_size">
+    <b><%= _('File_size') %>:</b>&nbsp;<%= @import_data[:size] %>&nbsp;<%= _('bytes') %>
+  </span>
+  <br><br>
+
+  <span id="first_lines">
+    <b><%= _('First_file_lines') %>:</b><br>
+    <% @import_data[:sample].to_s.split(/\r?\n/).each do |line| %>
+      <%= raw line.html_safe %><br>
+    <% end %>
+  </span>
+  <br><br>
+
+  <span id="file_lines">
+    <b><%= _('Total_file_lines') %>:</b>&nbsp;<%= @import_data[:line_count] %>
+  </span>
+  <br><br>
+
+  <%= form_tag(action: :did_import, step: 3) do %>
+    <table class="maintable" width="80%" id="assignment_table">
+      <tr>
+        <th id="value_header"><%= _('Value') %></th>
+        <th id="csv_col_header"><%= _('Select_from_CSV_file') %></th>
+        <th id="manual_header"><%= _('Enter_manually') %></th>
+        <th id="default_header"><%= _('Default') %></th>
+        <th id="additional_header"><%= _('Additional') %></th>
+      </tr>
+      <% Did.importable_attrs.each do |attr| %>
+        <% next if !Did.res_imp_cols(current_user).include?(attr) && reseller? %>
+        <tr class="row1">
+          <td id="<%= attr %>_value"><%= _(attr) %><%= '*' if %i(did provider_id).include?(attr) %></td>
+          <td id="<%= attr %>_csv_col" align="center">
+            <% col = @import_data[:col_map][attr] %>
+            <%= select_tag(
+                  "col_map[#{attr}]",
+                  options_for_select(
+                    [['', -1]] + @import_data[:first_line].map.with_index { |col, val| [clean_value(col), val] },
+                    col ? col : @import_data[:first_line].find_index { |hd| hd.strip.gsub('_', ' ').downcase == _(attr).downcase }
+                  ),
+                  style: 'width:155px;'
+                ) %>
+          </td>
+          <td id="<%= attr %>_manual" align="center">
+            <% if attr == :provider_id %>
+              <%= select_tag("col_man[#{attr}]",
+                    options_for_select(
+                      [['', '']] + @providers.map { |prov| [prov.name, prov.id]},
+                      @import_data[:col_man][attr]
+                    ),
+                    style: 'width:155px;'
+                  ) %>
+            <% elsif %i(sound_file_id pin_retry_sound_file_id).include?(attr) %>
+              <%= select_tag("col_man[#{attr}]",
+                    options_for_select(
+                      [['', '']] + Did.sound_files(current_user).map { |sf| ["#{sf.ivr_voice.voice}/#{sf.path}", sf.id]}.sort,
+                      @import_data[:col_man][attr]
+                    ),
+                    style: 'width:155px;'
+                  ) %>
+            <% elsif attr == :tonezone %>
+              <%= select_tag("col_man[#{attr}]",
+                    options_for_select(
+                      [['', '']] + Did.tonezones.map { |tz| [tz, tz]},
+                      @import_data[:col_man][attr]
+                    ),
+                    style: 'width:155px;'
+                  ) %>
+            <% elsif attr == :cc_tariff_id %>
+              <%= select_tag("col_man[#{attr}]",
+                    options_for_select(
+                      [['', '']] + Did.cc_tariffs(admin? || accountant? ? 0 : current_user.id).map { |tar| [tar.name, tar.id]},
+                      @import_data[:col_man][attr]
+                    ),
+                    style: 'width:155px;'
+                  ) %>
+            <% elsif attr == :pin_fail_ivr_id %>
+              <%= select_tag("col_man[#{attr}]",
+                    options_for_select(
+                      [['', '']] + @pin_ivrs.map { |ivr| [ivr.name, ivr.id]},
+                      @import_data[:col_man][attr]
+                    ),
+                    style: 'width:155px;'
+                  ) %>
+            <% elsif (attr == :active_from) || (attr == :active_till) %>
+              <%= select_datetime(@import_data[:col_man][attr] ? @import_data[:col_man][attr].to_datetime : nil,
+                    prefix: "col_man[#{attr}]", include_blank: true
+                  ) %>
+            <% elsif (attr == :blacklist_source_number_pool_id) %>
+                <%= select_tag("col_man[#{attr}]", options_for_select([['', '']] + @num_pools.map { |pool| [pool.name, pool.id] }, @import_data[:col_man][attr]), style: 'min-width:100px;') %>
+            <% elsif (attr == :sound_file_mode) %>
+                <%= select_tag("col_man[#{attr}]",
+                      options_for_select(
+                        [['', ''], [_('Answer_and_play'), 0], [_('Early_media'), 1]],
+                        @import_data[:col_man][attr]
+                      ),
+                      style: 'min-width:100px;'
+                    ) %>
+            <% elsif attr != :did %>
+              <%= text_field_tag("col_man[#{attr}]",
+                    @import_data[:col_man][attr],
+                    class: 'input', style: 'width:150px;'
+                  ) %>
+            <% end %>
+          </td>
+          <td align="center" id="<%= attr %>_default">
+            <%= attr.to_s.include?('rate') ? @defaults[:rate] : @defaults[attr] %>
+          </td>
+          <td align="center" id="<%= attr %>_additional">
+            <% if (attr == :active_from) || (attr == :active_till) %>
+              <% active_date = "#{attr}_date_format" %>
+              <%= _('date_format') %>: <%= select_tag(active_date, options_for_select(effective_from_date_formats, @import_data[active_date.to_sym].present? ? @import_data[active_date.to_sym] : session[:date_format])) %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </table>
+    <br>
+
+    *&nbsp;-&nbsp;<%= _('p_Required_Fields') %>
+    <br><br>
+
+    <%= submit_tag(_('Assign_columns'), data: {disable_with: _('Processing..')}) %>
+    <%= submit_tag(_('Cancel'), onclick: "window.location='#{Web_Dir}/dids/cancel_import?step=#{@step}';return false;", style: 'float:left;margin-right:4px;') %>
+  <% end %>
+  <br><br>
+
+  <%= "#{_('Next_step')}: #{_('column_confirmation')}" %>
+<% end %>
+
+<% if @step == 3 %>
+  <span id="file_size">
+    <b><%= _('File_size') %>:</b>&nbsp;<%= @import_data[:size] %>&nbsp;<%= _('bytes') %>
+  </span>
+  <br><br>
+
+  <span id="first_lines">
+    <b><%= _('First_file_lines') %>:</b>
+  </span>
+  <br><br>
+
+  <table class="maintable" width="100%" id="assigned_table">
+    <tr>
+      <% attrs = reseller? ? Did.res_imp_cols(current_user) : Did.importable_attrs %>
+      <% attrs.each do |attr| %>
+        <th align="<%= import_confirm_align(attr) %>" id="assigned_<%= attr %>_header">
+          <%= _(attr) %>
+        </th>
+      <% end %>
+    </tr>
+    <% session[:file].to_s.split(/\r?\n/).each_with_index do |line, index| %>
+      <tr class="row<%= index % 2 + 1 %>">
+        <% cols = line.split(@import_data[:sep]) %>
+        <% attrs.each do |attr| %>
+          <% col = @import_data[:col_map][attr] %>
+          <td align="<%= import_confirm_align(attr) %>" id="assigned_<%= attr %>">
+            <%= col >= 0 ? cols[col] : @import_data[:col_man][attr] %>
+          </td>
+        <% end %>
+      </tr>
+    <% end %>
+  </table>
+  <br>
+
+  <span id="file_lines">
+    <b><%= _('Total_file_lines') %>:</b>&nbsp;<%= @import_data[:line_count] %>
+  </span>
+  <br><br>
+
+  <table>
+    <tr>
+      <td>
+        <%= form_tag(action: :did_import, step: 2) do %>
+          <%= submit_tag(_('Cancel'), onclick: "window.location='#{Web_Dir}/dids/cancel_import?step=#{@step}';return false;") %>
+          <%= submit_tag(_('Back'), data: {disable_with: _('Processing..')}) %>
+        <% end %>
+      </td>
+      <td>
+        <%= form_tag(action: :did_import, step: 4) do %>
+          <%= submit_tag(_('Confirm_columns'), data: {disable_with: _('Processing..')}) %>
+        <% end %>
+      </td>
+    </tr>
+  </table>
+  <br><br>
+
+  <%= "#{_('Next_step')}: #{_('Analysis')}" %>
+<% end %>
+
+<% if @step == 4 %>
+  <b><%= _('Analysis') %>:</b>
+  <br><br>
+
+  <table class="maintable" width="50%" id="analysis_table">
+    <tr class="row1">
+      <td width="60%"><%= _('DIDs_on_file') %></td>
+      <td id="total_dids" align="right" width="40%">
+        <b><%= @import_data[:line_count] %></b>
+      </td>
+    </tr>
+    <tr class="row2">
+      <td width="60%"><%= _('Duplicate_DIDs') %></td>
+      <td id="duplicate_dids" align="right" width="40%">
+        <b><%= @import_data[:analysis][:exists] %></b>
+        <% if @import_data[:analysis][:exists] > 0 %>
+          <%= link_to(
+                "(#{_('Press_here_to_get_list')})", {action: :invalid_dids, code: 1},
+                onclick: "window.open(this.href,'new_window','height=400, width=1100, scrollbars=yes');return false;"
+              ) %>
+        <% end %>
+      </td>
+    </tr>
+    <tr class="row1">
+      <td width="60%"><%= _('Invalid_DIDs') %></td>
+      <td id="invalid_dids" align="right" width="40%">
+        <b><%= @import_data[:analysis][:errors] %></b>
+        <% if @import_data[:analysis][:errors] > 0 %>
+          <%= link_to(
+                "(#{_('Press_here_to_get_list')})", {action: :invalid_dids},
+                onclick: "window.open(this.href,'new_window','height=400, width=1100, scrollbars=yes');return false;"
+              )%>
+        <% end %>
+      </td>
+    </tr>
+    <tr class="row2">
+      <td width="60%"><%= _('DIDs_to_import') %> </td>
+      <td id="dids_to_create" align="right" width="40%">
+        <b><%= @import_data[:analysis][:create] %></b>
+      </td>
+    </tr>
+  </table>
+  <br>
+
+  <table>
+    <tr>
+      <td>
+        <%= form_tag(action: :did_import, step: 2) do %>
+          <%= submit_tag(_('Cancel'), onclick: "window.location='#{Web_Dir}/dids/cancel_import?step=#{@step}';return false;") %>
+          <%= submit_tag(_('Back'), data: {disable_with: _('Processing..')}) %>
+        <% end %>
+      </td>
+      <td>
+        <%= form_tag(action: :did_import, step: 5) do %>
+          <%= submit_tag( _('import'), data: {disable_with: _('Processing..')}) %>
+        <% end %>
+      </td>
+    </tr>
+  </table>
+  <br><br>
+
+  <%= "#{_('Next_step')}: #{_('import')}" %>
+<% end %>
+<script type="text/javascript">
+   jQuery(document).ready(function($){
+
+     <% Did.importable_attrs.each do |attribute| %>
+       <% if attribute.to_s != 'active_from' && attribute.to_s != 'active_till'%>
+         disableManualOption(<%= "'#col_map_#{attribute}'".html_safe %>, <%= "'#col_man_#{attribute}'".html_safe %>);
+
+         $(<%= "'#col_map_#{attribute}'".html_safe %>).change(function(){
+             disableManualOption(<%= "'#col_map_#{attribute}'".html_safe %>, <%= "'#col_man_#{attribute}'".html_safe %>);
+         });
+       <% else %>
+         disableActiveDate(<%= "'#col_map_#{attribute}'".html_safe %>, <%= "'#col_man_#{attribute}'".html_safe %>);
+
+         $(<%= "'#col_map_#{attribute}'".html_safe %>).change(function(){
+             disableActiveDate(<%= "'#col_map_#{attribute}'".html_safe %>, <%= "'#col_man_#{attribute}'".html_safe %>);
+         });
+       <% end %>
+     <% end %>
+
+     function disableActiveDate(id, active_date){
+         var timeParts = ['_year', '_month', '_day', '_hour', '_minute'];
+
+         for(var i = 0; i < timeParts.length; i++){
+             disableManualOption(id, active_date  + timeParts[i]);
+         }
+     }
+
+     function disableManualOption(id, option){
+         if ($(id).val() == -1){
+             $(option).prop('disabled', false);
+         }else{
+             $(option).prop('disabled', true);
+         }
+     }
+   });
+</script>

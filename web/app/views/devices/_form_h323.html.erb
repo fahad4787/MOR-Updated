@@ -1,0 +1,896 @@
+<%= javascript_include_tag 'sortable.js' %>
+<table width="100%">
+<tr>
+<td valign="top">
+<table class="simple">
+<tr>
+  <td colspan="2" class="bottom_border">
+    <b><%= _('General') %></b>
+  </td>
+</tr>
+<tr>
+  <td height="10"></td>
+</tr>
+<tr>
+  <td> <%= _('Accountcode') %>:</td>
+  <td><%= device.accountcode if device %> </td>
+</tr>
+<tr>
+  <td> <%= _('Description') %>:</td>
+  <td><%= text_field 'device', 'description', "class" => "input" %> </td>
+</tr>
+<% if accountant? %>
+  <% if session[:acc_device_pin].to_i > 0 %>
+      <tr>
+        <td id="device_pin_name"> <%= _('PIN') %>:</td>
+        <% if session[:acc_device_pin].to_i == 1 %>
+            <td id="device_pin_value"><%= device.pin %></td>
+        <% end %>
+
+        <% if session[:acc_device_pin].to_i == 2 %>
+            <td id="device_pin_value"><%= text_field 'device', 'pin', "class" => "input" %> </td>
+        <% end %>
+      </tr>
+  <% end %>
+<% elsif if_resellers_cannot_change_device_pin %>
+  <tr>
+    <td> <%= _('PIN') %>:</td>
+    <td id="device_pin_value"><%= device.pin %></td>
+  </tr>
+<% else %>
+  <tr>
+    <td id="device_pin_name"> <%= _('PIN') %>:</td>
+    <td id="device_pin_value"><%= text_field 'device', 'pin', "class" => "input" %> </td>
+  </tr>
+<% end %>
+<tr>
+  <td> <%= _('Device_group') %>:</td>
+  <td>
+    <select name="device[devicegroup_id]">
+      <% if devgroups %>
+          <% for dg in devgroups %>
+              <option value="<%= dg.id %>" <%= "selected" if device.devicegroup.id == dg.id if device.devicegroup %>> <%= dg.name %> </option>
+          <% end %>
+      <% end %>
+    </select>
+    <% if !new_device && params[:action] != 'default_device' && (!accountant? || (accountant? && accountant_can_write?('device_users'))) %>
+        &nbsp;<span id="device_device_group_edit_link"></span>
+        <script type="text/javascript">
+            jQuery(document).ready(function () {
+                var selection = jQuery('#device_device_group_select');
+                var selection_edit_link = jQuery('#device_device_group_edit_link');
+                var selection_edit_link_url = '/users/device_group_edit/';
+                var false_values = [];
+
+                selection.on('change', function() {
+                    change_selection_edit_link(selection, selection_edit_link, selection_edit_link_url, false_values);
+                });
+                selection.trigger('change');
+            });
+        </script>
+    <% end %>
+  </td>
+</tr>
+<tr>
+  <td> <%= _('Tech') %>:</td>
+  <td><b><%= device_type %></b></td>
+</tr>
+<tr>
+  <td height="5"></td>
+</tr>
+<% if !(accountant? and session[:acc_device_edit_opt_1] != 2) %>
+  <tr>
+    <td id="extension_name"><%= _('extension') %>:</td>
+    <td id="extension_value"><%= text_field_tag 'device[extension]', extension, "class" => "input", :id => "device_extension" %></td>
+  </tr>
+<% else %>
+  <% if accountant? and session[:acc_device_edit_opt_1] == 1 or reseller? %>
+      <tr>
+        <td id="extension_name"><%= _('extension') %>:</td>
+        <td id="extension_value"><%= extension %></td>
+      </tr>
+  <% end %>
+<% end %>
+<tr>
+  <td> <%= _('DTMF_Mode') %>:</td>
+  <td>
+    <% if device
+         device_dtmfmode = device.dtmfmode
+       else
+         device_dtmfmode = Confline.get_value("Default_device_dtmfmode", session[:user_id])
+       end %>
+    <select name="device[dtmfmode]">
+      <option value="inband" <%= "selected" if device_dtmfmode == "inband" %>> inband</option>
+      <option value="rfc2833" <%= "selected" if device_dtmfmode == "rfc2833" %>> rfc2833</option>
+    </select>
+  </td>
+</tr>
+<tr>
+  <td> <%= _('Location') %>:</td>
+  <td>
+    <% if device
+       device_location_id = device.location_id
+    else
+       device_location_id = Confline.get_value("Default_device_location_id", session[:user_id])
+    end %>
+  <select id="device_location_id" name="device[location_id]">
+    <% for loc in locations %>
+        <option value=<%= loc.id %> <%= "selected" if device_location_id.to_i == loc.id %>> <%= loc.name %> </option>
+    <% end %>
+  </select>
+    <% if !new_device && params[:action] != 'default_device' && (!accountant? || (accountant? && accountant_can_write?('manage_locations'))) %>
+        &nbsp;<span id="device_location_id_edit_link"></span>
+        <script type="text/javascript">
+            jQuery(document).ready(function () {
+                var selection = jQuery('#device_location_id');
+                var selection_edit_link = jQuery('#device_location_id_edit_link');
+                var selection_edit_link_url = '/locations/edit_localization/';
+                var false_values = ['1'];
+
+                selection.on('change', function() {
+                    change_selection_edit_link(selection, selection_edit_link, selection_edit_link_url, false_values);
+                });
+                selection.trigger('change');
+            });
+        </script>
+    <% end %>
+  </td>
+</tr>
+<%
+   if device
+     timeout = device[:timeout]
+     max_timeout = device.max_timeout
+   else
+     timeout = Confline.get_value("Default_device_timeout", session[:user_id])
+     max_timeout = Confline.get_value("Default_device_max_timeout", session[:user_id])
+   end %>
+<tr>
+  <td> <%= _('Ringing_Timeout') %>:</td>
+  <td><%= text_field_tag 'device_timeout', timeout, "class" => "input", :size => "5", :maxlength => "4" %> <%= _('seconds') %> </td>
+</tr>
+<tr <%= tooltip(_('Call_Timeout'), _('Call_Timeout_Explanation')) %> >
+  <td> <%= _('Call_Timeout') %>:</td>
+  <td><%= text_field_tag 'device[max_timeout]', max_timeout, "class" => "input", :size => "5", :maxlength => "4" %> <%= _('seconds') %> </td>
+</tr>
+<% if device
+     device_ani = device.ani
+     device_istrunk = device.istrunk
+     dev_call_limit = device.call_limit
+     device_server = device.server_id
+   else
+     device_ani = Confline.get_value("Default_device_ani", session[:user_id]).to_i
+     device_istrunk = Confline.get_value("Default_device_istrunk", session[:user_id])
+     device_server = Confline.get_value("Default_device_server_id", session[:user_id])
+     if session[:usertype] == 'admin'
+       device_record = Confline.get_value("Default_device_record", session[:user_id])
+
+     else
+       device_record = 0
+     end
+     dev_call_limit = Confline.get_value("Default_device_call_limit", session[:user_id])
+   end
+
+
+%>
+<% if admin? or reseller? or (accountant? and session[:acc_user_create_opt_7].to_i == 1) %>
+    <tr>
+      <td> <%= _('Call_limit') %>:</td>
+      <td>
+        <%= text_field_tag 'call_limit', dev_call_limit, "class" => "input", :size => "9", :maxlength => "10" %>
+        (<%= _('Call_limit_notice') %> *)
+      </td>
+    </tr>
+    <% if params[:action] == "default_device" or !ccl_active? %>
+      <tr id="servers_dropdown">
+        <td> <%= b_server + _('Server') %>:</td>
+        <td>
+          <select id="device_server_id" name="device[server_id]">
+            <% for ser in servers %>
+                <option value=<%= ser.id %> <%= "selected" if device_server.to_i == ser.id %>>
+                  ID: <%= ser.id %>, IP: <%= ser.server_ip %> (<%= ser.comment %>)
+                </option>
+            <% end %>
+          </select>
+          &nbsp;<span id="device_server_id_edit_link"></span>
+        </td>
+      </tr>
+    <% end %>
+<% else %>
+    <% if session[:usertype] == "accountant" and session[:acc_user_create_opt_7].to_i == 1 %>
+        <tr>
+          <td id="set_call_limit_name"><%= _('Call_limit') %>:</td>
+          <td><%= dev_call_limit %></td>
+        </tr>
+    <% end %>
+    <% if params[:action] == "default_device" or !ccl_active? %>
+        <tr id="servers_dropdown">
+          <td> <%= b_server + _('Server') %>:</td>
+          <td>
+            <select id="device_server_id" name="device[server_id]">
+              <% for ser in servers %>
+                  <option value=<%= ser.id %> <%= "selected" if device_server.to_i == ser.id %>>
+                    ID: <%= ser.id %>, IP: <%= ser.server_ip %> (<%= ser.comment %>)
+                  </option>
+              <% end %>
+            </select>
+            &nbsp;<span id="device_server_id_edit_link"></span>
+          </td>
+        </tr>
+    <% end %>
+<% end %>
+<% if !new_device && params[:action] != 'default_device' && admin? %>
+    <script type="text/javascript">
+        jQuery(document).ready(function () {
+            var selection = jQuery('#device_server_id');
+            var selection_edit_link = jQuery('#device_server_id_edit_link');
+            var selection_edit_link_url = '/servers/edit/';
+            var false_values = ['-1'];
+
+            selection.on('change', function() {
+                change_selection_edit_link(selection, selection_edit_link, selection_edit_link_url, false_values);
+            });
+            selection.trigger('change');
+        });
+    </script>
+<% end %>
+<% unless user? || device.provider %>
+  <tr>
+    <td> <%= _('Hide_Block_Device') %>:</td>
+      <td>
+        <%= radio_button_tag('device[hide_from_user]', 0, device.hide_from_user == 0) %> <%= _('_No') %>
+        <%= radio_button_tag('device[hide_from_user]', 1, device.hide_from_user == 1) %> <%= _('_Yes') %>
+      </td>
+  </tr>
+<% end %>
+<tr>
+  <td height="20"></td>
+</tr>
+<tr>
+  <td class="bottom_border" colspan=2>
+    <b><%= _('Authentication') %></b>
+  </td>
+</tr>
+<tr>
+  <td height="10"></td>
+</tr>
+<script type="text/javascript">
+    function zero_port() {
+        if ($('zero_port_1').checked) {
+            $('port').disabled = true;
+            $('port').hidden = true;
+            $('ip_auth2').hidden = true;
+            $('port').value = 0;
+        } else {
+            $('port').disabled = false;
+            $('port').hidden = false;
+            $('ip_auth2').hidden = false;
+            $('port').value = <%= device.port == 0 ? Device::DefaultPort["H323"] : device.port %>;
+        }
+    }
+
+    Event.observe(window, 'load', function () {
+        zero_port();
+
+        Event.observe($('zero_port_0'), 'click', function () {
+            zero_port();
+        });
+
+        Event.observe($('zero_port_1'), 'click', function () {
+            zero_port();
+        });
+    });
+</script>
+<tr>
+  <td> <%= _('IP_Address') %>: </td>
+  <td> <%= text_field_tag 'host', device.hide_from_user == 1 ? device.original_host == 'dynamic' ? '' : device.original_host : device.host, "class" => "input" %> </td>
+
+</tr>
+<tr id="ip_auth_zero_port">
+  <td id="zero_port"> <%= _('Accept_calls_from_any_port') %>: </td>
+  <td id="zero_port_2">
+    <%= radio_button_tag('zero_port', '0', device.port > 0) %> <%= _('_No') %>
+    <%= radio_button_tag('zero_port', '1', device.port == 0) %> <%= _('_Yes') %>
+  </td>
+</tr>
+<tr id="ip_auth2">
+  <td> <%= _('Port') %>:</td>
+  <td> <%= text_field_tag 'port', device.port, "class" => "input" %> </td>
+</tr>
+<tr>
+  <td height="20"></td>
+</tr>
+<tr>
+  <td class="bottom_border" colspan=2>
+    <b><%= _('Network_related') %></b>
+  </td>
+</tr>
+<tr>
+  <td height="10"></td>
+</tr>
+<tr>
+  <td> <%= _('Fast_Start') %>:</td>
+  <td>
+    <%= radio_button_tag('device[faststart]', 'no', checked = (device.faststart == 'no')) %> <%= _('_No') %>
+    <%= radio_button_tag('device[faststart]', 'yes', checked = (device.faststart == 'yes')) %> <%= _('_Yes') %>
+  </td>
+</tr>
+<tr>
+  <td> <%= _('h245_Tunneling') %>:</td>
+  <td>
+    <%= radio_button_tag('device[h245tunneling]', 'no', checked = (device.h245tunneling == 'no')) %> <%= _('_No') %>
+    <%= radio_button_tag('device[h245tunneling]', 'yes', checked = (device.h245tunneling == 'yes')) %> <%= _('_Yes') %>
+  </td>
+</tr>
+<tr>
+  <td height="20"></td>
+</tr>
+<tr <%= tooltip(_('CallerID'), _('Device_CallerID_Explanation')) %>>
+  <td class="bottom_border" <%= raw "colspan='2'" if device.device_type == "H323" %>><b><%= _('CallerID') %></b></td>
+</tr>
+<tr>
+  <td height="10"></td>
+</tr>
+<tr>
+  <td valign="top" <%= raw "colspan='2'" if device.device_type == "H323" %>>
+    <table class="simple">
+      <% if !(accountant? and session[:acc_device_edit_opt_3] != 2) %>
+          <tr>
+            <td id="cid_name_name">
+              <%= _('Name') %>:
+              &nbsp;<span id="cid_name_value"><%= text_field_tag 'cid_name', cid_name, "class" => "input" %></span>
+            </td>
+          </tr>
+      <% else %>
+          <% if session[:usertype] == 'accountant' and session[:acc_device_edit_opt_3] == 1 %>
+              <tr>
+                <td id="cid_name_name"><%= _('Name') %>:&nbsp;
+                  <span id="cid_name_value"><%= cid_name %></span>
+                </td>
+              </tr>
+          <% end %>
+      <% end %>
+      <% if !(accountant? and session[:acc_device_edit_opt_4] != 2) %>
+          <tr>
+            <td height="10"></td>
+          </tr>
+          <tr id='id_device_caller_id_number_1'>
+            <td>
+              <%= radio_button_tag('device_caller_id_number', 1, device_caller_id_number.to_i == 1, :onchange => 'disable_radio_buttons(this.id)') %>&nbsp;
+              <%= _('Number') %>: <%= text_field_tag 'cid_number', cid_number, "class" => "input", :onchange => 'disable_3(this.value)' %>
+            </td>
+          </tr>
+          <% if params[:action].to_s != 'default_device' %>
+            <tr id='id_device_caller_id_number_2' <%= tooltip(_('No_DID_assigned_to_Device'), _('No_DID_assigned_to_Device')) if !device_dids_numbers or device_dids_numbers.size.to_i == 0 %> >
+              <td>
+                <%= radio_button_tag('device_caller_id_number', 2, device_caller_id_number.to_i == 2, :disabled => !(device_dids_numbers and device_dids_numbers.size.to_i > 0), :onchange => "disable_radio_buttons(this.id);change_cid_value($('device_number_from_did').value)") %>&nbsp;
+                <%= _('Number_from_DID') %>: <%= select_tag 'device_number_from_did', options_for_select(device_dids_numbers, cid_number.to_s), :onchange => 'change_cid_value(this.value)' %>
+              </td>
+            </tr>
+            <tr id='id_device_caller_id_number_3' <%= tooltip(_('No_DID_assigned_to_Device'), _('No_DID_assigned_to_Device')) if !device_dids_numbers or device_dids_numbers.size.to_i == 0 %> >
+              <td>
+                <%= radio_button_tag('device_caller_id_number', 3, device_caller_id_number.to_i == 3, :disabled => !(device_dids_numbers and device_dids_numbers.size.to_i > 0), :onchange => 'disable_radio_buttons(this.id)') %>
+                &nbsp;<%= _('Control_by_DIDs_(CID_from_DIDs)') %>
+              </td>
+            </tr>
+            <tr id='id_device_caller_id_number_4' <%= tooltip(_('No_CID_assigned_to_Device'), _('No_CID_assigned_to_Device')) if !device_cids or device_cids.size.to_i == 0 %> >
+              <td>
+                <%= radio_button_tag('device_caller_id_number', 4, device_caller_id_number.to_i == 4, :disabled => !(device_cids and device_cids.size.to_i > 0), :onchange => "disable_radio_buttons(this.id);change_cid_value($('device_number_cid_from_did').value)") %>&nbsp;
+                <%= _('Control_by_CIDs') %>: <%= select_tag 'control_callerid_by_cids', options_for_select(device_cids, device.control_callerid_by_cids.to_i) %>
+              </td>
+            </tr>
+            <tr id='id_device_caller_id_number_5' >
+              <td>
+                <%= radio_button_tag('device_caller_id_number', 5, device_caller_id_number.to_i == 5, :onchange => 'disable_radio_buttons(this.id)') %>
+                <%= _('Control_by_Destination') %>&nbsp;
+              </td>
+            </tr>
+            <% if admin? %>
+              <tr id='id_device_caller_id_number_7' >
+                <td>
+                  <%= radio_button_tag('device_caller_id_number', 7, device_caller_id_number.to_i == 7, :disabled => !(number_pools.size > 0), :onchange => 'disable_radio_buttons(this.id)') %>&nbsp;
+                  <%= _('Random_Number_from_Number_Pool') %>: <%= select_tag 'callerid_number_pool_id', options_for_select(number_pools, device.callerid_number_pool_id.to_i) %>
+                  <table id="id_device_caller_id_number_7_random_type" style="padding-left: 20px; display: <%= device_caller_id_number.to_i == 7 ? 'show' : 'none' %>;">
+                    <tr>
+                      <td>
+                        <%= radio_button_tag('callerid_number_pool_type', 'random', device_callerid_number_pool_type.to_s != 'pseudorandom') %>&nbsp;<%= _('Random') %>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <%= radio_button_tag('callerid_number_pool_type', 'pseudorandom', device_callerid_number_pool_type.to_s == 'pseudorandom') %>&nbsp;<%= _('Pseudorandom_with_Deviation') %>:&nbsp;
+                        <%= text_field_tag 'callerid_number_pool_deviation', device_callerid_number_pool_deviation.blank? ? 5 : device_callerid_number_pool_deviation.to_i, class: 'input', size: 8, disabled: device_callerid_number_pool_type.to_s != 'pseudorandom' %>
+                      </td>
+                    </tr>
+                  </table>
+                  <script type='text/javascript'>
+                      Event.observe(window, 'load', function() {
+                          ['callerid_number_pool_type_random', 'callerid_number_pool_type_pseudorandom'].each(function(radio_button){
+                              Event.observe(radio_button, 'change', function(event) {
+                                  if (event.target.checked && event.target.value == 'random') {
+                                      $('callerid_number_pool_deviation').disabled = true
+                                  } else {
+                                      $('callerid_number_pool_deviation').disabled = false
+                                  }
+                              });
+                          });
+                      });
+                  </script>
+                </td>
+              </tr>
+            <% end %>
+            <tr id='id_device_caller_id_number_6' >
+              <td>
+                <%= radio_button_tag('device_caller_id_number', 6, device_caller_id_number.to_i == 6, :onchange => 'disable_radio_buttons(this.id);change_cid_value("unknown")') %>&nbsp;
+                <%= _('unknown') %>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <%= _('Block_callerid_if') %>
+                <%= text_field_tag 'device[block_callerid]', device.block_callerid, :disabled => (not device.block_callerid?), :size => 3, "class" => "input"  %>
+                <%= _('simultaneous_calls_come_from_it') %>:
+              </td>
+              <td>
+                <%= radio_button_tag('block_callerid_enable', "no",  (not device.block_callerid?)) %> <%= _('_No') %>
+                <%= radio_button_tag('block_callerid_enable', "yes", device.block_callerid?) %> <%= _('_Yes') %>
+              </td>
+            </tr>
+            <script type='text/javascript'>
+                function disable_radio_buttons(id) {
+                    if (id == 'device_caller_id_number_6') {
+                        $('cid_number').readOnly = true;
+                    }
+                    <% if admin? %>
+                    if (id == 'device_caller_id_number_7') {
+                        $('device_number_from_did').disabled = true;
+                        $('callerid_number_pool_id').disabled = false;
+                        $('control_callerid_by_cids').disabled = true;
+                        $('cid_number').readOnly = true;
+                    }
+                     <% end %>
+                    if (id == 'device_caller_id_number_4') {
+                        $('device_number_from_did').disabled = true;
+                        <% if admin? %>
+                          $('callerid_number_pool_id').disabled = true;
+                        <% end %>
+                        $('control_callerid_by_cids').disabled = false;
+                        $('cid_number').readOnly = true;
+                    }
+                    if (id == 'device_caller_id_number_2') {
+                        $('device_number_from_did').disabled = false;
+                        $('control_callerid_by_cids').disabled = true;
+                        <% if admin? %>
+                          $('callerid_number_pool_id').disabled = true;
+                        <% end %>
+                        $('cid_number').readOnly = true;
+                    }
+                    if (id == 'device_caller_id_number_1') {
+                        $('device_number_from_did').disabled = true;
+                        $('control_callerid_by_cids').disabled = true;
+                        <% if admin? %>
+                          $('callerid_number_pool_id').disabled = true;
+                        <% end %>
+                        $('cid_number').readOnly = false;
+                    }
+                    if (id != 'device_caller_id_number_7' && id != 'device_caller_id_number_4' && id !== 'device_caller_id_number_2' && id !== 'device_caller_id_number_1') {
+                        $('device_number_from_did').disabled = true;
+                        $('control_callerid_by_cids').disabled = true;
+                        <% if admin? %>
+                          $('callerid_number_pool_id').disabled = true;
+                        <% end %>
+                        $('cid_number').readOnly = true;
+                    }
+                    if (id != 'device_caller_id_number_4' && id !== 'device_caller_id_number_2' && id !== 'device_caller_id_number_1') {
+                        $('device_number_from_did').disabled = true;
+                        $('control_callerid_by_cids').disabled = true;
+
+                        $('cid_number').readOnly = true;
+                    }
+                    <% if admin? || reseller? %>
+                    if (id == 'device_caller_id_number_7') {
+                        $('id_device_caller_id_number_7_random_type').style.display = '';
+                    } else {
+                        $('id_device_caller_id_number_7_random_type').style.display = 'none';
+                    }
+                    <% end %>
+                    disable_3($('cid_number').value);
+                  }
+                  function change_cid_value(val) {
+                      $('cid_number').value = val;
+                  }
+                  function disable_3(value) {
+                      if (value !== '') {
+                          $('device_caller_id_number_3').disabled = true;
+                      }
+                      else {
+                          $('device_caller_id_number_3').disabled = <%= (!device_dids_numbers or device_dids_numbers.size.to_i == 0) ? 'true' : 'false'%>;
+                      }
+                  }
+                  disable_radio_buttons('device_caller_id_number_<%=device_caller_id_number%>');
+                  disable_3($('cid_number').value);
+              </script>
+          <% end %>
+      <% else %>
+          <% if session[:usertype] == 'accountant' and session[:acc_device_edit_opt_4] == 1 %>
+              <tr>
+                <td id="cid_number_name"><%= _('Number') %>:</td>
+                <td id="cid_number_value"><%= cid_number %></td>
+              </tr>
+          <% end %>
+      <% end %>
+    </table>
+  </td>
+</tr>
+<% if pbx_active?%>
+  <% if device
+       device_voicemail_box = device.voicemail_box
+       device_voicemail_box_email = device.voicemail_box.email
+       device_voicemail_box_password = device.voicemail_box.password
+       device_enable_mwi = device.enable_mwi
+       device_subscribemwi = device.subscribemwi
+     else
+       device_voicemail_box = Confline.get_value("Default_device_voicemail_box", session[:user_id])
+       device_voicemail_box_email = Confline.get_value("Default_device_voicemail_box_email", session[:user_id])
+       device_voicemail_box_password = Confline.get_value("Default_device_voicemail_box_password", session[:user_id])
+       device_enable_mwi = Confline.get_value("Default_device_enable_mwi", session[:user_id])
+       device_subscribemwi = Confline.get_value("Default_device_subscribemwi", session[:user_id])
+     end
+  %>
+  <tr>
+    <td height="20"></td>
+  </tr>
+  <tr>
+    <td class="bottom_border" colspan=2>
+      <b><%= b_voicemail + _('VoiceMail') %></b>
+    </td>
+  </tr>
+  <tr>
+    <td height="10"></td>
+  </tr>
+  <% if device_voicemail_box or device_voicemail_box.to_i == 1 %>
+    <tr>
+      <td> <%= _('Email') %>:</td>
+      <td> <%= text_field_tag 'vm_email', device_voicemail_box_email, "class" => "input" %>  </td>
+    </tr>
+    <% if session[:usertype] == "accountant" %>
+        <% if session[:acc_voicemail_password].to_i > 0 %>
+            <tr>
+              <td> <%= _('Password') %>:</td>
+              <% if session[:acc_voicemail_password].to_i == 1 %>
+                  <td><%= device_voicemail_box_password %></td>
+              <% end %>
+
+              <% if session[:acc_voicemail_password].to_i == 2 %>
+                  <td><%= text_field_tag 'vm_psw', device_voicemail_box_password, "class" => "input" %></td>
+              <% end %>
+            </tr>
+        <% end %>
+    <% else %>
+        <tr>
+          <td><%= _('Password') %>:</td>
+          <td><%= text_field_tag 'vm_psw', device_voicemail_box_password, "class" => "input" %></td>
+        </tr>
+    <% end %>
+  <% end %>
+<% end %>
+<tr <%= tooltip(_('MWI_enable'), _('MWI_Explanation')) %> >
+  <td><%= _('MWI_enable') %>:</td>
+  <td>
+    <%= radio_button_tag('device[enable_mwi]', 0, checked = (device_enable_mwi.to_i == 0)) %> <%= _('_No') %>
+    <%= radio_button_tag('device[enable_mwi]', 1, checked = (device_enable_mwi.to_i == 1)) %> <%= _('_Yes') %>
+  </td>
+</tr>
+<tr>
+  <td><%= _('MWI_subscribe') %>:</td>
+  <td>
+    <%= radio_button_tag('device[subscribemwi]', 'no', checked = (device_subscribemwi == 'no' || 'NULL')) %> <%= _('_No') %>
+    <%= radio_button_tag('device[subscribemwi]', 'yes', checked = (device_subscribemwi == 'yes')) %> <%= _('_Yes') %>
+  </td>
+</tr>
+<tr>
+  <td><%= _('Delete_vm_after_send') %>:</td>
+    <td>
+      <%= radio_button_tag('deletevm', 'no', checked = (device_deletevm == 'no' || 'NULL')) %> <%= _('_No') %>
+      <%= radio_button_tag('deletevm', 'yes', checked = (device_deletevm == 'yes')) %> <%= _('_Yes') %>
+    </td>
+</tr>
+
+<% if params[:action] != "default_device" and ccl_active? %>
+    <tr>
+      <td height="20"></td>
+    </tr>
+
+    <tr id="servers_checkbox_title">
+      <td class="bottom_border">
+        <b><%= b_server + _('Servers') %></b>
+      </td>
+    </tr>
+    <tr>
+      <td height="10"></td>
+    </tr>
+    <tr id="servers_checkboxes">
+      <td colspan="2">
+        <table id="asterisk_servers" name="asterisk_servers" width="100%" style="...">
+          <% asterisk_servers.each do |serv| %>
+              <tr>
+                <td><%= nice_server(serv) %></td>
+                <td><%= check_box_tag "add_to_servers[#{serv.id}]", 1, server_devices[serv.id].to_i == 1 %></td>
+              </tr>
+          <% end %>
+        </table>
+      </td>
+    </tr>
+<% end %>
+
+<% if params[:action] != 'default_device' %>
+  <%= render 'shared/form_comment', object_name: 'device', object: device %>
+<% end %>
+
+</table>
+</td>
+<td valign="top">
+<table class="simple">
+<tr>
+  <td colspan="2" class="bottom_border">
+    <b><%= _('Codecs') %></b> &nbsp; <%= _('Drag_and_drop') %>
+  </td>
+</tr>
+<tr>
+  <td height="10"></td>
+</tr>
+<tr>
+  <td valign="top">
+    <table class="simple">
+      <tr>
+        <td>
+          <div class="simple"><%= _('Audio') %></div>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <%= render '/devices/device_codecs', :device => device, :codecs => audio_codecs, :ctype => 'audio', :device_type => device_type %>
+        </td>
+      </tr>
+    </table>
+  </td>
+
+  <td valign="top">
+    <table class="simple">
+      <tr>
+        <td>
+          <div class="simple"><%= _('Video') %></div>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <%= render '/devices/device_codecs', :device => device, :codecs => video_codecs, :ctype => 'video', :device_type => device_type %>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>
+
+<tr>
+  <td height="20"></td>
+</tr>
+
+<tr>
+  <td class="bottom_border" colspan=2>
+    <b><%= _('Advanced') %></b>
+  </td>
+</tr>
+<tr>
+  <td height="10"></td>
+</tr>
+<% if device
+     device_grace_time = device.grace_time
+     lang = device.language.to_s.blank? ? 'en' : device.language
+   else
+     device_grace_time = Confline.get_value("Default_device_grace_time", session[:user_id])
+     lang = Confline.get_value("Default_device_language", session[:user_id]).to_s.blank? ? 'en' : Confline.get_value("Default_device_language", session[:user_id])
+   end
+%>
+<tr>
+  <td> <%= _('Grace_Time') %>:</td>
+  <td> <%= text_field_tag 'grace_time', device_grace_time, :size => 5, "class" => "input" %> s</td>
+</tr>
+<tr>
+  <td> <%= _('Allow_duplicate_calls') %>:</td>
+  <td>
+    <%= radio_button_tag('device[allow_duplicate_calls]', '0', checked = (device.allow_duplicate_calls.to_i == 0)) %> <%= _('_No') %>
+    <%= radio_button_tag('device[allow_duplicate_calls]', '1', checked = (device.allow_duplicate_calls.to_i == 1)) %> <%= _('_Yes') %>
+  </td>
+</tr>
+
+<tr <%= tooltip(_('Fake_Ring'), _('Fake_Ring_Explanation')) %>>
+  <td><%= _('Fake_Ring') %>:</td>
+  <td>
+    <%= radio_button_tag('device[fake_ring]', '0', checked = (device.fake_ring.to_i == 0)) %> <%= _('_No') %>
+    <%= radio_button_tag('device[fake_ring]', '1', checked = (device.fake_ring.to_i == 1)) %> <%= _('_Yes') %>
+  </td>
+</tr>
+
+<tr <%= tooltip(_('Language'), _('Device_Language_Explanation')) %>>
+  <td><%= _('Language') %>:</td>
+  <td>
+    <%= text_field_tag 'device[language]', lang, :size => 10, "class" => "input" %>
+  </td>
+</tr>
+<tr>
+  <td><%= b_trunk + _('Trunk') if device_ani == 0 %><%= b_trunk_ani + _('Trunk') if device_ani.to_i == 1 %>?:</td>
+  <td>
+    <%= radio_button_tag('trunk', 0, checked = (device_istrunk.to_i == 0)) %> <%= _('_No') %>
+    <%= radio_button_tag('trunk', 1, checked = ((device_istrunk.to_i == 1)and(device_ani.to_i == 0))) %> <%= _('_Yes') %>
+    <%= radio_button_tag('trunk', 2, checked = ((device_istrunk.to_i == 1)and(device_ani.to_i == 1))) %> <%= _('Yes_with_ANI') %>
+  </td>
+</tr>
+
+<tr <%= tooltip(_('Change_Failed_Code_To'), h(_('Change_Failed_Code_To_Explanation'))) %> >
+  <td><%= _('Change_Failed_Code_To') %>:</td>
+  <td>
+    <%= render partial: '/layouts/hgc_end_select', locals: {:select_field_tag => "device[change_failed_code_to]", :filed_value => device.change_failed_code_to.to_i} %>
+  </td>
+</tr>
+<% if device %>
+    <tr>
+      <td><%= _('Forward_DID') %>:</td>
+      <td>
+      <% current_forward_did = ( fdid = device.forward_did_id.to_i and fdid > 0 ? Did.select("did").where(["id = ?", fdid]).first.did.to_s : "" ) rescue "Invalid DID" %>
+      <span style="position: relative;">
+      <input title="DID live search" type="text" size="30" id="forward_did" name="forward_did" autocomplete="off" value="<%=raw current_forward_did %>" style="margin-top:0px;" />
+      <table id="did_list" style='z-index:1;margin-left:2px;margin-top:0px;position:absolute;min-width:100px;border-width: 1px;border-image: initial;-webkit-box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;background-clip: initial;background-color: rgb(255, 255, 255);background-position: initial initial;background-repeat: initial initial;'></table>
+      </span>
+      </span><br/><br/>
+           <script type='text/javascript'>
+              Event.observe(window, 'load',  function() {
+                Event.observe($('forward_did'), 'click', function(){
+                  if ($('forward_did').value == "") {
+                    $('did_list').innerHTML = "";
+                    <%=raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'empty_click=true'") %>
+                  }
+                    Event.observe($('forward_did'), 'keyup', function(){
+                      $('did_list').innerHTML = "";
+                      <%=raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'filter=forward_dids&did_livesearch='+$('forward_did').value") %>
+                    });
+
+                    Event.observe($('did_list'), 'mouseover', function(){
+                      var el = document.getElementById('did_list').getElementsByTagName('td');
+                      for(var i=0;i<el.length;i++){
+                          el[i].onclick=function(){
+                              if (this.id != -2) {
+                                  document.getElementById('forward_did').value = this.innerHTML
+                                <%= raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'did_livesearch='") %>
+                              }
+                          }
+                          el[i].onmouseover=function(){
+                              this.style.backgroundColor="#BBBBBB";
+                          }
+                          el[i].onmouseout=function(){
+                              this.style.backgroundColor="rgb(255, 255, 255)";
+                          }
+                      }
+                    });
+
+                });
+            });
+            </script>
+      </td>
+    </tr>
+<% end %>
+
+<% if provider_billing_active? %>
+    <tr>
+      <td nowrap> <%= _('Time_limit_per_day') %>: </td>
+      <td>
+        <%= text_field_tag 'device[time_limit_per_day]', device.time_limit_per_day, :size => 10, "class" => "input" %>
+        <%= _('min') %>
+      </td>
+    </tr>
+    <tr>
+      <td nowrap> <%= _('Time_limit_per_month') %>: </td>
+      <td>
+        <%= text_field_tag 'device[time_limit_per_month]', device.time_limit_per_month, size: 10, class: 'input' %>
+        <%= _('min') %> &nbsp;
+        <%= select_day(device.time_limit_per_month_day_of_reset, {}, id: 'device_time_limit_per_month_day_of_reset', name: 'device[time_limit_per_month_day_of_reset]') %>
+        &nbsp;<%= _('Day_of_reset') %>
+      </td>
+    </tr>
+<% end %>
+<tr>
+  <td colspan="2">
+    <%= _('Limit_up_to') %> <%= text_field_tag 'device[cps_call_limit]', device.cps_call_limit, :size => 3, "class" => "input" %> <%= _('calls') + ', ' + _('during') %> <%= text_field_tag 'device[cps_period]', device.cps_period, :size => 3, "class" => "input" %> <%= _('seconds') %>
+  </td>
+</tr>
+<script type='text/javascript' >
+    /*after window loads register event listener on two radio buttons
+     (block_callerid_enable_yes, block_callerid_enable_no). if 'yes' radio
+     button is checked enable block_callerid input box and set default value
+     to 2 else if 'no' radio button is checked disable block_callerid input
+     box and set it to empty string.*/
+    Event.observe(window, 'load', function() {
+        ['block_callerid_enable_yes','block_callerid_enable_no'].each(function(radio_button){
+            Event.observe(radio_button, 'change', function(event) {
+                var block_clid_enabled = (event.target.checked && event.target.value == 'yes')
+                $('device_block_callerid').disabled = (!block_clid_enabled)
+                $('device_block_callerid').value = (block_clid_enabled ? '2' : '')
+            });
+        });
+    });
+</script>
+
+<tr>
+  <td height="20"></td>
+</tr>
+<tr>
+  <td colspan="2" class="bottom_border">
+    <b><%= _('Tell_options') %></b>
+  </td>
+</tr>
+<% if device
+     device_tell_rate = device.tell_rate
+     device_tell_balance = device.tell_balance
+     device_tell_time = device.tell_time
+     device_tell_rtime_when_left = device.tell_rtime_when_left
+     device_repeat_rtime_every = device.repeat_rtime_every
+   else
+     device_tell_rate = Confline.get_value("Default_device_tell_rate", session[:user_id])
+     device_tell_balance = Confline.get_value("Default_device_tell_balance", session[:user_id])
+     device_tell_time = Confline.get_value("Default_device_tell_time", session[:user_id])
+     device_tell_rtime_when_left = Confline.get_value("Default_device_tell_rtime_when_left", session[:user_id])
+     device_repeat_rtime_every = Confline.get_value("Default_device_repeat_rtime_every", session[:user_id])
+   end
+%>
+<tr>
+  <td height="10"></td>
+</tr>
+<tr>
+  <td> <%= _('Tell_rate_before_call') %>:</td>
+  <td>
+    <%= radio_button_tag('device[tell_rate]', 0, checked = (device_tell_rate.to_i == 0)) %> <%= _('_No') %>
+    <%= radio_button_tag('device[tell_rate]', 1, checked = (device_tell_rate.to_i == 1)) %> <%= _('_Yes') %>
+  </td>
+</tr>
+<tr>
+  <td> <%= _('Tell_balance') %>:</td>
+  <td>
+    <%= radio_button_tag('device[tell_balance]', 0, checked = (device_tell_balance.to_i == 0)) %> <%= _('_No') %>
+    <%= radio_button_tag('device[tell_balance]', 1, checked = (device_tell_balance.to_i == 1)) %> <%= _('_Yes') %>
+  </td>
+</tr>
+<tr>
+  <td> <%= _('Tell_time') %>:</td>
+  <td>
+    <%= radio_button_tag('device[tell_time]', 0, checked = (device_tell_time.to_i == 0)) %> <%= _('_No') %>
+    <%= radio_button_tag('device[tell_time]', 1, checked = (device_tell_time.to_i == 1)) %> <%= _('_Yes') %>
+  </td>
+</tr>
+<tr>
+  <td> <%= _('Tell_remaining_time_when_left') %>:</td>
+  <td align="left"> <%= text_field_tag 'device[tell_rtime_when_left]', device_tell_rtime_when_left, "class" => "input", :size => "5", :maxlength => "4" %>
+    s
+  </td>
+</tr>
+
+<tr>
+  <td> <%= _('Repeat_remaining_time_every') %>:</td>
+  <td align="left"> <%= text_field_tag 'device[repeat_rtime_every]', device_repeat_rtime_every, "class" => "input", :size => "5", :maxlength => "4" %>
+    s
+  </td>
+</tr>
+
+<% if current_user.recording_enabled.to_i == 1 or (admin? or accountant?) %>
+  <%= render 'device_recordings', device: device, user: user %>
+<% end %>
+</table>
+</td>
+</tr>
+</table>
+
+<% if session[:usertype] == "reseller" %>
+    <script type="text/javascript">
+        Event.observe(window, 'load', function () {
+            var servers_dropdown = document.getElementById('servers_dropdown');
+            servers_dropdown.hide();
+        })
+    </script>
+<% end %>

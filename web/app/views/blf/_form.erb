@@ -1,0 +1,13 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_blf')) %>
+<table class="simple">
+  <tr><td colspan="2" class="bottom_border"><b><%= _('BLF_Group_Settings') %></b></td></tr>
+  <tr><td height="10"></td></tr>
+  <tr>
+    <td><%= _('Name') %>:</td>
+    <td><%= f.text_field :name, class: 'input_100', size: 35, maxlength: 255, disabled: !can_write %></td>
+  </tr>
+  <tr>
+    <td><%= _('Comment') %>:</td>
+    <td><%= f.text_area :comment, class: 'input_100', cols: 32, rows: 4, disabled: !can_write %></td>
+  </tr>
+</table>

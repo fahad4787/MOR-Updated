@@ -1,0 +1,99 @@
+<table class="simple" width="100%">
+  <tr>
+    <td width="30"></td>
+    <td><b><%= _('Backup_storage_directory_on_local_machine') %>  </b></td>
+    <td>
+      <%= Confline.get_value('Backup_Folder') %>
+    </td>
+  </tr>
+    <tr>
+      <td></td>
+      <td><b><%= _('Exclude_Archived_Calls_table') %></b></td>
+      <td><%= check_box_tag 'exclude_archived_calls_table', value = '1', Confline.get_value('Backup_Exclude_Calls_Old').to_i == 1 %></td>
+    </tr>
+  <tr>
+    <td></td>
+    <td><b><%= _('Store_Backups_on_ftp_server') %></b></td>
+    <td><%= check_box_tag 'store_backups_on_ftp', value = '1', Confline.get_value('store_backups_on_ftp').to_i == 1 %></td>
+  </tr>
+  <tr>
+    <td></td>
+    <td><b><%= _('Run_backup_according_below_schedule') %> </b></td>
+    <td><%= check_box_tag 'shedule', value = "1", Confline.get_value('Backup_shedule').to_i == 1 %> </td>
+  </tr>
+  <% backup_month = Confline.get_value("Backup_month") %>
+  <tr>
+    <td></td>
+    <td><b> <%= _('Month') %>  </b></td>
+    <td>
+      <select name="backup_month" onChange="set_days_number(document.backup.backup_month,document.backup.number)">
+        <option value="<%= 'Every_month' %>" <%= "selected" if backup_month.to_s == "Every_month" %>> <%= _('Every_month') %> </option>
+        <% n = 12 -%>
+        <% i = 1 -%>
+        <% n.times do %>
+        <option value="<%= i %>" <%= "selected" if backup_month.to_i == i %> > <%= nice_month_name(i) %> </option>
+        <% i+=1 -%>
+        <% end %>
+      </select>
+    </td>
+  </tr>
+  <% backup_month_day = Confline.get_value("Backup_month_day") %>
+  <tr>
+    <td></td>
+    <td><b><%= _('Day_of_month') %> </b></td>
+    <td>
+      <% %>
+      <select name="backup_month_day">
+        <option value="<%= 'Every_day' %>" <%= "selected" if backup_month_day.to_s == "Every_day" %> > <%= _('Every_day') %> </option>
+        <% n = 31 -%>
+        <% i = 1 -%>
+        <% n.times do %>
+        <option value="<%= i %>" <%= "selected" if backup_month_day.to_i == i %> > <%= i %> </option>
+        <% i+=1 -%>
+        <% end %>
+      </select>
+    </td>
+  </tr>
+  <% backup_week_day = Confline.get_value("Backup_week_day") %>
+  <tr>
+    <td></td>
+    <td><b> <%= _('Day_of_week') %>  </b></td>
+    <td><select name="backup_week_day">
+      <option value="<%= 'Every_day' %>"  <%= "selected" if backup_week_day.to_s == "Every_day" %> > <%= _('Every_day') %> </option>
+      <% n = 7 -%>
+      <% i = 1 -%>
+      <% n.times do %>
+      <option value="<%= i %>" <%= "selected" if backup_week_day.to_i == i %> > <%= i %> </option>
+      <% i+=1 -%>
+      <% end %>
+    </select>
+  </td>
+</tr>
+<% backup_hour = Confline.get_value("Backup_hour") %>
+<tr>
+  <td></td>
+  <td><b> <%= _('Hour') %> </b></td>
+  <td><select name="hour">
+    <% n = 24 -%>
+    <% i = 1 -%>
+    <% n.times do %>
+    <option value="<%= i %>" <%= "selected" if backup_hour.to_i == i %> > <%= i %> </option>
+    <% i+=1 -%>
+    <% end %>
+  </select>
+  <%= b_info %> <%= _('Value_in_system_time_zone') %>: <%= nice_system_time_string %>
+</td>
+</tr>
+<tr>
+  <td></td>
+  <td><b><%= _('Keep_on_local_server') %>  </b></td>
+  <td> <%= text_field_tag('backup_number', Confline.get_value('Backup_number'), "class" => "input") %> <%= _('backups') %></td>
+</tr>
+<tr>
+  <td></td>
+  <td><b><%= _('Dont_start_backup_if_disk_space_less_than') %> </b></td>
+  <td> <%= text_field_tag('backup_disk_space', Confline.get_value('Backup_disk_space'), "class" => "input") %>
+    %
+  </td>
+</tr>
+</table>

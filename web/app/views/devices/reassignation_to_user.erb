@@ -1,0 +1,216 @@
+<%= form_tag action: :reassign_to_user do %>
+    <table>
+      <tr><td colspan="2" class="bottom_border"><b><%= _('Reassign_Device_from') %></b></td></tr>
+      <tr><td height="10"></td></tr>
+      <tr>
+        <td nowrap style="padding-right: 20px;"><%= b_user + _('Select_User') %>:</td>
+        <td nowrap>
+          <%= render('shared/live_search_field',
+                     object: params[:s_user_from_tier_1].to_s,
+                     object_id: params[:s_user_from_tier_1_id] || -2,
+                     object_name: 'User_from_tier_1',
+                     action_url: {
+                             controller: :users,
+                             action: :get_users_map,
+                             options: {user_owner: corrected_user_id, hide_accountants: true}
+                     }
+              )
+          %>
+        </td>
+      </tr>
+      <% if admin? || partner? || accountant? %>
+          <tr id="user_from_tier_2_row">
+            <td id="user_from_tier_2_header" class="no_wrap invisible"><%= b_user + _('Owners_User') %>:</td>
+            <td id="user_from_tier_2">&nbsp;</td>
+          </tr>
+      <% end %>
+      <% if admin? || partner? || accountant? %>
+          <tr id="user_from_tier_3_row">
+            <td id="user_from_tier_3_header" class="no_wrap invisible"><%= b_user + _('Owners_User') %>:</td>
+            <td id="user_from_tier_3">&nbsp;</td>
+          </tr>
+      <% end %>
+      <tr>
+        <td id='user_devices_name' nowrap style="display: none;"><%= b_device + _('Select_Device') %>:</td>
+        <td id='user_devices' style="display: none;">
+          <%= select_tag('s_device') %>
+        </td>
+      </tr>
+      <tr><td height="20"></td></tr>
+      <tr><td colspan="2" class="bottom_border"><b><%= _('Reassign_Device_to') %></b></td></tr>
+      <tr><td height="10"></td></tr>
+      <tr>
+        <td nowrap><%= b_user + _('Select_User') %>:</td>
+        <td nowrap>
+          <%= render('shared/live_search_field',
+                     object: params[:s_to_from_tier_1].to_s,
+                     object_id: params[:s_to_from_tier_1_id] || -2,
+                     object_name: 'User_to_tier_1',
+                     action_url: {
+                             controller: :users,
+                             action: :get_users_map,
+                             options: {user_owner: corrected_user_id, hide_accountants: true}
+                     }
+              )
+          %>
+        </td>
+      </tr>
+      <% if admin? || partner? || accountant? %>
+          <tr id="user_to_tier_2_row">
+            <td id="user_to_tier_2_header" class="no_wrap invisible"><%= b_user + _('Owners_User') %>:</td>
+            <td id="user_to_tier_2">&nbsp;</td>
+          </tr>
+      <% end %>
+      <% if admin? || partner? || accountant? %>
+          <tr id="user_to_tier_3_row">
+            <td id="user_to_tier_3_header" class="no_wrap invisible"><%= b_user + _('Owners_User') %>:</td>
+            <td id="user_to_tier_3">&nbsp;</td>
+          </tr>
+      <% end %>
+      <tr>
+        <td colspan="2" style="padding-top: 25px;">
+          <%= submit_tag _('Reassign'), data: {disable_with: _('Processing..'), confirm: _('are_you_sure')} %>
+        </td>
+      </tr>
+    </table>
+<% end %>
+
+<script type="text/javascript">
+    var devices_reassignation_to_user_users_from = <%= raw (@users_from || []) %>;
+    var devices_reassignation_to_user_users_to = <%= raw (@users_to || []) %>;
+    var devices_reassignation_to_user_device_id = '<%= @device_id %>';
+
+    function tier_uplevel(tier) {
+        // Example: from_tier_1 => from_tier_2
+        return (tier.slice(0, -1) + (parseInt(tier.split('_').pop()) + 1));
+    }
+
+    function user_selection(tier_parent) {
+        var tier_child = tier_uplevel(tier_parent);
+        var user_id_selector = $('s_user_' + tier_parent + '_id');
+
+        if (user_id_selector && user_id_selector.value >= 0) {
+            new Ajax.Updater(
+                    'user_' + tier_child,
+                    '<%= Web_Dir %>/devices/reassignation_to_user_ajax',
+                    {
+                        asynchronous: false,
+                        evalScripts: true,
+                        onComplete: function(request) {
+                            Element.hide('spinner');
+
+                            new Form.Element.EventObserver(
+                                    's_user_' + tier_child,
+                                    function(element, value) {
+                                        user_selection(tier_child);
+                                    }
+                            );
+                        },
+                        onLoading: function(request) {
+                            Element.show('spinner');
+                        },
+                        parameters:'id=' + encodeURIComponent(user_id_selector.value) + '&tier=' + encodeURIComponent(tier_child)
+                    }
+            );
+
+            if (tier_parent.includes('from_tier') && user_id_selector.getAttribute('usertype') == 'user') {
+                $('user_devices_name').style.display = '';
+                $('user_devices').style.display = '';
+
+                var device_default = '';
+                if (!!devices_reassignation_to_user_device_id) {
+                    device_default = '&default=' + devices_reassignation_to_user_device_id;
+                    devices_reassignation_to_user_device_id = false;
+                }
+
+                new Ajax.Updater('user_devices',
+                        '<%= Web_Dir %>/devices/ajax_get_user_devices',
+                        {
+                            asynchronous: false,
+                            evalScripts: true,
+                            onComplete: function(request){Element.hide('spinner');},
+                            onLoading: function(request){Element.show('spinner');},
+                            parameters: 'user_id=' + encodeURIComponent(user_id_selector.value) + '&fax=true' + device_default
+                        }
+                );
+            } else if (tier_parent.includes('from_tier')) {
+                $('user_devices_name').style.display = 'none';
+                $('user_devices').style.display = 'none';
+            }
+        } else {
+            if (tier_parent.includes('from_tier')) {
+                $('user_devices_name').style.display = 'none';
+                $('user_devices').style.display = 'none';
+            }
+            $j("#user_" + tier_child + "_header").addClass("invisible");
+            $j("#user_" + tier_child).addClass("invisible");
+            $j("#user_" + tier_uplevel(tier_child) + "_header").addClass("invisible");
+            $j("#user_" + tier_uplevel(tier_child)).addClass("invisible");
+        }
+    }
+
+    $j(document).ready(function () {
+        var user;
+        if (devices_reassignation_to_user_users_from.length > 0) {
+            user = devices_reassignation_to_user_users_from.pop();
+            $('s_user_from_tier_1_id').value = user[0];
+            $('s_user_from_tier_1').value = user[1];
+            $('s_user_from_tier_1_id').setAttribute("usertype", user[2]);
+            user_selection('from_tier_1');
+        }
+
+        if (devices_reassignation_to_user_users_from.length > 0) {
+            user = devices_reassignation_to_user_users_from.pop();
+            $('s_user_from_tier_2_id').value = user[0];
+            $('s_user_from_tier_2').value = user[1];
+            $('s_user_from_tier_2_id').setAttribute("usertype", user[2]);
+            user_selection('from_tier_2');
+        }
+
+        if (devices_reassignation_to_user_users_from.length > 0) {
+            user = devices_reassignation_to_user_users_from.pop();
+            $('s_user_from_tier_3_id').value = user[0];
+            $('s_user_from_tier_3').value = user[1];
+            $('s_user_from_tier_3_id').setAttribute("usertype", user[2]);
+            user_selection('from_tier_3');
+        }
+
+        new Form.Element.EventObserver(
+                's_user_from_tier_1',
+                function(element, value) {
+                    user_selection('from_tier_1');
+                }
+        );
+
+        if (devices_reassignation_to_user_users_to.length > 0) {
+            user = devices_reassignation_to_user_users_to.pop();
+            $('s_user_to_tier_1_id').value = user[0];
+            $('s_user_to_tier_1').value = user[1];
+            $('s_user_to_tier_1_id').setAttribute("usertype", user[2]);
+            user_selection('to_tier_1');
+        }
+
+        if (devices_reassignation_to_user_users_to.length > 0) {
+            user = devices_reassignation_to_user_users_to.pop();
+            $('s_user_to_tier_2_id').value = user[0];
+            $('s_user_to_tier_2').value = user[1];
+            $('s_user_to_tier_2_id').setAttribute("usertype", user[2]);
+            user_selection('to_tier_2');
+        }
+
+        if (devices_reassignation_to_user_users_to.length > 0) {
+            user = devices_reassignation_to_user_users_to.pop();
+            $('s_user_to_tier_3_id').value = user[0];
+            $('s_user_to_tier_3').value = user[1];
+            $('s_user_to_tier_3_id').setAttribute("usertype", user[2]);
+            user_selection('to_tier_3');
+        }
+
+        new Form.Element.EventObserver(
+                's_user_to_tier_1',
+                function(element, value) {
+                    user_selection('to_tier_1');
+                }
+        );
+    });
+</script>

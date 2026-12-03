@@ -1,0 +1,81 @@
+<table class="simple">
+  <tr>
+    <td><%= _('Name') %>:</td>
+    <td><%= f.text_field :name, class: 'input', size: 27, maxlength: 255%></td>
+  </tr>
+  <tr>
+    <td><%= _('COLUMN_SEPARATOR') %>:</td>
+    <td><%= f.text_field :column_seperator, class: 'input', size: 5, maxlength: 255%></td>
+  </tr>
+  <tr>
+    <td><%= _('DECIMAL_SEPARATOR') %>:</td>
+    <td><%= f.text_field :decimal_seperator, class: 'input', size: 5, maxlength: 255%></td>
+  </tr>
+  <tr>
+    <td><%= _('Number_of_lines_to_skip') %>:</td>
+    <td><%= f.text_field :skip_n_first_lines, class: 'input', size: 5, maxlength: 255%></td>
+  </tr>
+  <tr>
+    <td><%= _('date_format') %>:</td>
+    <td>
+      <select name='date_format'>
+        <% date_formats.each do |dt| %>
+            <option value='<%= dt %>' <%= 'selected' if dt == template.date_format %>>
+              <%= h dt.to_s.delete('%') %>
+            </option>
+        <% end %>
+      </select>
+    </td>
+  </tr>
+  <tr>
+    <td><%= _('Columns') %>:</td>
+  </tr>
+  <tr>
+    <td><%= f.label :start_time_col, _('Start_Time')  + _('Required') %>:</td>
+    <td><%= f.select :start_time_col, options_for_select(select_columns, template.start_time_col)  %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :billsec_col, _('Billsec') + _('Required')%>:</td>
+    <td><%= f.select :billsec_col, options_for_select(select_columns, template.billsec_col)  %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :dst_col, _('Dst') + _('Required') %>:</td>
+    <td><%= f.select :dst_col, options_for_select(select_columns, template.dst_col)  %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :clid_col, _('CLID') %>:</td>
+    <td><%= f.select :clid_col, options_for_select(select_columns, template.clid_col)  %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :src_name_col, _('Src_name') %>:</td>
+    <td><%= f.select :src_name_col, options_for_select(select_columns, template.src_name_col)  %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :src_number_col, _('Src_number') %>:</td>
+    <td><%= f.select :src_number_col, options_for_select(select_columns, template.src_number_col)  %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :duration_col, _('Duration') %>:</td>
+    <td><%= f.select :duration_col, options_for_select(select_columns, template.duration_col)  %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :disposition_col, _('Disposition') %>:</td>
+    <td><%= f.select :disposition_col, options_for_select(select_columns, template.disposition_col)  %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :accountcode_col, _('Accountcode') %>:</td>
+    <td><%= f.select :accountcode_col, options_for_select(select_columns, template.accountcode_col)  %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :provider_id_col, _('Provider_ID') %>:</td>
+    <td><%= f.select :provider_id_col, options_for_select(select_columns, template.provider_id_col)  %></td>
+  </tr>
+  <tr>
+    <td><%= f.label :cost_col, _('Price') %>:</td>
+    <td><%= f.select :cost_col, options_for_select(select_columns, template.cost_col)  %></td>
+  </tr>
+    <tr>
+    <td><%= f.label :hangupcause_col, _('Hang_up_cause_code') %>:</td>
+    <td><%= f.select :hangupcause_col, options_for_select(select_columns, template.hangupcause_col)  %></td>
+  </tr>
+</table>

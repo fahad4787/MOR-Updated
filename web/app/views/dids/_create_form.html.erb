@@ -1,0 +1,203 @@
+<% if see_providers_in_dids? %>
+  <td><strong><%= _('Provider') %>:</strong></td>
+  <% if current_user.show_only_assigned_providers? %>
+    <% responsible_providers = providers.where("id = #{did.provider_id} #{Provider.assigned_providers_cond(current_user, ' OR')}") %>
+  <% else %>
+    <% responsible_providers = providers %>
+  <% end %>
+  <td><%= select_tag("did[provider_id]", options_for_select((responsible_providers.map { |p| [provider_name(p), p.id] }), did.provider_id)) %></td>
+<% end %>
+<% if did.dialplan_id > 0 %>
+  <tr>
+    <td><strong><%= _('Owner') %>:</strong></td>
+    <td>
+      <%= render 'shared/live_search_field', object: params[:s_user] || owner_user,
+                                             object_id: params[:s_user_id] || owner_user_id,
+                                             object_name: 'User',
+                                             action_url: {
+                                                controller: :users,
+                                                action: :get_users_map,
+                                                options: {
+                                                  show_admin: true,
+                                                  show_reseller_users: true,
+                                                  hide_partner_scope: true
+                                                }
+                                            } %>
+      <span id="user_not_selected_info"><%= b_exclamation + _('Please_select_User') %></span>
+    </td>
+  </tr>
+  <script type="text/javascript">
+    window.onload = function() {
+      var submit_button = $('submit_change');
+      new Form.Element.EventObserver('s_user', hideSubmitButton);
+      hideSubmitButton();
+
+      function hideSubmitButton(){
+        var user_id = $("s_user_id");
+        if(user_id.value === '-2'){
+          $('submit_change').disabled = true;
+          $('user_not_selected_info').show();
+        } else {
+          $('submit_change').disabled = false;
+          $('user_not_selected_info').hide();
+        }
+      }
+    };
+  </script>
+<% end %>
+
+<tr>
+  <td><strong><%= _('Language') %>:</strong></td>
+  <td><%= text_field_tag 'did[language]', did.language, "class" => "input", size: "5", maxlength: "10", id: "did_language" %></td>
+</tr>
+
+<tr>
+  <td><strong><%= _('Call_limit') %>:</strong></td>
+  <td><%= text_field_tag 'did[call_limit]', did.call_limit, class: 'input', size: '5', id: 'did_call_limit' %></td>
+</tr>
+
+<% unless current_user.usertype == 'reseller' %>
+  <tr>
+    <td><strong><%= _('Max_Call_Duration') %>:</strong></td>
+    <td><%= text_field_tag 'did[max_call_duration]', did.max_call_duration, "class" => "input", size: "5", id: "did_max_call_duration" %>
+    <%= 's' %></td>
+  </tr>
+<% end %>
+
+<tr>
+  <td><strong><%= _('Comment') %>:</strong></td>
+    <td>
+      <% if current_user.usertype == 'reseller' %>
+        <%= text_field_tag 'did[reseller_comment]', did.reseller_comment, "class" => "input", size: "50", id: "did_reseller_comment" %>
+      <% else %>
+        <%= text_field_tag 'did[comment]', did.comment, "class" => "input", size: "50", id: "did_comment" %>
+      <% end %>
+    </td>
+</tr>
+
+<tr>
+  <td><strong><%= _('Sound_file') %>:</strong></td>
+  <td><%= select_sound_file(did, "sound_file_id", nil, {include_blank: true}) %></td>
+</tr>
+
+<tr>
+  <td><strong><%= _('Sound_file_mode') %>:</strong></td>
+  <td><%= select_tag('did[sound_file_mode]', options_for_select([[_('Answer_and_play'), 0], [_('Early_media'), 1]], did.sound_file_mode), disabled: did.sound_file_id.blank? || did.sound_file_id == 0) %></td>
+</tr>
+
+<tr>
+  <td><strong><%= _('MOH_instead_of_Ringing') %>:</strong></td>
+  <td>
+    <%= select_tag(
+          'did[moh_id]',
+          options_for_select([[_('None'), '']] + mohs.map { |moh| [moh.moh_name, moh.id] }, did.moh_id),
+          style: 'max-width:250px;'
+        )%>
+  </td>
+</tr>
+
+<% unless current_user.usertype == 'reseller' %>
+  <tr>
+    <td><strong><%= _('PIN') %>:</strong></td>
+    <td>
+      <%= text_field_tag 'did[pin]', did.pin, class: 'input', size: 10, id: 'did_pin' %>
+    </td>
+  </tr>
+
+  <tr>
+    <td><strong><%= _('PIN_retries') %>:</strong></td>
+    <td>
+      <%= text_field_tag 'did[pin_retries]', did.pin_retries, class: 'input', size: 5, id: 'did_pin_retries' %>
+    </td>
+  </tr>
+
+  <tr>
+    <td><strong><%= _('Sound_file_to_reenter_PIN') %>:</strong></td>
+    <td>
+      <%= select_sound_file(
+            did, 'pin_retry_sound_file_id', nil,
+            include_blank: true, style: 'max-width:250px;'
+          ) %>
+    </td>
+  </tr>
+
+  <tr>
+    <td><strong><%= _('IVR_if_PIN_fails') %>:</strong></td>
+    <td>
+      <%= select_tag(
+            'did[pin_fail_ivr_id]',
+            options_for_select(
+              [[_('None'), '']] + pin_ivrs.map { |ivr| [ivr.name, ivr.id] },
+              did.pin_fail_ivr_id
+            ),
+            style: 'max-width:250px;'
+          ) %>
+      </td>
+  </tr>
+
+  <tr <%= tooltip(_('Grace_Time'), _('Grace_Time_Explanation')) %>>
+    <td><strong><%= _('Grace_Time') %>:</strong></td>
+    <td> <%= text_field_tag 'did[grace_time]', did.grace_time, size: 5, "class" => "input" %> s</td>
+  </tr>
+
+  <tr <%= tooltip(_('Timeout_Digit'), _('Timeout_Digits_Explanation')) %>>
+    <td><strong><%= _('Timeout_Digit') %>:</strong></td>
+    <td> <%= text_field_tag 'did[t_digit]', did.t_digit, size: 5, "class" => "input" %> s</td>
+  </tr>
+
+  <tr <%= tooltip(_('Timeout_Response'), _('Timeout_Response_Explanation')) %>>
+    <td><strong><%= _('Timeout_Response') %>:</strong></td>
+    <td> <%= text_field_tag 'did[t_response]', did.t_response, size: 5, "class" => "input" %> s</td>
+  </tr>
+<% end %>
+
+<tr>
+  <td style="padding-right: 5px"><strong><%= _('CallerID_Name_Prefix') %>:</strong></td>
+  <td> <%= text_field_tag 'did[cid_name_prefix]', did.cid_name_prefix, size: 20, maxlength: "20", "class" => "input" %> </td>
+</tr>
+<tr>
+  <td><strong><%= _('Tone_zone') %>:</strong></td>
+  <td> <%= select_tag("did[tonezone]", options_for_select([''] + tone_zones.map{|zone| [zone, zone]}, did.tonezone.to_s)) %> </td>
+</tr>
+<tr>
+  <td><strong><%= _('Tariff_for_cc') %>:</strong></td>
+  <% tariffs_for_dropdown = []%>
+  <% tariffs_for_dropdown = cc_tariffs.map{|tariff| [tariff.name, tariff.id] if tariff.purpose != 'user_by_provider'}%>
+  <td> <%= select_tag("did[cc_tariff_id]", options_for_select([_('Default')] + tariffs_for_dropdown.compact, did.cc_tariff_id), disabled: (did.reseller_id != 0 and current_user.id != did.reseller_id)) %> </td>
+</tr>
+
+<tr>
+  <td><strong><%= _('Active_from') %>:</strong></td>
+  <td><%= select_datetime(did.active_from, prefix: 'did[active_from]', include_blank: true) %></td>
+</tr>
+<tr>
+  <td><strong><%= _('Active_till') %>:</strong></td>
+  <td><%= select_datetime(did.active_till, prefix: 'did[active_till]', include_blank: true) %></td>
+</tr>
+<tr>
+  <td><strong><%= _('Custom_SIP_Header') %>:</strong></td>
+  <td> <%= text_field_tag 'did[custom_sip_header]', did.custom_sip_header, class: 'input' %></td>
+</tr>
+<tr>
+  <td><strong> <%= _('Blacklist_Source_Number_Pool') %>:</strong></td>
+  <td>
+    <%= select_tag('did[blacklist_source_number_pool_id]', options_for_select([['None', '']] + num_pools.map { |pool| [pool.name, pool.id] }, did.blacklist_source_number_pool_id.to_i != 0 ? did.blacklist_source_number_pool_id.to_i : '' ), style: 'min-width:100px;') %>
+  </td>
+</tr>
+
+<tr <%= tooltip(_('Grace_Time'), _('Grace_Time_Explanation')) if current_user.usertype != 'reseller' %>></tr>
+
+<script type="text/javascript">
+jQuery(document).ready(function($) {
+  var sound_file = $("#did_sound_file_id");
+  var sound_file_mode = $("#did_sound_file_mode");
+  sound_file.change(function() {
+    if (sound_file.val() == "") {
+      sound_file_mode.prop("disabled", true);
+    } else {
+      sound_file_mode.prop( "disabled", false );
+    }
+  });
+});
+
+</script>

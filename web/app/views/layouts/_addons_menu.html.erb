@@ -1,0 +1,247 @@
+<% any_pbx_permission_active = %w[queues ext_dids ring_groups voicemail phonebook music_on_hold pbx_pools blf].any? { |key| session["acc_manage_#{key}".to_sym].to_i > 0 } %>
+<% if admin? || session[:acc_callingcard_manage].to_i > 0 || (monitorings_addon_active? && (session[:acc_provider_deviations].to_i > 0 || session[:acc_monitorings_manage].to_i > 0)) || (rec_active? && session[:acc_recordings_manage].to_i > 0) || (pbx_active? && (session[:acc_manage_pbx_functions].to_i > 0 || any_pbx_permission_active || (session[:acc_manage_ivr].to_i > 0))) || ((session[:acc_vouchers_manage].to_i > 0 || session[:acc_payments_manage].to_i > 0) && session[:acc_see_financial_data].to_i > 0) || (session[:acc_manage_queues].to_i > 0 && pbx_active?) || session[:acc_manage_resellers].to_i > 0 %>
+  <script type="text/javascript">
+      addons_menu = new dTree('addons_menu');
+      addons_menu.config.inOrder = true;
+
+      <% si = 0
+      i = si %>
+      addons_menu.add(<%= i %>, -1, '<%= _('ADDONS') %>');
+      <% i += 1 %>
+
+      <% if admin? && ar_active? %>
+      addons_menu.add(<%= i %>, <%= si %>, '<%= _('Advanced_Routing') %>');
+      <% i += 1 %>
+
+      addons_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Quality_Routing') %>', '<%= Web_Dir %>/quality_routings/list');
+      <% i += 1 %>
+      addons_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Stats') %>', '<%= Web_Dir %>/quality_routings/stats');
+      <% i += 1 %>
+      <% end %>
+
+      <% if ad_active_and_user_permissions && admin? %>
+      addons_menu.add(<%= i %>, <%= si %>, '<%= _('Auto_Dialer') %>', '<%= Web_Dir %>/autodialer/campaigns');
+      <% i += 1 %>
+      addons_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Campaign_Stats') %>', '<%= Web_Dir %>/autodialer/campaign_statistics');
+      <% end %>
+      <% if admin? %>
+        addons_menu.add(<%= i %>, <%= si %>, '<%= _('Callback') %>', '<%= Web_Dir %>/functions/callback_settings');
+      <% end %>
+        <% i += 1 %>
+
+      <% if  admin? || session[:acc_callingcard_manage].to_i > 0  %>
+        addons_menu.add(<%= i %>, <%= si %>, '<%= _('Card_Groups') %>', '<%= Web_Dir %>/cardgroups/list');
+      <% end %>
+      <% i += 1 %>
+      <% if admin? %>
+        addons_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Settings') %>', '<%= Web_Dir %>/functions/calling_cards_settings');
+        <% i += 1 %>
+        addons_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Cardgroup_Stats') %>', '<%= Web_Dir %>/cardgroups/cardgroups_stats');
+        <% i += 1 %>
+        addons_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Cardgroup_Aggregate') %>', '<%= Web_Dir %>/cardgroups/aggregate');
+        <% i += 1 %>
+        addons_menu.add(<%= i %>, <%= si %>, '<%= _('Call_shop') %>', '<%= Web_Dir %>/groups/list');
+        <% i += 1 %>
+      <% end %>
+
+      <% if ccl_active? && admin? %>
+        addons_menu.add(<%= i %>, <%= si %>, '<%= _('CCL_Active') %>');
+        <% i += 1 %>
+        <% a = i-1 -%>
+        addons_menu.add(<%= i %>, <%= a %>, '<%= _('Settings') %>', '<%= Web_Dir %>/functions/ccl_settings');
+        <% i += 1 %>
+      <% end %>
+
+      <% if admin? %>
+        addons_menu.add(<%= i %>, <%= si %>, '<%= _('Monitorings') %>');
+        <% i += 1 %>
+        addons_menu.add(<%= i %>, <%= i-1  %>, '<%= _('Alerts') %>', '<%= Web_Dir %>/alerts');
+        <% i += 1 %>
+        addons_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Contacts') %>', '<%= Web_Dir %>/alerts/contacts');
+        <% i += 1 %>
+        addons_menu.add(<%= i %>, <%= i-2 %>, '<%= _('schedules') %>', '<%= Web_Dir %>/alerts/schedules');
+        <% i += 1 %>
+        addons_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Groups') %>', '<%= Web_Dir %>/alerts/groups');
+        <% i += 1 %>
+        addons_menu.add(<%= i %>, <%= i-5 %>, '<%= _('Blocked_IPs') %>', '<%= Web_Dir %>/monitorings/blocked_ips');
+        <% i += 1 %>
+        addons_menu.add(<%= i %>, <%= i-6 %>, '<%= _('Blocked_Countries') %>', '<%= Web_Dir %>/monitorings/blocked_countries');
+        <% i += 1 %>
+        addons_menu.add(<%= i %>, <%= i-7 %>, '<%= _('Blocked_Numbers') %>', '<%= Web_Dir %>/monitorings/blocked_numbers');
+        <% i += 1 %>
+      <% end %>
+
+      <% if monitorings_addon_active? %>
+        <% if admin? %>
+          addons_menu.add(<%= i %>, <%= i-8 %>, '<%= _('Provider_Deviations') %>', '<%= Web_Dir %>/provider_deviations/list');
+          <% i += 1 %>
+        <% end %>
+
+        <% if accountant? && (session[:acc_provider_deviations].to_i > 0 || session[:acc_monitorings_manage].to_i > 0) %>
+          addons_menu.add(<%= i %>, <%= si %>, '<%= _('Monitorings') %>');
+          <% i += 1 %>
+
+          <% if session[:acc_monitorings_manage].to_i > 0 %>
+            addons_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Blocked_IPs') %>', '<%= Web_Dir %>/monitorings/blocked_ips');
+          <% end %>
+
+          <% if session[:acc_provider_deviations].to_i > 0 %>
+            addons_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Provider_Deviations') %>', '<%= Web_Dir %>/provider_deviations/list');
+          <% end %>
+          <% i += 1 %>
+        <% end %>
+
+        <% if admin? || (accountant? && session[:acc_monitorings_manage].to_i > 0) %>
+          <% if admin? %>
+            addons_menu.add(<%= i %>, <%= i-9 %>, '<%= _('Dynamic_Blacklisting') %>');
+          <% else %>
+            addons_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Dynamic_Blacklisting') %>');
+          <% end %>
+          <% i += 1 %>
+          <% if admin? %>
+            addons_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Settings') %>', '<%= Web_Dir %>/monitorings/settings');
+          <% end %>
+          <% i += 1 %>
+          addons_menu.add(<%= i %>, <%= i-2 %>, '<%= _('CallerIDs_src') %>', '<%= Web_Dir %>/caller_blacklistings/source_number_list');
+          <% i += 1 %>
+          addons_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Prefix_scores') %>', '<%= Web_Dir %>/caller_blacklistings/source_prefix_list');
+          <% i += 1 %>
+          addons_menu.add(<%= i %>, <%= i-4 %>, '<%= _('Destination_dst') %>', '<%= Web_Dir %>/destination_blacklistings/destination_number_list');
+          <% i += 1 %>
+          addons_menu.add(<%= i %>, <%= i-1  %>, '<%= _('Prefix_scores') %>', '<%= Web_Dir %>/destination_blacklistings/destination_prefix_list');
+        <% i += 1 %>
+        <% end %>
+      <% end %>
+
+      <% if gateways_enabled_for(current_user) || admin? %>
+        addons_menu.add(<%= i %>, <%= si %>, '<%= _('Payment_Gateways') %>', '<%= Web_Dir %>/payment_gateways/configuration');
+        <% i += 1 %>
+        <% if admin? %>
+          addons_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Payments') %>', '<%= Web_Dir %>/functions/settings_payments');
+          <% i += 1 %>
+          addons_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Vouchers') %>', '<%= Web_Dir %>/vouchers/vouchers');
+          <% i += 1 %>
+        <% end %>
+      <% end %>
+       <% if accountant? && (session[:acc_vouchers_manage].to_i > 0 || session[:acc_payments_manage].to_i > 0) && (session[:acc_see_financial_data].to_i > 0) %>
+       <% if session[:acc_payments_manage].to_i > 0 %>
+          addons_menu.add(<%= i %>, <%= si %>, '<%= _('Payment_Gateways') %>', '<%= Web_Dir %>/payment_gateways/configuration');
+          <% i += 1 %>
+        <% else %>
+          addons_menu.add(<%= i %>, <%= si %>, '<%= _('Payment_Gateways') %>');
+          <% i += 1 %>
+        <% end %>
+        <% if session[:acc_payments_manage].to_i > 0 %>
+          addons_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Payments') %>', '<%= Web_Dir %>/functions/settings_payments');
+          <% i += 1 %>
+        <% end %>
+        <% if session[:acc_vouchers_manage].to_i > 0 %>
+          addons_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Vouchers') %>', '<%= Web_Dir %>/vouchers/vouchers');
+          <% i += 1 %>
+        <% end %>
+      <% end %>
+     <% if pbx_active? %>
+       <% if pbx_active? && (admin? || (accountant? && session[:acc_manage_pbx_functions].to_i > 0))%>
+         addons_menu.add(<%= i %>, <%= si %>, '<%= _('Pbx_functions') %>', '<%= Web_Dir %>/pbx_functions/list');
+         <% pbx_index = i %>
+         <% i += 1 %>
+       <% elsif  pbx_active? && (admin? || (accountant? && session[:acc_manage_pbx_functions].to_i == 0 && (any_pbx_permission_active || (session[:acc_manage_ivr].to_i > 0)))) %>
+         addons_menu.add(<%= i %>, <%= si %>, '<%= _('Pbx_functions') %>');
+         <% pbx_index = i %>
+         <% i += 1 %>
+       <% end %>
+        <% if admin? || (accountant? && session[:acc_manage_ext_dids].to_i > 0) %>
+          addons_menu.add(<%= i %>, <%= pbx_index %>, '<%= _('External_DIDs') %>', '<%= Web_Dir %>/functions/pbx_functions');
+          <% i += 1 %>
+        <% end %>
+        <% if admin? || (accountant? && session[:acc_manage_ring_groups].to_i > 0) %>
+          addons_menu.add(<%= i %>, <%= pbx_index %>, '<%= _('Ring_Groups') %>', '<%= Web_Dir %>/ringgroups');
+          <% i += 1 %>
+        <% end %>
+        <% if admin? || (accountant? && session[:acc_manage_voicemail].to_i > 0) %>
+          addons_menu.add(<%= i %>, <%= pbx_index %>, '<%= _('VoiceMail') %>', '<%= Web_Dir %>/functions/settings_vm');
+          <% i += 1 %>
+        <% end %>
+        <% if admin? || (accountant? && session[:acc_manage_phonebook].to_i > 0) %>
+          addons_menu.add(<%= i %>, <%= pbx_index %>, '<%= _('PhoneBook') %>', '<%= Web_Dir %>/phonebooks/list');
+          <% i += 1 %>
+        <% end %>
+        <% if admin? || (accountant? && session[:acc_manage_music_on_hold].to_i > 0) %>
+          addons_menu.add(<%= i %>, <%= pbx_index %>, '<%= _('Music_On_Hold') %>', '<%= Web_Dir %>/functions/mohs');
+          <% i += 1 %>
+        <% end %>
+        <% if admin? || (accountant? && session[:acc_manage_queues].to_i > 0) %>
+          addons_menu.add(<%= i %>, <%= pbx_index %>, '<%= _('Queues') %>', '<%= Web_Dir %>/ast_queues/list');
+          <% i += 1 %>
+          addons_menu.add(<%= 1000 %>, <%= i-1 %>, '<%= _('Log') %>', '<%= Web_Dir %>/ast_queues/log');
+          <% i += 1 %>
+        <% end %>
+        <% if admin? || (accountant? && session[:acc_manage_pbx_pools].to_i > 0) %>
+          addons_menu.add(<%= i %>, <%= pbx_index %>, '<%= _('Pbx_pools') %>', '<%= Web_Dir %>/pbx_functions/pbx_pools_list');
+          <% i += 1 %>
+        <% end %>
+        <% if admin? || (accountant? && session[:acc_manage_blf].to_i > 0) %>
+        addons_menu.add(<%= i %>, <%= pbx_index %>, '<%= _('BLF') %>', '<%= Web_Dir %>/blf/list');
+        <% i += 1 %>
+        <% end %>
+        <% if admin? || (accountant? && session[:acc_manage_ivr].to_i > 0) %>
+          addons_menu.add(<%= i %>, <%= pbx_index %>, '<%= _('IVR') %>', '<%= Web_Dir %>/ivr');
+          <% i += 1 %>
+          addons_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Timeperiods') %>', '<%= Web_Dir %>/ivr_time_periods');
+          <% i += 1 %>
+        <% end %>
+      <% end %>
+      <% if provider_billing_active? && admin? %>
+        addons_menu.add(<%= i %>, <%= si %>, '<%= _('Provider_billing') %>', '<%= Web_Dir %>/providers/billing');
+        <% i += 1 %>
+      <% end %>
+
+      <% if rec_active? %>
+        <% if (show_recordings? && session[:acc_recordings_manage].to_i > 0) || admin? %>
+          addons_menu.add(<%= i %>, <%= si %>, '<%= _('Recordings') %>', '<%= Web_Dir %>/recordings/recordings', '', '', '', '');
+          <% i += 1 %>
+              addons_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Settings') %>', '<%= Web_Dir %>/functions/recordings_settings');
+            <% i += 1 %>
+            addons_menu.add(<%= i %>, <%= i-2 %>, '<%= _('users') %>', '<%= Web_Dir %>/recordings/list_users');
+            <% i += 1 %>
+              addons_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Quality_Test') %>', '<%= Web_Dir %>/recordings/quality_test');
+              <% i += 1 %>
+        <% end %>
+      <% end %>
+      <% if accountant? && session[:acc_manage_resellers].to_i > 0 %>
+      addons_menu.add(<%= i %>, <%= si %>, '<%= _('Resellers') %>', '<%= Web_Dir %>/stats/resellers');
+      <% i += 1 %>
+      addons_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Common_use_providers') %>', '<%= Web_Dir %>/common_use_providers');
+      <% i += 1 %>
+      addons_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Settings') %>', '<%= Web_Dir %>/resellers/settings');
+      <% i += 1 %>
+      addons_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Reseller_permissions') %>', '<%= Web_Dir %>/permissions/list?group_type=reseller');
+      <% i += 1 %>
+       <% elsif admin? %>
+       addons_menu.add(<%= i %>, <%= si %>, '<%= _('Resellers') %>', '<%= Web_Dir %>/stats/resellers');
+       <% i += 1 %>
+       addons_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Common_use_providers') %>', '<%= Web_Dir %>/common_use_providers');
+       <% i += 1 %>
+       addons_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Settings') %>', '<%= Web_Dir %>/resellers/settings');
+       <% i += 1 %>
+       addons_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Reseller_permissions') %>', '<%= Web_Dir %>/permissions/list?group_type=reseller');
+       <% i += 1 %>
+        <% if sms_active?%>
+          addons_menu.add(<%= i %>, <%= si %>, '<%= _('SMS') %>', '<%= Web_Dir %>/sms/users');
+          <% i += 1 -%>
+          <% a = i-1 -%>
+          <% if admin? %>
+            addons_menu.add(<%= i %>, <%= a %>, '<%= _('Settings') %>', '<%= Web_Dir %>/functions/sms_settings');
+            <% i += 1 -%>
+          <% end %>
+          addons_menu.add(<%= i %>, <%= a %>, '<%= _('Providers') %>', '<%= Web_Dir %>/sms/providers');
+          <% i += 1 -%>
+          addons_menu.add(<%= i %>, <%= a %>, '<%= _('Lcr') %>', '<%= Web_Dir %>/sms/lcrs');
+          <% i += 1 -%>
+          addons_menu.add(<%= i %>, <%= a %>, '<%= _('Mass_SMS') %>', '<%= Web_Dir %>/smsautodialer/user_campaigns');
+          <% i += 1 -%>
+        <% end %>
+      <% end %>
+      $("addons_menu_div").innerHTML = addons_menu.toString();
+  </script>
+<% end %>

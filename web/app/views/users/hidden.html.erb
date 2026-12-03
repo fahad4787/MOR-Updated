@@ -1,0 +1,62 @@
+
+
+<%= form_tag action: params[:action] do %>
+   <%= render 'search',
+        options: @options,
+        search: @search,
+        roles: @roles,
+        responsible_accountants: @responsible_accountants,
+        action: :hidden
+  %>
+<% end %>
+<br/>
+<table width="100%">
+  <tr>
+    <% unless (session[:usertype] == "accountant" and (session[:acc_user_create].to_i == 0 or session[:acc_user_create].to_i == 1)) %>
+        <td><%= link_to b_add + _('Add_new_user'), :action => 'new' %></td>
+    <% end %>
+  </tr>
+</table>
+<br/>
+<%= page_select_header(@options[:page], @total_pages, nil, @options) %>
+
+<div align="center">
+  <table width="100%" class="maintable">
+    <tr>
+      <th align="left"> <%= nice_list_order('acc', _('Acc'), @options) %></th>
+      <th align="left"> <%= nice_list_order('username', _('Username'), @options) %></th>
+      <% if ['admin', 'accountant'].include?(current_user.usertype) %>
+          <th align="left"><%= nice_list_order('usertype', _('Usertype'), @options) %></th>
+      <% end %>
+      <th align="left">  <%= nice_list_order('user', _('User'), @options) %></th>
+      <th align="left">  <%= nice_list_order('account_type', _('ID'), @options) %></th>
+      <% if can_see_finances? -%>
+          <th align="right"> <%= nice_list_order('balance', _('Balance'), @options) %></th>
+      <% end -%>
+      <th align="center"></th>
+      <th colspan=14></th>
+    </tr>
+
+    <% @users.each_with_index { |user, i| %>
+        <% user.blocked.to_i == 0 ? text_class="n" : text_class="n_disabled" %>
+
+        <tr class="row<%= (i % 2 + 1).to_s %>">
+          <td id="id_<%= user.id %>" align="left" class="<%= text_class %>"> <%= h user.id %>      </td>
+          <td id="username_<%= user.id %>" align="left" class="<%= text_class %>"> <%= h user.username %>      </td>
+          <% if ['admin', 'accountant'].include?(current_user.usertype) %>
+              <td id="usertype_<%= user.id %>" align="left" class="<%= text_class %>"> <%= h user.usertype %>      </td>
+          <% end %>
+          <td id="name_<%= user.id %>" align="left" class="<%= text_class %>"> <%= user.first_name %> <%= user.last_name %>      </td>
+
+          <td id="postpaid_<%= user.id %>" align="left" class="<%= text_class %>">
+            <%= _('Prepaid') if user.postpaid != 1 %>  <%= _('Postpaid') if user.postpaid == 1 %>
+          </td>
+          <% if can_see_finances? -%>
+              <td id="balance_<%= user.id %>" align="right" class="<%= text_class %>"> <%= nice_number user.balance %> </td>
+          <% end -%>
+
+          <%= render '/layouts/user_buttons', :user => user %>
+        </tr>
+    <% } %>
+  </table>
+</div>

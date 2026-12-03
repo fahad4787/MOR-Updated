@@ -1,0 +1,50 @@
+<%= form_tag action: :pbx_server_add do %>
+    <table width="100%" class="maintable">
+      <tr>
+        <th align="left"><%= _('ID') %></th>
+        <th align="left"><%= _('Server_IP') %></th>
+        <th align="left"><%= _('Realm') %></th>
+        <th align="left"><%= _('Ssh_username') %></th>
+        <th align="left"><%= _('Ssh_secret') %></th>
+        <th align="left"><%= _('PBX_Username') %></th>
+        <th align="left"><%= _('PBX_Secret') %></th>
+        <th align="left"><%= _('PBX_Account_Name') %></th>
+        <th align="left"><%= _('Comment') %></th>
+        <% unless @pbx_servers.empty? %>
+            <th align="left"><%= _('ACL') %></th>
+        <% end %>
+        <th></th>
+        <th></th>
+      </tr>
+      <% @pbx_servers.each_with_index { |serv, index| %>
+          <tr class="row<%= (index % 2 + 1).to_s %>">
+            <td id="server_id_<%= serv.id %>"><%= h serv.id %></td>
+            <td id="server_ip_<%= serv.id %>"><%= h serv.server_ip %></td>
+            <td id="hostname_<%= serv.id %>"><%= h serv.hostname %></td>
+            <td id="ssh_username_<%= serv.id %>"><%= h serv.ssh_username %></td>
+            <td id="ssh_secret_<%= serv.id %>"><%= h serv.ssh_secret %></td>
+            <td id="pbx_username_<%= serv.id %>"><%= h serv.pbx_username %></td>
+            <td id="pbx_secret_<%= serv.id %>"><%= h serv.pbx_secret %></td>
+            <td id="pbx_account_name_<%= serv.id %>"><%= h serv.pbx_account_name %></td>
+            <td id="comment_<%= serv.id %>"><%= h serv.comment %></td>
+            <td id="acl_<%= serv.id %>" align="center"><%= link_to b_details, {action: :acl, id: serv.id} %></td>
+            <td id="edit_<%= serv.id %>" align="center"><%= link_to b_edit, {action: :pbx_servers_edit, id: serv.id}, {id: "edit_link_#{serv.id}"} %></td>
+            <td id="delete_<%= serv.id %>" align="center"><%= link_to b_delete, {action: :pbx_server_destroy, id: serv.id}, {data: {confirm: _('are_you_sure')}, method: :post, id: "delete_link_#{serv.id}"} %></td>
+          </tr>
+      <% } %>
+
+      <tr>
+        <th></th>
+        <th align="left"><%= text_field_tag 'server_ip', '', class: 'input', size: 17, maxlength: 30 %></th>
+        <th align="left"><%= text_field_tag 'hostname', '', class: 'input', size: 17, maxlength: 20 %></th>
+        <th align="left"><%= text_field_tag 'ssh_username', '', class: 'input', size: 17, maxlength: 30 %></th>
+        <th align="left"><%= text_field_tag 'ssh_secret', '', class: 'input', size: 17, maxlength: 30 %></th>
+        <th align="left"><%= text_field_tag 'pbx_username', '', class: 'input', size: 17, maxlength: 30 %></th>
+        <th align="left"><%= text_field_tag 'pbx_secret', '', class: 'input', size: 17, maxlength: 30 %></th>
+        <th align="left"><%= text_field_tag 'pbx_account_name', '', class: 'input', size: 17, maxlength: 30 %></th>
+        <th align="left"><%= text_field_tag 'comment', '', class: 'input', size: 17, maxlength: 30 %></th>
+        <%= hidden_field_tag :server_type, 'pbx' %>
+        <th align="center" colspan=3><%= image_submit_tag 'icons/add.png', title: _('Add') %></th>
+      </tr>
+    </table>
+<% end %>

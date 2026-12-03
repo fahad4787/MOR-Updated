@@ -1,0 +1,115 @@
+<%= javascript_include_tag 'google_charts/loader.js' %>
+
+<div align="left" class="nb">
+  <%= form_tag action: :campaign_statistics do %>
+    <table class="bordered">
+      <tr>
+        <td>
+          <table class="simple">
+            <tr>
+              <td>
+                <%= _('From') %>:
+              </td>
+              <td>
+                <%= select_datetime(Time.mktime(session[:year_from], session[:month_from], session[:day_from],
+                  session[:hour_from], session[:minute_from]), :end_year => Date.today.year + 1, prefix: 'date_from',
+                  use_month_numbers: false)
+                %>
+              </td>
+              <% if @options[:show_clear] %>
+                <td valign="top">
+                  <%= (link_to b_cross + _('Clear_search'), action: :campaign_statistics, clear: 1) %>
+                </td>
+              <% end %>
+            </tr>
+            <tr>
+              <td>
+                <%= _('Till') %>:
+              </td>
+              <td>
+                <%= select_datetime(Time.mktime(session[:year_till], session[:month_till], session[:day_till],
+                  session[:hour_till], session[:minute_till]), end_year: Date.today.year + 1, prefix: 'date_till',
+                  use_month_numbers: false)
+                %>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <%= _('Campaign') %>:
+              </td>
+              <td>
+                <%= select_tag(:campaign_id, options_for_select([['None', '-1']] + @all_campaigns.map { |c| [c.name, c.id] },
+                  @campaign_id), style: 'max-wdith:155px;width:155px')
+                %>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          </br>
+          <%= submit_tag(_('Search'), data: { disable_with: _('Processing..') }) %>
+        </td>
+      </tr>
+    </table>
+  <% end %>
+</div>
+<br/>
+<br/>
+
+<% if @campaign_id.to_i > 0  %>
+  <table class="maintable">
+    <tr class="row1">
+      <th id="name"><%= _('Campaign_name') %>:</th>
+      <td id="campaign_name" class="no_wrap" align="center" WIDTH="30%">
+        <%= @campaing_stat.name if @campaing_stat %>
+      </td>
+    </tr>
+    <tr>
+      <th id="numbers"><%= _('Total_numbers') %>:</th>
+      <td id="total_numbers" align="center"><%= @numbers if @numbers %></td>
+    </tr>
+    <tr class="row1">
+      <th id="dialed"><%= _('Failed') %>:</th>
+      <td id="dialed_value" align="center"><%= @dialed if @dialed %></td>
+    </tr>
+    <tr>
+      <th id="completed"><%= _('Completed') %>:</th>
+      <td id="completed_value" align="center"><%= @complete if @complete %></td>
+    </tr>
+  </table>
+  <br/>
+  <br/>
+  <% if @numbers > 0 %>
+    <% if @res.present? && @res.count.to_i > 0 %>
+      <table width="100%">
+        <div id="sms_chart"></div>
+        <script type="text/javascript">
+          $j(document).ready(function ($) {
+            google.charts.load('42', {packages: ['corechart', 'bar']});
+            google.charts.setOnLoadCallback(drawSMSChart);
+
+            function drawSMSChart() {
+              var data = new google.visualization.DataTable();
+              data.addColumn('string', 'Date');
+              data.addColumn('number', '');
+              data.addColumn({type: 'string', role: 'tooltip'});
+              data.addRows(<%= raw @calls_graph %>);
+
+              var options = {
+                title: "<%= _('SMS_messages') %>",
+                legend: 'none'
+              };
+
+              var chart = new google.visualization.ColumnChart(document.getElementById('sms_chart'));
+              chart.draw(data, options);
+            }
+          });
+        </script>
+      </table>
+    <% end %>
+  <% end %>
+  <% else %>
+    <b><%= _('Choose_campaign') %></b>
+<% end %>

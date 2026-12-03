@@ -1,0 +1,391 @@
+<tr>
+  <td height="20"></td>
+</tr>
+<tr <%= tooltip(_('CallerID'), _('Device_CallerID_Explanation')) %>>
+  <td class="bottom_border"><b><%= _('CallerID') %></b></td>
+</tr>
+<tr>
+  <td height="10"></td>
+</tr>
+<tr>
+  <td valign="top">
+    <table class="simple">
+      <% if !(session[:usertype] == 'accountant' and session[:acc_device_edit_opt_3] != 2) %>
+          <tr>
+            <td id="cid_name_name">
+              <%= _('Name') %>:&nbsp;
+              <span id="cid_name_value"><%= text_field_tag 'cid_name', cid_name, "class" => "input" %></span>
+            </td>
+          </tr>
+      <% else %>
+          <% if session[:usertype] == 'accountant' and session[:acc_device_edit_opt_3] == 1 %>
+              <tr>
+                <td id="cid_name_name"><%= _('Name') %>:&nbsp;<span id="cid_name_value"><%= cid_name %></span></td>
+              </tr>
+          <% end %>
+      <% end %>
+
+      <% if !(session[:usertype] == 'accountant' and session[:acc_device_edit_opt_4] != 2) %>
+          <tr>
+            <td height="10"></td>
+          </tr>
+          <tr id='id_device_caller_id_number_1'>
+            <td>
+              <%= radio_button_tag('device_caller_id_number', 1, device_caller_id_number.to_i == 1, :onchange => 'disable_radio_buttons(this.id)') %>
+              &nbsp;<%= _('Number') %>: <%= text_field_tag 'cid_number', cid_number, "class" => "input", :onchange => 'disable_3(this.value)' %>
+            </td>
+          </tr>
+
+          <% if params[:action].to_s != 'default_device' %>
+            <tr id='id_device_caller_id_number_2' <%= tooltip(_('No_DID_assigned_to_Device'), _('No_DID_assigned_to_Device')) if !device_dids_numbers or device_dids_numbers.size.to_i == 0 %> >
+              <td>
+                <%= radio_button_tag('device_caller_id_number', 2, device_caller_id_number.to_i == 2, :disabled => !(device_dids_numbers and device_dids_numbers.size.to_i > 0), :onchange => "disable_radio_buttons(this.id);change_cid_value($('device_number_from_did').value)") %>
+                &nbsp;<%= _('Number_from_DID') %>: <%= select_tag 'device_number_from_did', options_for_select(device_dids_numbers, cid_number.to_s), :onchange => 'change_cid_value(this.value)' %>
+              </td>
+            </tr>
+            <tr id='id_device_caller_id_number_3' <%= tooltip(_('No_DID_assigned_to_Device'), _('No_DID_assigned_to_Device')) if !device_dids_numbers or device_dids_numbers.size.to_i == 0 %> >
+              <td>
+                <%= radio_button_tag('device_caller_id_number', 3, device_caller_id_number.to_i == 3, :disabled => !(device_dids_numbers and device_dids_numbers.size.to_i > 0), :onchange => 'disable_radio_buttons(this.id)') %>
+                &nbsp;<%= _('Control_by_DIDs_(CID_from_DIDs)') %>
+              </td>
+            </tr>
+            <tr id='id_device_caller_id_number_4' <%= tooltip(_('No_CID_assigned_to_Device'), _('No_CID_assigned_to_Device')) if !device_cids or device_cids.size.to_i == 0 %> >
+              <td>
+                <%= radio_button_tag('device_caller_id_number', 4, device_caller_id_number.to_i == 4, :disabled => !(device_cids and device_cids.size.to_i > 0), :onchange => "disable_radio_buttons(this.id);change_cid_value($('device_number_cid_from_did').value)") %>
+                &nbsp;<%= _('Control_by_CIDs') %>: <%= select_tag 'control_callerid_by_cids', options_for_select(device_cids, device.control_callerid_by_cids.to_i) %>
+              </td>
+            </tr>
+            <tr id='id_device_caller_id_number_5' >
+              <td>
+                <%= radio_button_tag('device_caller_id_number', 5, device_caller_id_number.to_i == 5, :onchange => 'disable_radio_buttons(this.id)') %>
+                &nbsp;<%= _('Control_by_Destination') %>
+              </td>
+            </tr>
+            <% if admin? || reseller? %>
+              <tr id='id_device_caller_id_number_7' >
+                <td>
+                  <%= radio_button_tag('device_caller_id_number', 7, device_caller_id_number.to_i == 7, disabled: number_pools.blank?, onchange: 'disable_radio_buttons(this.id)') %>
+                  &nbsp;<%= _('Random_Number_from_Number_Pool') %>: <%= select_tag 'callerid_number_pool_id', options_for_select(number_pools, device.callerid_number_pool_id.to_i) %>
+                  <table id="id_device_caller_id_number_7_random_type" style="padding-left: 20px; display: <%= device_caller_id_number.to_i == 7 ? 'show' : 'none' %>;">
+                    <tr>
+                      <td>
+                        <%= radio_button_tag('callerid_number_pool_type', 'random', device_callerid_number_pool_type.to_s != 'pseudorandom') %>&nbsp;<%= _('Random') %>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <%= radio_button_tag('callerid_number_pool_type', 'pseudorandom', device_callerid_number_pool_type.to_s == 'pseudorandom') %>&nbsp;<%= _('Pseudorandom_with_Deviation') %>:&nbsp;
+                        <%= text_field_tag 'callerid_number_pool_deviation', device_callerid_number_pool_deviation.blank? ? 5 : device_callerid_number_pool_deviation.to_i, class: 'input', size: 8, disabled: device_callerid_number_pool_type.to_s != 'pseudorandom' %>
+                      </td>
+                    </tr>
+                  </table>
+                  <script type='text/javascript'>
+                      Event.observe(window, 'load', function() {
+                          ['callerid_number_pool_type_random', 'callerid_number_pool_type_pseudorandom'].each(function(radio_button){
+                              Event.observe(radio_button, 'change', function(event) {
+                                  if (event.target.checked && event.target.value == 'random') {
+                                      $('callerid_number_pool_deviation').disabled = true
+                                  } else {
+                                      $('callerid_number_pool_deviation').disabled = false
+                                  }
+                              });
+                          });
+                      });
+                  </script>
+                </td>
+              </tr>
+            <% end %>
+
+            <tr id='id_device_caller_id_number_6' >
+              <td>
+                <%= radio_button_tag('device_caller_id_number', 6, cid_number.to_s == 'unknown', :onchange => 'disable_radio_buttons(this.id);change_cid_value("unknown")') %>
+                &nbsp;<%= _('unknown') %>
+              </td>
+            </tr>
+
+            <% if device_type == 'SIP' %>
+              <tr style="display:<%= cid_number.to_s == 'unknown' ? '' : 'none' %>" id="rpid_header_number">
+                <td><%= _('SIP_RPID_Header_Number') %>:
+                  <table>
+                    <tr>
+                      <td><%= radio_button_tag('rpid_header_type', 0, device.custom_rpid_off?) %></td>
+                      <td><%= _('_off') %></td>
+                    </tr>
+                    <tr>
+                      <td><%= radio_button_tag('rpid_header_type', 1, device.custom_rpid_from?) %></td>
+                      <td><%= _('Use_SIP_FROM_Header') %></td>
+                    </tr>
+                    <tr>
+                      <td><%= radio_button_tag('rpid_header_type', 2, device.custom_rpid_manual?) %></td>
+                      <td>
+                        <%= _('Manual') %>:&nbsp;
+                        <%= text_field_tag(:custom_rpid_number, device.custom_rpid_manual? ? device.custom_rpid_number : '') %>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <tr style="display:<%= cid_number.to_s == 'unknown' ? '' : 'none' %>" id="pai_header_number">
+                <td><%= _('SIP_PAI_Header_Number') %>:
+                  <table>
+                    <tr>
+                      <td><%= radio_button_tag('pai_header_type', 0, device.custom_pai_off?) %></td>
+                      <td><%= _('_off') %></td>
+                    </tr>
+                    <tr>
+                      <td><%= radio_button_tag('pai_header_type', 1, device.custom_pai_from?) %></td>
+                      <td><%= _('Use_SIP_FROM_Header') %></td>
+                    </tr>
+                    <tr>
+                      <td><%= radio_button_tag('pai_header_type', 2, device.custom_pai_manual?) %></td>
+                      <td>
+                        <%= _('Manual') %>:&nbsp;
+                        <%= text_field_tag(:custom_pai_number, device.custom_pai_manual? ? device.custom_pai_number : '') %>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <tr id='id_device_caller_id_number_8' >
+                <td>
+                  <%= radio_button_tag('device_caller_id_number', 8, device_caller_id_number.to_i == 8) %>
+                  &nbsp;<%= _('Copy_name_to_number') %>
+                </td>
+              </tr>
+            <% end %>
+
+            <script type='text/javascript'>
+                function disable_radio_buttons(id) {
+                    if (id == 'device_caller_id_number_6') {
+                      $('cid_number').readOnly = true;
+                      <% if device_type == 'SIP' %>
+                        $('rpid_header_number').style.display = '';
+                        $('pai_header_number').style.display = '';
+                        var cid_num = $('cid_number').value;
+                        if (cid_num.length > 0 && cid_num != 'unknown') {
+                          $('pai_header_type_2').checked = 'checked';
+                          $('custom_pai_number').value = $('cid_number').value;
+                          $('rpid_header_type_2').checked = 'checked';
+                          $('custom_rpid_number').value = $('cid_number').value;
+                        }
+                      <% end %>
+                    } else {
+                      <% if device_type == 'SIP' %>
+                        if ($('device_caller_id_number_6').checked) {
+                          $('rpid_header_number').style.display = '';
+                          $('pai_header_number').style.display = '';
+                        } else {
+                          $('rpid_header_number').style.display = 'none';
+                          $('pai_header_number').style.display = 'none';
+                        }
+                      <% end %>
+                    }
+                    <% if admin? || reseller? %>
+                      if (id == 'device_caller_id_number_7') {
+                        $('device_number_from_did').disabled = true;
+                        $('control_callerid_by_cids').disabled = true;
+                        $('callerid_number_pool_id').disabled = false;
+                        $('cid_number').readOnly = true;
+                      }
+                    <% end %>
+                    if (id == 'device_caller_id_number_4') {
+                        $('device_number_from_did').disabled = true;
+                        $('control_callerid_by_cids').disabled = false;
+                        <% if admin? || reseller? %>
+                          $('callerid_number_pool_id').disabled = true;
+                        <% end %>
+                        $('cid_number').readOnly = true;
+                    }
+                    if (id == 'device_caller_id_number_2') {
+                        $('device_number_from_did').disabled = false;
+                        $('control_callerid_by_cids').disabled = true;
+                        <% if admin? || reseller? %>
+                          $('callerid_number_pool_id').disabled = true;
+                        <% end %>
+                        $('cid_number').readOnly = true;
+                    }
+                    if (id == 'device_caller_id_number_1') {
+                        $('device_number_from_did').disabled = true;
+                        $('control_callerid_by_cids').disabled = true;
+                        <% if admin? || reseller? %>
+                          $('callerid_number_pool_id').disabled = true;
+                        <% end %>
+                        $('cid_number').readOnly = false;
+                    }
+                    if (id != 'device_caller_id_number_7' && id != 'device_caller_id_number_4' && id !== 'device_caller_id_number_2' && id !== 'device_caller_id_number_1') {
+                        $('device_number_from_did').disabled = true;
+                        $('control_callerid_by_cids').disabled = true;
+                        <% if admin? || reseller? %>
+                          $('callerid_number_pool_id').disabled = true;
+                        <% end %>
+                        $('cid_number').readOnly = true;
+                    }
+                    <% if admin? || reseller? %>
+                    if (id == 'device_caller_id_number_7') {
+                        $('id_device_caller_id_number_7_random_type').style.display = '';
+                    } else {
+                        $('id_device_caller_id_number_7_random_type').style.display = 'none';
+                    }
+                    <% end %>
+                    disable_3($('cid_number').value);
+                }
+                function change_cid_value(val) {
+                    $('cid_number').value = val;
+                }
+                function disable_3(value) {
+                    if (value !== '') {
+                        $('device_caller_id_number_3').disabled = true;
+                    }
+                    else {
+                        $('device_caller_id_number_3').disabled = <%= device_dids_numbers.try(:size).to_i == 0 %>;
+                    }
+                }
+                disable_radio_buttons('device_caller_id_number_<%= device_caller_id_number %>');
+                disable_3($('cid_number').value);
+            </script>
+        <% end %>
+      <% else %>
+          <% if session[:usertype] == 'accountant' and session[:acc_device_edit_opt_4] == 1 %>
+              <tr>
+                <td id="cid_number_name"><%= _('Number') %>:</td>
+                <td id="cid_number_value"><%= cid_number %></td>
+              </tr>
+          <% end %>
+      <% end %>
+      <tr <%= tooltip(_('Use_ANI_if_available_fo_CallerID'), h(_('ANI_Explanation'))) %> >
+        <td nowrap><%= _('Use_ANI_if_available_fo_CallerID') %>:</td>
+        <td>
+          <%= radio_button_tag('device[use_ani_for_cli]', '0', (not device.use_ani_for_cli)) %> <%= _('_No') %>
+          <%= radio_button_tag('device[use_ani_for_cli]', '1', device.use_ani_for_cli) %> <%= _('_Yes') %>
+        </td>
+      </tr>
+      <tr <%= tooltip(_('Incoming_Call_CallerID_Presentation'), h(_('Incoming_Call_CallerID_Presentation_device_advanced_info'))) %>>
+        <td nowrap><%= _('Incoming_Call_CallerID_Presentation') %>:</td>
+        <td>
+          <%= select_tag 'device[calleridpres]', options_for_select([[_('None'), nil]]+Device.calleridpresentation, device.calleridpres.to_s) %>
+        </td>
+      </tr>
+      <% if ['SIP','IAX2', 'dahdi', 'H323'].include? device_type %>
+        <tr <%= tooltip(_('Block_callerid_if__number__simultaneous_calls_come_from_it'), _('Block_callerid_if__number__simultaneous_calls_come_from_it_device_advanced_info')) %>>
+          <td>
+            <%= _('Block_callerid_if') %>
+            <%= text_field_tag 'device[block_callerid]', device.block_callerid, disabled: (not device.block_callerid?), size: 3, class: 'input'  %>
+            <%= _('simultaneous_calls_come_from_it') %>:
+          </td>
+          <td>
+            <%= radio_button_tag('block_callerid_enable', "no",  (not device.block_callerid?)) %> <%= _('_No') %>
+            <%= radio_button_tag('block_callerid_enable', "yes", device.block_callerid?) %> <%= _('_Yes') %>
+          </td>
+        </tr>
+        <script type='text/javascript' >
+            /*after window loads register event listener on two radio buttons
+             (block_callerid_enable_yes, block_callerid_enable_no). if 'yes' radio
+             button is checked enable block_callerid input box and set default value
+             to 2 else if 'no' radio button is checked disable block_callerid input
+             box and set it to empty string.*/
+            Event.observe(window, 'load', function() {
+                ['block_callerid_enable_yes','block_callerid_enable_no'].each(function(radio_button){
+                    Event.observe(radio_button, 'change', function(event) {
+                        var block_clid_enabled = (event.target.checked && event.target.value == 'yes')
+                        $('device_block_callerid').disabled = (!block_clid_enabled)
+                        $('device_block_callerid').value = (block_clid_enabled ? '2' : '')
+                    });
+                });
+            });
+        </script>
+     <% end %>
+     <% if device_type == 'SIP' %>
+        <% if admin? || reseller? %>
+            <% fake_cid = device.valid_cid_number_pool_id.to_i != 0 && device.fake_number_pool_id.to_i != 0 %>
+            <tr <%= tooltip(_('Use_random_Number_when_CallerID_is_invalid'), _('Use_random_Number_when_CallerID_is_invalid_device_advanced_info')) %>>
+              <td><%= _('Use_random_Number_when_CallerID_is_invalid') %>:</td>
+              <td>
+                <%= radio_button_tag('fake_cid', '0', !fake_cid, class: 'fake_cid') %>
+                <%= _('_No') %>
+                <%= radio_button_tag('fake_cid', '1', fake_cid, class: 'fake_cid') %>
+                <%= _('_Yes') %>
+              </td>
+            </tr>
+            <tr class="fake_cid_row" style="display:none" <%= tooltip('', _('You_have_to_create_Number_Pool')) if number_pools.empty? %>>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;<%= _('Number_Pool_with_valid_CallerIDs') %>:</td>
+              <td>
+                <%=
+                    select_tag(
+                            'valid_cid_number_pool_id',
+                            options_for_select(
+                                    number_pools.map { |pool| [pool[0], pool[1]] },
+                                    device.valid_cid_number_pool_id.to_i
+                            ),
+                            disabled: number_pools.empty?,
+                            style: 'width:150px;'
+                    )
+                %>
+              </td>
+            </tr>
+            <tr class="fake_cid_row" style="display:none" <%= tooltip('', _('You_have_to_create_Number_Pool')) if number_pools.empty? %>>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;<%= _('Random_Number_from_Number_Pool') %>:</td>
+              <td>
+                <%=
+                    select_tag(
+                            'fake_number_pool_id',
+                            options_for_select(
+                                    number_pools.map { |pool| [pool[0], pool[1]] },
+                                    device.fake_number_pool_id.to_i
+                            ),
+                            disabled: number_pools.empty?,
+                            style: 'width:150px;'
+                    )
+                %>
+              </td>
+            </tr>
+            <script type="text/javascript">
+                jQuery(document).ready(function($){
+                    var fake_cid = $(".fake_cid_row");
+                    fake_cid.toggle($("#fake_cid_1").is(":checked"));
+                    $(".fake_cid").on("change", function() {
+                        fake_cid.toggle($(this).val() == 1)
+                    });
+                });
+            </script>
+        <% end %>
+     <% end %>
+     <% if ['SIP', 'IAX2'].include? device_type %>
+        <tr <%= tooltip(_('Emergency_CallerID'), "#{number_pools.empty? ? "<i>#{_('You_have_to_create_Number_Pool')}</i><br/><br/>" : ''}#{_('Emergency_CallerID_device_advanced_info')}") %>>
+          <td><%= _('Emergency_CallerID') %>:</td>
+          <td>
+            <%= text_field_tag 'device[emergency_callerid]', device.emergency_callerid, :size => 30, "class" => "input", disabled: number_pools.empty? %>
+          </td>
+        </tr>
+        <tr <%= tooltip(_('Emergency_CallerID_Number_Pool'), "#{number_pools.empty? ? "<i>#{_('You_have_to_create_Number_Pool')}</i><br/><br/>" : ''}#{_('Emergency_CallerID_Number_Pool_device_advanced_info')}") %>>
+          <td><%= _('Emergency_CallerID_Number_Pool') %>:</td>
+          <td>
+            <%=
+                select_tag(
+                        'emergency_callerid_pool_id',
+                        options_for_select(
+                                number_pools.map { |pool| [pool[0], pool[1]] },
+                                device.emergency_callerid_pool_id.to_i
+                        ),
+                        disabled: (number_pools.empty? || device.emergency_callerid.empty?),
+                        style: 'width:150px;'
+                )
+            %>
+          </td>
+        </tr>
+        <script type="text/javascript">
+            jQuery(document).ready(function($) {
+                $("#device_emergency_callerid").on("keyup", function() {
+                    var emergency_callerid_pool = $("#emergency_callerid_pool_id");
+
+                    if ($(this).val().length > 0) {
+                        emergency_callerid_pool.prop('disabled', false);
+                    } else {
+                        emergency_callerid_pool.prop('disabled', true);
+                    }
+                });
+            });
+        </script>
+    <% end %>
+    </table>
+  </td>
+</tr>

@@ -1,0 +1,26 @@
+<% if @user && (@user.is_reseller? || @user.is_partner?) %>
+    <%= render('shared/live_search_field',
+               object: params["s_user_#{@tier}".to_sym].to_s,
+               object_id: params["s_user_#{@tier}_id".to_sym] || -2,
+               object_name: "User_#{@tier}",
+               action_url: {
+                       controller: :users,
+                       action: :get_users_map,
+                       options: {user_owner: @user.id, hide_accountants: true}
+               }
+        )
+    %>
+    <script type="text/javascript">
+        $j("#user_<%= @tier %>_header").removeClass("invisible");
+        $j("#user_<%= @tier %>").removeClass("invisible");
+    </script>
+<% else %>
+    &nbsp;
+    <script type="text/javascript">
+        <% tier_level = @tier.last.to_i %>
+        <% for tier_level_index in tier_level..(tier_level+2) %>
+            $j("#user_<%= @tier[0..-2] + tier_level_index.to_s %>_header").addClass("invisible");
+            $j("#user_<%= @tier[0..-2] + tier_level_index.to_s %>").addClass("invisible");
+        <% end %>
+    </script>
+<% end %>

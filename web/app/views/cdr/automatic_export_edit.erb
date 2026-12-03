@@ -1,0 +1,5 @@
+<%= form_for :automatic_cdr_export, url: {action: :automatic_export_update, id: @automatic_cdr_export.id} do |f| %>
+    <%= render 'automatic_export_form', f: f, automatic_cdr_export: @automatic_cdr_export %>
+    <br/>
+    <%= submit_tag _('Save_changes'), data: {disable_with: _('Processing..')} %>
+<% end %>

@@ -1,0 +1,8 @@
+require_relative 'config/application'
+Rails.application.load_tasks
+
+# Kept from the old app: never drop the billing database by accident
+Rake::Task['db:drop'].clear
+task 'db:drop' do
+  puts 'You were just prevented from dropping your DB!'
+end

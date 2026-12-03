@@ -1,0 +1,235 @@
+<%= raw b_info + _('callback_did_restriction').html_safe unless callback_active? %>
+<br/><br/>
+    <%= form_tag :action => 'update', :id => dp do %>
+
+        <b style="font-size:14px;"><%= _('Callback_dialplan') %></b>
+        <br/>
+        <br/>
+        <p class="callback_p"><b><%= _('Name') %>
+          :</b> <%= text_field_tag 'dialplan[name]', dp.name, "class" => "input", :size => "30", :maxlength => "50" %>
+        </p>
+
+        <div class="callback_div">
+          <p class="callback_div_name"><%= _('Callback_Initiation_call') %></p>
+
+          <p class="callback_div_number">1.</p>
+
+          <p><b><%= b_call %> <%= _('Client_calls_to_such_number(s)/DID(s)_to_initiate_Callback') %>:</b></p>
+
+          <div id="new_ajax_did" style="font-size:11px;">
+            <% dids = dp.dids %>
+            <div class="<%= dids.size.to_i > 0 ? 'callback_did_1' : 'callback_did_0' %>">
+              <% if dids.size.to_i > 0 %>
+                <% if callback_active? %>
+                  <% for did in dids %>
+                    <%= link_to did.did, :controller => :dids, :action => "edit", :id => did.id %><br/>
+                  <% end %>
+                <% else %>
+                  <% for did in dids.limit(1) %>
+                    <%= link_to did.did, :controller => :dids, :action => "edit", :id => did.id %><br/>
+                  <% end %>
+                <% end %>
+              <% else %>
+                  <%= link_to b_warning + _('Assign_DID'), {:controller => :dids, :action => :list}, :id => "dp_not_assign_#{dp.id}" %>
+              <% end %>
+            </div>
+
+        <% if allow_add_cbdid %>
+        <span style="margin-top: -20px;">
+          <b><%= link_to_function(b_add + _('Add_new_DID'), "Element.toggle('add_new_did')") %></b>
+          <span id="add_new_did" style='display:none;'>
+            <% if free_dids and free_dids.size.to_i > 0 %>
+              <b><%= _('DID') %>:</b>
+              <select name="did_id" id="did_id">
+                <% for d in free_dids %>
+                    <option value=<%= d.id %>> <%= d.did %> </option>
+                <% end %>
+              </select>
+                <%= image_tag 'icons/check.png', :title => _('Assign'), :id => "assign_to_dp_callback", :onclick => "new Ajax.Updater('new_ajax_did', '#{Web_Dir}/dialplans/did_assign_to_dp?id=#{dp.id}&did_id=' + document.getElementById('did_id').value, {asynchronous:true, evalScripts:true, onComplete:function(request){Element.hide('spinner');}, onLoading:function(request){Element.show('spinner');}});Delete_did_options();" %>
+            <% else %>
+              <%= _('No_Dids_available_to_add') %>
+            <% end %>
+          </span>
+        </span>
+        <% end %>
+          </div>
+          <p><b><%= _('System_reads_Clients_CallerID_and_drops_(ends)_this_call') %></b></p>
+
+          <p><b><%= b_delete %> <%= _('Call ends with such Hangup Cause Code') %>
+            :</b> <%= render partial: '/layouts/hgc_end_select', locals: {:select_field_tag => "dialplan[data6]", :filed_value => dp.data6.to_i} %>
+          </p>
+        </div>
+        <p class="callback_arrow"></p>
+        <p class="callback_p"><b><%= _('After') %>
+          :</b> <%= text_field_tag 'dialplan[data2]', dp.data2, "class" => "input", :size => "10", :maxlength => "10" %>  <%= _('seconds') %>
+        </p>
+
+        <div class="callback_div">
+          <p class="callback_div_name"><%= _('Callback_to_the_Client') %></p>
+
+          <p class="callback_div_number">2.</p>
+
+          <p><b><%= b_call %> <%= _('System_calls_back_to_the_Client') %></b><br/>
+            <span class="callback_text">(<%= _('Using_Clients_CallerID_from_Initiation_Call_as_Destination') %>)</span>
+          </p>
+
+          <div>
+            <b><%= b_device %> <%= _('If_CB_call_owner_is_not_clear') %>:</b><br/>
+            <span class="callback_text">(<%= _('Initial_callback_device') %>)</span><br>
+            <div style="float: left">
+              <%= render 'shared/live_search_field', object: nice_user(initial_device_user), object_id: params[:s_user_id] || initial_device_user.try(:id) || '-2', object_name: 'user', action_url: {controller: :users, action: :get_users_map, options: {show_users_only: true} }, style: {class: 'input'} %>
+            </div>
+            <span id="s_device_span">
+            <% if initial_device_user %>
+              <%= select_tag("s_device", options_for_select(initial_device_user.devices.map { |dev| [nice_device(dev, {:image => false}), dev.id.to_s] }, initial_device.id.to_s)) %>
+            <% else %>
+                <%= select_tag("s_device", options_for_select({}, initial_device.try(:id).to_s)) %>
+            <% end %>
+            </span>
+            <div id="user_not_selected_info" style="display: none;">
+              <%= b_exclamation(style: 'vertical-align: bottom') + _('Please_select_User') %>
+            </div>
+            <div id="user_has_no_devices" style="display: none;">
+              <%= b_exclamation(style: 'vertical-align: bottom') + _('User_has_no_Devices') %>
+            </div>
+          </div>
+          <p>
+            <b><%= b_cli %> <%= _('System_uses_such_CallerID_on_the_call_to_the_Client') %>:</b><br/>
+            <%= text_field_tag 'dialplan[data5]', dp.data5, "class" => "input", :size => "20", :maxlength => "50" %>&nbsp;&nbsp;<br>
+            <span class="callback_text">(<%=raw _('If_field_is_left_empty_Callback_Device_CallerID_will_be_used') %>
+              )</span>
+          </p>
+
+          <p>
+            <b><%= _('Ask_Calling_Card_PIN_in_Call_LegA') %>&nbsp;<span <%= tooltip(_('Ask_card_data_after_callback'), _('Ask_card_data_after_callback_explanation')) %>><%= b_info %></span></b><br/>
+            <span class="callback_text">(<%= _('By_default_it_is_asked_in_Callback_initiation_call') %>)</span><br>
+        <span class="callback_text">
+          <%= radio_button_tag('dialplan[data4]', '0', (dp.data4 != "1")) %> <%= _('_No') %>
+          <%= radio_button_tag('dialplan[data4]', '1', (dp.data4 == "1")) %> <%= _('_Yes') %>
+        </span>
+          </p>
+        </div>
+        <p class="callback_arrow"></p>
+        <p class="callback_p"><b><%= b_user %> <%= _('Client_receives_the_Call_and_answers') %></b></p>
+
+        <div class="callback_div">
+          <p class="callback_div_name"><%= _('Callback_Action') %></p>
+
+          <p class="callback_div_number">3.</p>
+
+          <p><%= b_call %> <%= _('Call_is_sent_to_number/DID') %>:
+             <div>
+                  <%
+                    did = Did.where(:id => dp.data1.to_s).first
+                    did_val = did.did.to_s rescue ""
+                    dialplan = Dialplan.where(:id => did.dialplan_id).first rescue ""
+                    dialplan_name = dialplan.name.to_s rescue ""
+                    if !did.blank? and !dialplan_name.blank?
+                      dialplan_did_value = did_val << " - " << dialplan_name
+                    else
+                      dialplan_did_value = ""
+                    end
+                  %>
+                  <span style="position: relative;">
+                  <input title="DID live search" type="text" size="30" id="dialplan[data1]" name="dialplan[data1]" autocomplete="off" value="<%=raw dialplan_did_value %>" />
+                  <table id="did_list" style='margin-left:2px;margin-top:0px;position:absolute;min-width:100px;border-width: 1px;border-image: initial;-webkit-box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;background-clip: initial;background-color: rgb(255, 255, 255);background-position: initial initial;background-repeat: initial initial;'></table>
+                  </span>
+             </div>
+                   <script type='text/javascript'>
+                      Event.observe(window, 'load',  function() {
+                        Event.observe($('dialplan[data1]'), 'click', function(){
+                          if ($('dialplan[data1]').value == "") {
+                            $('did_list').innerHTML = "";
+                            <%=raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'empty_click=true'") %>
+                          }
+                            Event.observe($('dialplan[data1]'), 'keyup', function(){
+                              $('did_list').innerHTML = "";
+                              <%=raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'filter=callback&did_livesearch='+$('dialplan[data1]').value") %>
+                            });
+
+                            Event.observe($('did_list'), 'mouseover', function(){
+                              var el = document.getElementById('did_list').getElementsByTagName('td');
+                              for(var i=0;i<el.length;i++){
+                                  el[i].onclick=function(){
+                                      if (this.id != -2) {
+                                          document.getElementById('dialplan[data1]').value = this.innerHTML
+                                        <%= raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'did_livesearch='") %>
+                                      }
+                                  }
+                                  el[i].onmouseover=function(){
+                                      this.style.backgroundColor="#BBBBBB";
+                                  }
+                                  el[i].onmouseout=function(){
+                                      this.style.backgroundColor="rgb(255, 255, 255)";
+                                  }
+                              }
+                            });
+
+                        });
+                    });
+                    </script>
+          </p>
+        </div>
+
+        <br>
+        <p class="callback_p"><b><%= submit_tag _('Confirm'), data: { disable_with: _('Processing..') }, id: 'callback_submit' %></b</p>
+    <% end %>
+
+<script type="text/javascript">
+  disableCbAddSubmit();
+  hideShowExclamation();
+  new Form.Element.EventObserver('s_user', function(element, value) {
+    new Ajax.Updater(
+      's_device_span',
+      '<%= Web_Dir %>/devices/get_devices_for_search',
+      {
+        asynchronous:true,
+        evalScripts:true,
+        onComplete:function(request){
+          Element.hide('spinner');
+          hideShowExclamation();
+          disableCbAddSubmit();
+        },
+        onLoading:function(request){
+          Element.show('spinner');
+        },
+        parameters:'user_id=' + encodeURIComponent($('s_user_id').value) + '&dont_show_all=true'
+      }
+    )
+  })
+
+
+  function hideShowExclamation(){
+
+    var user_id = $("s_user_id");
+
+    var user_has_no_devices = $('user_has_no_devices');
+    var device_list_span = $('s_device_span');
+    var user_not_selected_info = $('user_not_selected_info');
+
+
+    if(user_id.value === '-2'){
+      user_has_no_devices.hide();
+      device_list_span.hide();
+      user_not_selected_info.show();
+    } else if ($('s_device').length === 0){
+      device_list_span.hide();
+      user_not_selected_info.hide();
+      user_has_no_devices.show();
+    } else {
+      user_has_no_devices.hide();
+      user_not_selected_info.hide();
+      device_list_span.show();
+    }
+  }
+
+  function disableCbAddSubmit(){
+    var submit = $('callback_submit');
+
+    if(($("s_user_id").value === '-2' || $('s_device').length === 0)){
+      submit.disabled = true;
+    } else {
+      submit.disabled = false;
+    }
+  }
+</script>

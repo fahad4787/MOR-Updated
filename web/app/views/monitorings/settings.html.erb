@@ -1,0 +1,73 @@
+<%= form_tag :action => :chanspy do %>
+    <table class="simple">
+
+      <tr>
+        <td width="20"></td>
+        <td colspan='5' class='bottom_border' ><b><%= _('Dynamic_blacklisting_settings') %></b></td>
+        <td width="20"></td>
+      </tr>
+      <tr><td><br/> </td></tr>
+      <tr>
+      </br>
+        <td width="20"></td>
+        <td colspan='1'><b><%= _('Blacklist_Feature_enabled') %>:</b></td>
+        <td><%= check_box_tag 'blacklist_enabled', 1, @blacklist_enabled %></td>
+      </tr>
+      <tr>
+        <td width="20"></td>
+        <td><b><%= _('Threshold_#') %>1:</b></td>
+        <td><%= text_field_tag 'default_routing_threshold', @default_routing_threshold, :size => "8" %></td>
+        <td width="20"></td>
+        <td><b><%= _('lcr') %>:</b></td>
+        <td><%= select_tag "default_blacklist_lcr", options_for_select([[_('None'), 0]] + @lcrs.map { |lcr| [lcr.name.to_s, lcr.id.to_s] }, @selected_lcr_1) %></td>
+      </tr>
+      <tr>
+        <td width="20"></td>
+        <td><b><%= _('Threshold_#') %>2:</b></td>
+        <td><%= text_field_tag 'default_routing_threshold_2', @default_routing_threshold_2, :size => "8" %></td>
+        <td width="20"></td>
+        <td><b><%= _('lcr') %>:</b></td>
+        <td><%= select_tag "default_blacklist_lcr_2", options_for_select([[_('None'), 0]] + @lcrs.map { |lcr| [lcr.name.to_s, lcr.id.to_s] }, @selected_lcr_2) %></td>
+      </tr>
+      <tr>
+        <td width="20"></td>
+        <td><b><%= _('Threshold_#') %>3:</b></td>
+        <td><%= text_field_tag 'default_routing_threshold_3', @default_routing_threshold_3, :size => "8" %></td>
+        <td width="20"></td>
+        <td><b><%= _('lcr') %>:</b></td>
+        <td><%= select_tag "default_blacklist_lcr_3", options_for_select([[_('None'), 0]] + @lcrs.map { |lcr| [lcr.name.to_s, lcr.id.to_s] }, @selected_lcr_3) %></td>
+      </tr>
+      <tr>
+        <td width="20"></td>
+        <td><b><%= _('Use_default_blacklisting_rules') %>:</b></td>
+        <td><%= check_box_tag 'default_bl_rules', 1, @default_bl_rules %></td>
+      </tr>
+      <tr>
+        <td width="20"></td>
+        <td colspan='2' class='bottom_border'><br/><b>Default scores:<b/></td>
+      </tr>
+      <tr><td><br/> </td></tr>
+      <tr>
+        <td width="20"></td>
+        <td><b><%= _('Default_SRC_Score') %>:</b></td>
+        <td><%= text_field_tag 'default_src_score', (@options[:default_src_score] || @default_src), :size => "8" %></td>
+      </tr>
+      <tr>
+        <td width="20"></td>
+        <td><b><%= _('Default_DST_Score') %>:</b></td>
+        <td><%= text_field_tag 'default_dst_score', (@options[:default_dst_score] || @default_dst), :size => "8" %></td>
+      </tr>
+      <tr>
+        <td width="20"></td>
+        <td><b><%= _('Default_IP_Score') %>:</b></td>
+        <td><%= text_field_tag 'default_ip_score', (@options[:default_ip_score] || @default_ip), :size => "8" %></td>
+      </tr>
+      <tr>
+        <tr><td><br/> </td></tr>
+        <td width="20"></td>
+          <td colspan='2'><%= submit_tag _('Save_changes'), data: { disable_with: _('Processing..') } %></td>
+      </tr>
+
+    </table>
+<% end %>
+<% session.delete(:ma_setting_options) %>

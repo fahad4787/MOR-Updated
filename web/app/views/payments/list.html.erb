@@ -1,0 +1,244 @@
+<script type="text/javascript">
+    Event.observe(window, 'load', function () {
+        var stype = $('s_ptype');
+
+        Event.observe(stype, 'change', function (evt) {
+            if (stype.value == 'Card') {
+                Element.setStyle($('card_details'), {display: 'inline'});
+                $('cards').show();
+                $$('#card_details input').each(function (el) {
+                    el.disabled = false;
+                });
+            } else {
+                Element.setStyle($('card_details'), {display: 'none'});
+                $('cards').hide();
+                $$('#card_details input').each(function (el) {
+                    el.disabled = true;
+                });
+            }
+        });
+    });
+</script>
+
+<%= form_tag action: :list do %>
+    <table id="search_details" class="bordered">
+      <tr>
+        <td>
+          <table class="simple">
+            <tr>
+              <td><%= _('From') %>:</td>
+              <td nowrap="true" colspan=5>
+                <%= select_datetime(
+                            Time.mktime(session[:year_from], session[:month_from], session[:day_from], session[:hour_from], session[:minute_from]),
+                            end_year: Date.today.year + 1, prefix: 'date_from', use_month_numbers: false
+                    )
+                %>
+              </td>
+              <td align="right">
+                <%= link_to b_cross + _('Clear_search'), action: :list, clear: 1 if payments_clear_search_on %>
+              </td>
+            </tr>
+            <tr>
+              <td><%= _('Till') %>:</td>
+              <td nowrap="true" colspan=5>
+                <%= select_datetime(
+                            Time.mktime(session[:year_till], session[:month_till], session[:day_till], session[:hour_till], session[:minute_till]),
+                            end_year: Date.today.year + 1, prefix: 'date_till', use_month_numbers: false
+                    )
+                %>
+              </td>
+            </tr>
+            <tr>
+              <td><%= _('Username') %>:</td>
+              <td><%= text_field_tag 's_username', @options[:s_username], class: 'input', size: 15, maxlength: 30 %></td>
+              <td><%= _('Provider_name') %>:</td>
+              <td><%= text_field_tag 's_provider', @options[:s_provider], class: 'input', size: 15, maxlength: 30 %></td>
+              <td><%= _('Status') %>:</td>
+              <td>
+                <select id="s_completed" name="s_completed" style="width:110px;">
+                  <option value='' <%= ' selected ' if @options[:s_completed] == '' %>><%= _('All') %></option>
+                  <option value='1' <%= ' selected ' if @options[:s_completed] == '1' %>><%= _('Completed') %></option>
+                  <option value='0' <%= ' selected ' if @options[:s_completed] == '0' %>><%= _('Not_Completed') %></option>
+                </select>
+              </td>
+            </tr>
+            <tr>
+              <td><%= _('first_name') %>:</td>
+              <td><%= text_field_tag 's_first_name', @options[:s_first_name], class: 'input', size: 15, maxlength: 30 %></td>
+              <td><%= _('Transaction_ID') %>:</td>
+              <td><%= text_field_tag 's_transaction', @options[:s_transaction], class: 'input', size: 15, maxlength: 30 %></td>
+              <td><%= _('Currency') %>:</td>
+              <td>
+                <select name="s_currency" style="width:110px;">
+                  <option value='' selected>&nbsp;</option>
+                  <% @payment_currencies.each do |ps| %>
+                      <option value=<%= ps['pcurr'] %> <%= 'selected' if ps['pcurr'] == @options[:s_currency] %>><%= ps['pcurr'] %></option>
+                  <% end %>
+                </select>
+              </td>
+            </tr>
+            <tr>
+              <td><%= _('last_name') %>:</td>
+              <td><%= text_field_tag 's_last_name', @options[:s_last_name], class: 'input', size: 15, maxlength: 30 %></td>
+              <td><%= _('Type') %>:</td>
+              <td>
+                <select id="s_ptype" name="s_paymenttype" style="width:110px;">
+                  <option value='' selected>&nbsp;</option>
+                  <% @payment_types.each do |ps| %>
+                      <option value="<%= ps['ptype'] %>" <%= 'selected' if ps['ptype'] == @options[:s_paymenttype] %>><%= ps['ptype'].capitalize if ps['ptype'] %></option>
+                  <% end %>
+                </select>
+              </td>
+              <td><%= _('Amount_between') %>:</td>
+              <td>
+                <%= text_field_tag 's_amount_min', @options[:s_amount_min], class: 'input', size: 6, maxlength: 10 %> -
+                <%= text_field_tag 's_amount_max', @options[:s_amount_max], class: 'input', size: 6, maxlength: 10 %>
+              </td>
+            </tr>
+            <tr id="cards" style="<%= 'display: none' unless @options[:s_paymenttype].eql?('Card') %>">
+              <span id="card_details" style="<%= 'display: none' unless @options[:s_paymenttype].eql?('Card') %>">
+                <td><%= _('Card_number') %>:</td>
+                <td><%= text_field_tag 's_number', @options[:s_number], class: 'input', size: 15 %></td>
+                <td><%= _('Card') %> <%= _('Pin') %>:</td>
+                <td><%= text_field_tag 's_pin', @options[:s_pin], class: 'input', size: 15 %></td>
+              </span>
+            </tr>
+            <tr>
+              <td nowrap="true" colspan=5><%= submit_tag _('Search'), data: {disable_with: _('Processing..')} %></td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+<% end %>
+
+<br/>
+
+<table width="100%">
+  <tr>
+    <% if @allow_edit %>
+        <td>
+          <%= link_to b_add + _('Add_manual_payment'), action: :manual_payment %>&nbsp;
+          <%= link_to b_csv + _('Payments_to_CSV'), action: :payments_csv,
+                      s_username: @search_username, s_fname: @search_fname, s_lname: @search_lname,
+                      s_type: @search_ptype, s_min: @search_amount_min, s_max: @search_amount_max, s_curr: @search_pcurr
+          %>
+        </td>
+    <% end %>
+  </tr>
+</table>
+
+<br/>
+<% if @total_pages > 1 %>
+    <%= render 'page_select_header_payments', page: @page,
+        total_pages: @total_pages, st: @st, search_username: @search_username,
+        search_number: @search_number, search_fname: @search_fname,
+        search_lname: @search_lname, search_pdate: @search_pdate,
+        search_ptype: @search_ptype, search_amount_min: @search_amount_min,
+        seach_amount_max: @seach_amount_max, search_pcurr: @search_pcurr,
+        page_select_header_id: @page_select_header_id
+    %>
+    <br/>
+<% end %>
+
+<table width="100%" class="maintable">
+  <tr>
+    <th align="left"><%= _('User') %>/<%= _('Card') %> (<%= _('Pin') %>)</th>
+    <% if provider_billing_active? %>
+        <th align="left"><%= _('Provider') %></th>
+    <% end %>
+    <th align="left"><%= _('Email/Payer') %></th>
+    <th align="left"><%= _('Transaction_ID') %></th>
+    <th align="center"><%= _('Date') %></th>
+    <th align="center"><%= _('Confirm_date') %></th>
+    <th align="center"><%= _('Type') %></th>
+    <th align="right"><%= _('Amount') %></th>
+    <th align="right"><%= _('Fee') %></th>
+    <th align="right"><%= _('Amount_with_VAT') %></th>
+    <th align="center"><%= _('Currency') %></th>
+    <th align="center"><%= _('Completed') %>*</th>
+    <% if @allow_edit %>
+        <th align="center"><%= _('Confirmed_question_admin') %></th>
+        <th align="left"><%= _('private_comment') %></th>
+        <th align="left"><%= _('Comments_for_user') %></th>
+        <th></th>
+    <% end %>
+  </tr>
+  <% @payments.each_with_index do |payment, index| %>
+      <tr class="row<%= (index % 2 + 1).to_s %>">
+        <% completed = _('_Yes')
+           if payment.completed.to_i == 0
+             completed = _('_No')
+             completed += ' (' + payment.pending_reason + ')' if payment.pending_reason
+           end
+        %>
+
+        <td id="user_<%= payment.id %>" align="left">
+          <% user, card = find_user_and_card(payment.user_id) if payment.user_id.present? %>
+          <% if payment.card == 0 %>
+              <%= link_nice_user(user) if user %>
+          <% else %>
+              <% if card %>
+                  <%= link_to "#{payment.number} (#{payment.pin})", {controller: :cards, action: :show, id: payment.card_id} %>
+              <% else %>
+                  <%= _('Batch_card_sale') %>
+              <% end %>
+          <% end %>
+        </td>
+        <% if provider_billing_active? %>
+            <td id="provider_<%= payment.id %>" align="left"><%= payment.provider.name if payment.provider %></td>
+        <% end %>
+        <td id="email_<%= payment.id %>" align="left"><%= payment.paymenttype == 'gateways_authorize_net' ? payment.payer_first_name.to_s + ' ' + payment.payer_last_name.to_s : payment.payer_email %></td>
+        <td id="transaction_<%= payment.id %>" align="left"><%= payment.transaction_id %></td>
+        <td id="date_added_<%= payment.id %>" align="center"><%= nice_date_time payment.date_added %></td>
+        <td id="shipped_at_<%= payment.id %>" align="center"><%= nice_date_time payment.shipped_at %></td>
+        <td id="paymenttype_<%= payment.id %>" align="center">
+          <%= payment.paymenttype.capitalize if payment.paymenttype %>
+          <% if payment.paymenttype.to_s == 'voucher' && voucher = payment.voucher %>
+              <%= " (#{voucher.tag})".to_s %>
+          <% end %>
+        </td>
+        <td id="amount_<%= payment.id %>" align="right"><%= nice_number(payment.payment_amount) %></td>
+        <td id="fee_<%= payment.id %>" align="right"><%= nice_number(payment.fee) %></td>
+        <% digits = (payment.paymenttype == 'invoice' && payment.invoice) ? nice_invoice_number_digits(payment.invoice.invoice_type) : 0 %>
+        <td id="amout_with_tax_<%= payment.id %>" align="right"><%= nice_number(payment.payment_amount_with_vat(digits)) %></td>
+        <td id="currency_<%= payment.id %>" align="center"><%= payment.currency %></td>
+        <td id="completed_<%= payment.id %>" align="center"><%= completed %></td>
+        <% if @allow_edit %>
+            <td id="confirm_<%= payment.id %>" align="center">
+              <% if payment_pending_reason(payment) %>
+                  <%= link_to(b_cross, {action: :confirm_payment, id: payment.id}, data: {confirm: _('are_you_sure')}, method: :post, id: "confirm_link_#{payment.id}") %>
+              <% else %>
+                  <%= b_check %>
+              <% end %>
+            </td>
+            <td align="center" >
+              <%= render 'payment_description', payment_id: payment.id, payment_type: payment.paymenttype, payment_desc: to_utf(payment.description) %>
+            </td>
+            <td align="center" >
+              <% unless payment.provider %>
+                  <%= render 'comment_for_user', payment: payment %>
+              <% end %>
+            </td>
+            <td id="delete_<%= payment.id %>" align="center">
+              <%= link_to(b_delete, {action: :delete_payment, id: payment.id}, data: {confirm: _('are_you_sure')}, method: :post, id: "delete_link_#{payment.id}") if payment.paymenttype == 'manual' %>
+            </td>
+        <% end %>
+      </tr>
+  <% end %>
+
+  <tr>
+    <th id="total" align="left" colspan="<%= provider_billing_active? ? '7' : '6'%>"><%= _('Total') %>:</th>
+    <th id="total_amount" align="right"><%= nice_number @totals[:amount] %> (<%= current_user.currency.name %>)</th>
+    <th id="total_fee" align="right"><%= nice_number @totals[:fee] %> (<%= current_user.currency.name %>)</th>
+    <th id="total_with_tax" align="right"><%= nice_number @totals[:amount_with_vat] %> (<%= current_user.currency.name %>)</th>
+    <th align="center" colspan="<%= @allow_edit ? '6' : '2' %>"></th>
+  </tr>
+  <tr>
+    <th id="total_completed" align="left" colspan="<%=  provider_billing_active?  ? '7' : '6'%>"><%= _('Total') %> (<%= _('Completed') %>):</th>
+    <th id="total_amount_completed" align="right"><%= nice_number @totals[:amount_completed] %> (<%= current_user.currency.name %>) </th>
+    <th id="total_fee_completed" align="right"><%= nice_number @totals[:fee_completed] %> (<%= current_user.currency.name %>) </th>
+    <th id="total_with_tax_completed" align="right"><%= nice_number @totals[:amount_with_vat_completed] %> (<%= current_user.currency.name %>)</th>
+    <th align="center" colspan="<%= @allow_edit ? '6' : '2' %>"></th>
+  </tr>
+</table>

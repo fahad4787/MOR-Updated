@@ -1,0 +1,16 @@
+<% width = 720 if !width %>
+<table class="simple" width="100%">
+  <tr>
+    <td width="30"></td>
+    <td colspan="2">
+      <% settings_group(_('FTP_Credentials'), 'dhtmlgoodies_tab_functionality_ftp', 720, 140) do %>
+          <%= raw settings_group_text(_('FTP_IP'), 'ftp_host', 'ftp_host', {}, size: '48', maxlength: '48') %>
+          <%= raw settings_group_text(_('FTP_Port'), 'ftp_port', 'ftp_port', {}, size: '48', maxlength: '48') %>
+          <%= raw settings_group_text(_('FTP_Username'), 'ftp_user', 'ftp_user', {}, size: '48', maxlength: '48') %>
+          <%= raw settings_group_text(_('FTP_Pass'), 'ftp_pass', 'ftp_pass', {}, size: '48', maxlength: '48') %>
+          <%= raw settings_group_text(_('FTP_Path_for_archived_calls'), 'ftp_archived_calls_path', 'ftp_archived_calls_path', {}, size: '48', maxlength: '48') %>
+          <%= raw settings_group_text(_('FTP_Path_for_backups'), 'ftp_backups_path', 'ftp_backups_path', {}, size: '48', maxlength: '48') %>
+      <% end %>
+    </td>
+  </tr>
+</table>

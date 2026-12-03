@@ -1,0 +1,22 @@
+<%= form_tag action: :rule_update, id: @rule.id do %>
+<b><%= _('Rule') %>: <%= @rule.name %> </b>
+<br/><br/>
+<table width="100%" class="maintable">
+  <tr>
+    <th align="left"><%= _('Name') %></th>
+    <th align="left"><%= _('Cut') %></th>
+    <th align="left"><%= _('Add') %></th>
+    <th align="right"><%= _('Min_len') %></th>
+    <th align="right"><%= _('Max_len') %></th>
+    <th></th>
+  </tr>
+  <tr>
+    <th align="left"><%= text_field_tag 'rule[name]', @rule.name, class: 'input', size: 25, maxlength: 50 %></th>
+    <th align="left"><%= text_field_tag 'rule[src_cut]', @rule.src_cut, class: 'input', size: 10, maxlength: 20 %></th>
+    <th align="left"><%= text_field_tag 'rule[src_add]', @rule.src_add, class: 'input', size: 10, maxlength: 20 %></th>
+    <th align="right"><%= text_field_tag 'rule[src_minlen]', @rule.src_minlen, class: 'input', size: 15, maxlength: 15 %></th>
+    <th align="right"><%= text_field_tag 'rule[src_maxlen]', @rule.src_maxlen, class: 'input', size: 15, maxlength: 15 %></th>
+    <th align="center" colspan="2"><%= submit_tag _('Edit') %></th>
+  </tr>
+</table>
+<% end %>

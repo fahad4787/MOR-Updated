@@ -1,0 +1,54 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('device_manage')) %>
+<%= form_tag action: :'device_rule_group_add' do %>
+    <table width="100%" class="maintable">
+      <tr>
+        <th align="left"><%= _('Device_Rule_Group') %></th>
+        <th align="center"><%= _('Rules') %></th>
+        <th align="center"><%= _('Devices') %></th>
+        <th></th>
+        <th></th>
+        <th></th>
+      </tr>
+      <% @device_rule_groups.each_with_index do |group, index| %>
+      <tr class="row<%= (index % 2 + 1) %>">
+        <td id="name_<%= group.id %>"><%= group.name %></td>
+        <td id="rule_<%= group.id %>" align="center"><%= link_to b_rules(_('Group_rules')), action: :group_rules, id: group.id %>
+        	(<%= group.devicerules.size %>)
+        <td id="view_<%= group.id %>" align="center"><%= link_to b_view, action: :group_devices, id: group.id %>
+        (<%= group.devices.size %>)
+            </td>
+        <% if can_write %>
+          <td align="center">
+              <%= link_to b_clone, action: :device_rule_group_clone, id: group.id -%>
+          </td>
+
+          <td id="edit_<%= group.id %>" align="center">
+          	<%= link_to b_edit, action: :edit, id: group.id %>
+          </td>
+          <% unless group.name == "Default group" %>
+          <td id="delete_<%= group.id %>" align="center">
+              <%= link_to(b_delete, {action: :group_destroy, id: group.id}, {data: {confirm: _('are_you_sure')}, method: :post, id: "delete_link_#{group.id}"}) if group.devices.size  == 0 and group.id != 0 %>
+          </td>
+          <% else %>
+            <td></td>
+          <% end %>
+        <% else %>
+          <td></td>
+          <td></td>
+          <td></td>
+        <% end %>
+      <tr>
+      <% end %>
+      <% if can_write %>
+        <th align="left">
+          <%= text_field_tag 'name', "", "class" => "input", size: "19", maxlength: "50" %>
+          <%= image_submit_tag 'icons/add.png', :title => _('Add') %>
+        </th>
+         <th colspan='5'</th>
+      <% end %>
+    	</tr>
+
+    </table>
+ <br/>
+<% end %>
+

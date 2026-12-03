@@ -1,0 +1,71 @@
+<br/>
+<%= form_tag :action => 'call_tracing_user' do %>
+    <table>
+      <tr>
+        <td class="no_wrap" align="left"><%= b_user + _('Select_user') %>:</td>
+        <td>
+           <%= render('shared/live_search_field',
+                      object: params[:s_user].to_s,
+                      object_id: params[:s_user_id] || -2,
+                      object_name: 'User',
+                      action_url: {controller: :users,
+                                   action: :get_users_map,
+                                   options: {include_owner: current_user.is_reseller? ? true : false}
+                      }
+                )
+            %>
+        </td>
+        <td>
+          <span id="user_not_selected_info">
+             <%= b_exclamation + _('Please_select_User') %>
+          </span>
+        </td>
+      </tr>
+      <% if admin? %>
+          <tr id="reseller_users_row">
+            <td id="reseller_users_header" class="no_wrap invisible" align="left"><%= b_user + _('Reseller_users') %>:
+            </td>
+            <td id="reseller_users">&nbsp;</td>
+            <td></td>
+          </tr>
+      <% end %>
+    </table>
+    <br/>
+    <%= submit_tag _('Proceed'), data: { disable_with: _('Processing..') }, id: 'submit', disabled: true %>
+<% end %>
+
+<script type="text/javascript">
+    function user_selection() {
+      var user_id = $("s_user_id");
+      if (user_id.value >= 0) {
+        new Ajax.Updater(
+          'reseller_users',
+          '<%= Web_Dir %>/functions/call_tracing_ajax',
+          {
+            evalScripts: true,
+            onComplete: function(request){Element.hide('spinner');},
+            onLoading: function(request){Element.show('spinner');},
+            parameters:'id=' + encodeURIComponent(user_id.value)
+          }
+        );
+      }
+
+      if(user_id.value === '-2') {
+        $('submit').disabled = true;
+        $('user_not_selected_info').show();
+      } else {
+        $('submit').disabled = false;
+        $('user_not_selected_info').hide();
+      }
+    }
+
+    $j(document).ready(function () {
+      user_selection();
+      new Form.Element.EventObserver(
+        's_user',
+        function(element, value) {
+          user_selection();
+        }
+      )
+    });
+</script>

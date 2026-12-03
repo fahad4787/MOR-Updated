@@ -1,0 +1,66 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_ring_groups')) %>
+<div class="ringgroup_items">
+  <span style="float:right;color:#808080;margin-top: -2px;font-size:10px;">
+    <%= _('To_change_priority_drag') if devices.size.to_i > 0 && can_write %>
+  </span>
+  <% if devices.size.to_i > 0 %>
+      <ul class="sortable_list" style="list-style-type: none;margin-left: 0px;padding: 3px;margin-top: 1px;margin-bottom:0px;" data-url="<%= url_for controller: :ringgroups, action: :device_sort, id: ringgroup %>">
+        <% for dev in devices %>
+            <li id="item_<%= dev.id %>" style="height: 17px;">
+              <% if can_write %>
+                <span onclick="if (confirm('Are you sure?')) { new Ajax.Updater('new_ajax_devices', '<%=Web_Dir%>/ringgroups/delete_device?id=<%=ringgroup.id%>&device_id=<%=dev.id%>', {asynchronous:true, evalScripts:true, onComplete:function(request){Element.hide('spinner');Update_devices();}, onLoading:function(request){Element.show('spinner');}});}; return false;"><%= b_delete %></span>
+              <% end %>
+              <%= nice_device(dev) %>
+              <br/>
+            </li>
+        <% end %>
+      </ul>
+  <% else %>
+      <%= b_warning + _('Assign_device') %>
+  <% end %>
+</div>
+<div style="margin-top: 7px;">
+  <% if can_write %>
+    <b><%= link_to_function(b_add + _('Add_new_Device'), "Element.toggle('add_new_device')") %></b>
+
+    <div id="add_new_device" style='display:none;padding: 3px;margin-top: 5px;' class="ringgroup_items">
+      <div style="margin:4px;margin-top:6px;">
+
+        <table>
+          <tr>
+            <td><%= _('User') %>:</td>
+            <td nowrap="true">
+              <%= render 'shared/live_search_field', object: '', object_id: -2, object_name: 'User', action_url: {:controller => :users, :action => :get_users_map, options: {show_admin: true}} %>
+            </td>
+          </tr>
+
+          <tr id='user_free_devices'></tr>
+        </table>
+
+    </div>
+  <% end %>
+    <div>
+
+<script type="text/javascript">
+  new Form.Element.EventObserver('s_user', function(element, value) {
+    new Ajax.Updater('user_free_devices', '<%= Web_Dir %>/ringgroups/free_user_devices/<%= ringgroup.id %>', {
+      asynchronous:true,
+      evalScripts:true,
+      onComplete:function(request){
+        Element.hide('spinner');
+      },
+      onLoading:function(request){
+        Element.show('spinner');
+      },
+      parameters:'user_id=' + encodeURIComponent($('s_user_id').value)
+    })
+  })
+
+</script>
+
+    </div>
+  </div>
+</div>
+<% if can_write %>
+ <%= javascript_include_tag 'sortable.js' %>
+<% end %>

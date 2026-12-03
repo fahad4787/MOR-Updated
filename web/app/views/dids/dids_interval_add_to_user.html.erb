@@ -1,0 +1,90 @@
+<%= render 'bulk_management_header', from: @from, till: @till, user: @user, device: @device, dids: @dids, pattern: @pattern %>
+
+<% unless @dids.size.to_i < 1 %>
+  <%= form_tag({:action => 'add_to_user'}.merge(@opts)) do %>
+    <table class="maintable" width="500px">
+      <tr>
+        <th align="left"><%= _('Reserve_did_for_user') %></th>
+      </tr>
+      <tr class="row1">
+        <td style="padding: 10px 5px 5px 5px">
+          <%= _('Reserve_did_for_user_expanded') %>
+          <br/><br/>
+          <%= b_user %>
+          <%= render 'shared/live_search_field', object: @search_user,
+                                                 object_id: @search_user_id,
+                                                 object_type: 'aaaa',
+                                                 object_name: 'User',
+                                                 left_margin: 20,
+                                                 action_url: {controller: :users,
+                                                              action: :get_users_map,
+                                                              options:
+                                                              {show_reseller_users: true,
+                                                               hide_partners: true,
+                                                               show_admin: true
+                                                               }
+                                                              } %>
+          <span id="user_not_selected_info"><%= b_exclamation + _('Please_select_User') %></span>
+          <span id="device_list_container" style="display: inline">
+            <span><b>&nbsp;<%= _('Assign_DID_to_Device') %>:</b></span>
+            <span id="device_list_span"></span>
+          </span>
+          <br/>
+          <br/>
+          <%= submit_tag(_('Reserve'), id: 'submit_reserve', data: { disable_with: _('Processing..') }) %>
+          <br/>
+        </td>
+      </tr>
+    </table>
+    <br/>
+  <% end %>
+<% end %>
+
+<script type="text/javascript">
+  new Form.Element.EventObserver('s_user', function(element, value) {
+      new Ajax.Updater('device_list_span', '<%= Web_Dir %>/devices/ajax_get_user_devices', {
+        asynchronous:false,
+        evalScripts:true,
+        onComplete:function(request){
+          Element.hide('spinner');
+        },
+        onLoading:function(request){
+          Element.show('spinner');
+        },
+        parameters:'user_id=' + encodeURIComponent($('s_user_id').value) + '&default=<%= @search_device.to_i.to_s %>&none=true&fax=true'
+      })
+  });
+  window.onload = function() {
+
+    var submit_button = $('submit_reserve');
+    new Form.Element.EventObserver('s_user', hideSubmitButton);
+    hideSubmitButton();
+    function hideSubmitButton() {
+      var user_element = $("s_user_id");
+      if (user_element.value === '-2' || user_element.value === '') {
+        $('submit_reserve').disabled = true;
+        $('user_not_selected_info').show();
+        $('device_list_container').hide();
+      } else {
+        $('submit_reserve').disabled = false;
+        $('user_not_selected_info').hide();
+        if (user_element.getAttribute('usertype') == 'user') {
+          $('device_list_container').show();
+        } else {
+          $('device_list_container').hide();
+        }
+      }
+      submit_button.value = '<%= _('Reserve') %>';
+    };
+
+    $('device_list_container').on('change', 'select', function() {
+      var selected_device = $('s_device').value;
+      if (selected_device == 'none') {
+        submit_button.value = '<%= _('Reserve') %>';
+      } else {
+        submit_button.value = '<%= _('Reserve_and_Assign') %>';
+      }
+    });
+
+  };
+</script>

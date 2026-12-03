@@ -19,7 +19,7 @@ old code.
 | `engine/` | New call engine: authorise, route, limit, rate and record calls |
 | `db/` | Database import and migration scripts |
 | `docker/` | Docker Compose setup for local development |
-| `scripts/` | Helper scripts: `import-dump.sh` (reload the old DB), `table-usage.sh` (row counts), `peak-load.sh` (old peak load) |
+| `scripts/` | Helper scripts: `import-dump.sh` (reload the old DB), `table-usage.sh` (row counts), `peak-load.sh` (old peak load), `web-run.sh` (run a command in the web container), `set-test-admin.sh` (local admin password from `.env`), `smoke-pages.sh` (log in and time main pages) |
 | `compose.yaml` | Docker Compose: MySQL 8.4 on `127.0.0.1:3307`, container `mor-next-mysql-1`, database `mor` |
 | `.env` | Local passwords (git-ignored, never print) |
 | `docs/FEATURES.md` | Which features the old server really uses, from its data |

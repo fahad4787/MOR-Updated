@@ -1,0 +1,35 @@
+<%= page_select_header(@options[:page], @options[:total_pages], nil, @options) %>
+<%= form_tag action: :add do %>
+  <table width="100%" class="maintable">
+    <tr>
+      <th align="left"><%= _('Locationgroup') %></th>
+      <th align="center"><%= _('Rules') %></th>
+      <% if (accountant? && session[:acc_manage_locations].to_i == 2) || admin? || reseller? %>
+        <th></th>
+        <th></th>
+      <% end %>
+    </tr>
+    <% @location_groups.each_with_index do |group, index| %>
+      <tr class="row<%= (index % 2 + 1) %>">
+        <td id="name_<%= group.id %>"><%= group.name %></td>
+        <td id="rule_<%= group.id %>" align="center"><%= link_to b_rules(_('Group_rules')), action: 'rules', id: group.id %>
+              (<%= group.locationgroup_rules.size %>)
+        <% if (accountant? && session[:acc_manage_locations].to_i == 2) || admin? || reseller? %>
+           <td id="edit_<%= group.id %>" align="center"> <%= link_to b_edit, action: :edit, id: group.id %> </td>
+           <td id="delete_<%= group.id %>" align="center">
+             <%= link_to(b_delete, {action: 'destroy', id: group.id}, {data: {confirm: _('are_you_sure')}, method: :post, id: "delete_link_#{group.id}"}) %>
+           </td>
+        <% end %>
+      </tr>
+    <% end %>
+    <% if (accountant? && session[:acc_manage_locations].to_i == 2) || admin? || reseller? %>
+      <tr>
+        <th align="left">
+          <%= text_field_tag 'name', '', class: 'input', size: 19, maxlength: 50 %>
+            <%= image_submit_tag 'icons/add.png', title: _('Add') %>
+          </th>
+          <th colspan="3"></th>
+        </tr>
+      <% end %>
+  </table>
+<% end %>

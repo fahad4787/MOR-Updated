@@ -1,0 +1,73 @@
+<%= form_tag action: :pbx_server_update, id: @server do %>
+    <table width="40%">
+      <tr>
+        <td valign="top">
+          <table>
+            <tr>
+              <td colspan="2" class="bottom_border">
+                <b><%= _('General') %></b>
+              </td>
+            </tr>
+            <tr>
+              <td height="10"></td>
+            </tr>
+            <tr>
+              <td valign="top">
+                <table class="simple">
+                  <tr>
+                    <td> <%= _('ID') %>:   </td>
+                    <td> <%= @server.id.to_s %> </td>
+                  </tr>
+                  <tr>
+                    <td><%= _('Server_IP') %>:</td>
+                    <td><%= text_field_tag('server_ip', @server.server_ip, class: 'input') %></td>
+                  </tr>
+                  <tr>
+                    <td><%= _('Realm') %>:</td>
+                    <td><%= text_field_tag('hostname', @server.hostname, class: 'input') %></td>
+                  </tr>
+                  <tr>
+                    <td> <%= _('Port') %>:  </td>
+                    <td> <%= text_field_tag('server_port', @server.port, class: 'input') %>  </td>
+                  </tr>
+                  <tr>
+                    <td> <%= _('Ssh_username') %>:  </td>
+                    <td> <%= text_field_tag('ssh_username', @server.ssh_username, class: 'input') %>  </td>
+                  </tr>
+                  <tr>
+                    <td> <%= _('Ssh_secret') %>:  </td>
+                    <td> <%= text_field_tag('ssh_secret', @server.ssh_secret, class: 'input') %>  </td>
+                  </tr>
+                  <tr>
+                    <td> <%= _('Ssh_port') %>:  </td>
+                    <td> <%= text_field_tag('ssh_port', @server.ssh_port, class: 'input') %> </td>
+                  </tr>
+                  <tr>
+                    <td> <%= _('PBX_Username') %>:  </td>
+                    <td> <%= text_field_tag('pbx_username', @server.pbx_username, class: 'input') %> </td>
+                  </tr>
+
+                  <tr>
+                    <td> <%= _('PBX_Secret') %>:  </td>
+                    <td> <%= text_field_tag('pbx_secret', @server.pbx_secret, class: 'input') %> </td>
+                  </tr>
+                  <tr>
+                    <td> <%= _('PBX_Account_Name') %>:  </td>
+                    <td> <%= text_field_tag('pbx_account_name', @server.pbx_account_name, class: 'input') %> </td>
+                  </tr>
+
+                  <tr>
+                    <td> <%= _('Comment') %>:  </td>
+                    <td> <%= text_field_tag('comment', @server.comment, class: 'input') %>  </td>
+                  </tr>
+
+                </table>
+              </td>
+            </tr>
+          </table>
+
+        </td>
+      </tr>
+    </table>
+    <%= submit_tag _('Change') %>
+<% end %>

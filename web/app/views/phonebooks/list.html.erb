@@ -1,0 +1,55 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_phonebook')) %>
+<br/>
+<table width="100%" class="maintable">
+  <tr>
+    <th align="left"><%= _('Name') %></th>
+    <th align="left"><%= _('Number') %></th>
+    <th align="left"><%= _('Speed_Dial') %></th>
+    <th align="center"><%= _('Created_at') %></th>
+    <th align="center"><%= _('Updated_at') %></th>
+    <th></th>
+    <th></th>
+  </tr>
+
+  <% @phonebooks.each_with_index do |phonebook, index| %>
+      <% phonebook_id = phonebook.id %>
+      <tr class="row<%= (index % 2 + 1) %>">
+        <td align="left" id="name_<%= phonebook_id %>"><%= phonebook.name %></td>
+        <td align="left" id="number_<%= phonebook_id %>"><%= phonebook.number %></td>
+        <td align="left" id="speeddial_<%= phonebook_id %>"><%= phonebook.speeddial %></td>
+        <td align="center" id="added_<%= phonebook_id %>"><%= nice_date_time phonebook.added %></td>
+        <td align="center" id="updated_<%= phonebook_id %>"><%= nice_date_time phonebook.updated_at %></td>
+
+        <% if admin? || accountant? || phonebook.user_id != 0 %>
+            <td align="center" id="edit_<%= phonebook_id %>">
+              <% if can_write %>
+                <%= link_to b_edit, {action: :edit, id: phonebook}, id: "phonebook_edit_#{phonebook_id}" %>
+              <% end %>
+            </td>
+            <td align="center" id="delete_<%= phonebook_id %>">
+              <% if can_write %>
+                <%= (link_to b_delete, {action: :destroy, id: phonebook}, id: "phonebook_delete_#{phonebook_id}", data: {confirm: _('are_you_sure')}, method: :post) %>
+              <% end %>
+            </td>
+        <% else %>
+            <td align="center" colspan=2 id="global_<%= phonebook_id %>"><%= _('Global') %></td>
+        <% end %>
+
+      </tr>
+  <% end %>
+
+  <%= form_for @phonebook, url: {action: :add_new} do |f| %>
+      <tr>
+        <% if can_write %>
+          <th align="left"><%= f.text_field :name, class: 'input', size: 30, maxlength: 50 %></th>
+          <th align="left"><%= f.text_field :number, class: 'input', size: 19, maxlength: 50 %></th>
+          <th align="left"><%= f.text_field :speeddial, class: 'input', size: 10, maxlength: 7 %></th>
+          <th align="center"></th>
+          <th align="center"></th>
+          <th align="center" colspan=2>
+          <%= image_submit_tag 'icons/add.png', title: _('Add'), id: 'add_phonebook' %>
+        <% end %>
+        </th>
+      </tr>
+  <% end %>
+</table>

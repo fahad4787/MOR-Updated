@@ -1,0 +1,382 @@
+<div>
+  <%= b_info + _('New_Automatic_CDR_Export_notice') %>
+  <br/>
+  <br/>
+</div>
+
+<table class="simple">
+  <tr><td colspan="2" class="bottom_border"><b><%= _('Query') %></b></td></tr>
+  <tr><td height="10"></td></tr>
+  <tr>
+    <td>
+      <table class="simple">
+        <tr id="query_from" style="display: none;">
+          <td><%= _('From') %>:</td>
+          <td nowrap="true" colspan=6><%= select_datetime(automatic_cdr_export.s_from, end_year: Date.today.year+1, prefix: :s_from, use_month_numbers: false) %></td>
+        </tr>
+        <tr id="query_till" style="display: none;">
+          <td><%= _('Till') %>:</td>
+          <td nowrap="true" colspan=6><%= select_datetime(automatic_cdr_export.s_till, end_year: Date.today.year+1, prefix: :s_till, use_month_numbers: false) %></td>
+        </tr>
+        <tr>
+          <td>
+            <%= _('User') %>:
+          </td>
+          <td nowrap="true">
+            <%= render 'shared/live_search_field',
+                       object: automatic_cdr_export.s_user, object_id: automatic_cdr_export.s_user_id, object_name: 'User',
+                       action_url: {controller: :users, action: :get_users_map,
+                                    options: {show_users_only: true, show_reseller_users: true}
+                       }
+            %>
+          </td>
+          <td>
+            <%= _('Device') %>:
+          </td>
+          <td nowrap="true" colspan=2>
+                  <span id="device_list_span">
+                    <%= f.select(:s_device,
+                                 options_for_select(
+                                         [[_('All'), '']] + automatic_cdr_export.search_options_devices.map { |d| [nice_device(d, {image: false}), d.id.to_s] },
+                                         automatic_cdr_export.s_device.to_s
+                                 ), {}, {style: 'width:135px;max-width:135px'}
+                        )
+                    %>
+                  </span>
+          </td>
+          <td>
+            <%= _('Status') %>:
+          </td>
+          <td nowrap="true">
+            <%= f.select(:s_call_type, options_for_select(call_type_select_options, automatic_cdr_export.s_call_type.to_s), {}, {style: 'width:135px'}) %>
+          </td>
+        </tr>
+
+        <tr>
+          <td nowrap="true">
+            <%= _('hangup_cause') %>:
+          </td>
+          <td nowrap="true">
+            <%= f.select(:s_hgc,
+                         options_for_select(
+                                 [[_('All'), 0]] + Hangupcausecode.find_all_for_select.map { |h| [h.clean_description[0..45], h.id] },
+                                 automatic_cdr_export.s_hgc.to_i
+                         ), {}, {style: 'width:135px'}
+                )
+            %>
+          </td>
+          <td nowrap="true">
+            <%= _('Destination_Group') %>:
+          </td>
+          <td nowrap="true" colspan=2>
+            <%= f.select(:s_destination_group,
+                         options_for_select(
+                                 [[_('All'), 0]] + Destinationgroup.select(:id, :name).order(:name).map { |dg| [dg.name, dg.id] },
+                                 automatic_cdr_export.s_destination_group.to_i
+                         ), {}, {style: 'width:135px'}
+                )
+            %>
+          </td>
+          <td>
+            <%= _('Provider') %>:
+          </td>
+          <td nowrap="true">
+            <%= f.select(:s_provider,
+                         options_for_select(automatic_cdr_export.search_options_providers, automatic_cdr_export.s_provider.to_i),
+                         {}, {disabled: automatic_cdr_export.search_options_providers.empty?, style: 'width:135px'}
+                )
+            %>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <%= _('Source') %>:
+          </td>
+          <td nowrap="true">
+            <%= f.text_field(:s_source) %>
+          </td>
+          <td>
+            <%= _('Destination') %>:
+          </td>
+          <td nowrap="true" colspan=2>
+            <%= f.text_field(:s_destination) %>
+          </td>
+          <td>
+            <%= _('DID') %>:
+          </td>
+          <td nowrap="true">
+                <span style="position: relative;">
+                  <input title="DID live search" type="text" size="30" id="s_did_pattern" name="s_did_pattern" autocomplete="off" value="<%= raw automatic_cdr_export.s_did_pattern.to_s %>" style="width:128px" />
+                  <table id="did_list" style='margin-left:2px;margin-top:0px;position:absolute;width:135px;min-width:135px;max-width:135px;border-width: 1px;border-image: initial;-webkit-box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;background-clip: initial;background-color: rgb(255, 255, 255);background-position: initial initial;background-repeat: initial initial;'></table>
+                </span>
+          </td>
+        </tr>
+
+        <tr>
+          <td>
+            <%= _('Reseller') %>:
+          </td>
+          <td nowrap="true">
+            <%= f.select(:s_reseller,
+                         options_for_select(automatic_cdr_export.search_options_resellers, automatic_cdr_export.s_reseller.to_i),
+                         {}, {disabled: automatic_cdr_export.search_options_resellers.empty?, style: 'width:135px'}
+                )
+            %>
+          </td>
+          <td nowrap="true" colspan=2>
+            <%= _('Reseller_in_any_dids') %>:
+          </td>
+          <td nowrap="true">
+            <%= f.select(:s_reseller_did,
+                         options_for_select(automatic_cdr_export.search_options_resellers_with_dids, automatic_cdr_export.s_reseller_did.to_i),
+                         {}, {disabled: automatic_cdr_export.search_options_resellers_with_dids.empty?, style: 'width:135px;max-width:200px'}
+                )
+            %>
+          </td>
+          <td nowrap="true">
+            <%= _('DID_Provider') %>:
+          </td>
+          <td nowrap="true">
+            <%= f.select(:s_did_provider,
+                         options_for_select(automatic_cdr_export.search_options_providers, automatic_cdr_export.s_did_provider.to_i),
+                         {}, {disabled: automatic_cdr_export.search_options_providers.empty?, style: 'width:135px'}
+                )
+            %>
+          </td>
+        </tr>
+
+        <% if cc_active? %>
+            <tr>
+              <td nowrap="true">
+                <%= _('Card_number') %>:
+              </td>
+              <td>
+                <%= f.text_field(:s_card_number) %>
+              </td>
+              <td nowrap="true">
+                <%= _('Card_pin') %>:
+              </td>
+              <td colspan=2>
+                <%= f.text_field(:s_card_pin) %>
+              </td>
+              <td nowrap="true">
+                <%= _('Card_id') %>:
+              </td>
+              <td>
+                <%= f.text_field(:s_card_id) %>
+              </td>
+            </tr>
+        <% end %>
+        <tr>
+          <td><%= _('Calls') %>:</td>
+          <td>
+            <%= check_box_tag(:calls_from_users, 1, automatic_cdr_export.calls_from_users.to_i == 1) %><%= _('from_Users') %>
+            &nbsp;
+            <%= check_box_tag(:calls_to_users, 1, automatic_cdr_export.calls_to_users.to_i == 1) %><%= _('to_Users') %>
+            &nbsp;
+            <%= check_box_tag(:calls_via_dids, 1, automatic_cdr_export.calls_via_dids.to_i == 1) %><%= _('to_DIDs') %>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+  <tr><td height="20"></td></tr>
+  <tr><td colspan="2" class="bottom_border"><b><%= _('Settings') %></b></td></tr>
+  <tr><td height="10"></td></tr>
+  <tr>
+    <td>
+      <table class="simple">
+        <tr>
+          <td nowrap="true">
+            <%= _('Name') %>:
+          </td>
+          <td nowrap="true" colspan="2">
+            <%= f.text_field(:name) %>
+          </td>
+        </tr>
+        <tr>
+          <td nowrap="true">
+            <%= _('timezone') %>:
+          </td>
+          <td nowrap="true" colspan="2">
+            <%= f.collection_select(:timezone, ActiveSupport::TimeZone.all, :name, :to_s_with_dst) %>
+          </td>
+        </tr>
+        <tr>
+          <td nowrap="true">
+            <%= _('Repeat_period') %>:
+          </td>
+          <td nowrap="true" colspan="2">
+            <%= f.select(:period, options_for_select(period_select_options, automatic_cdr_export.period.to_s), {}, {style: 'width:135px'}) %>
+            <%= select_tag(:cdr_export_monthly_at_day, options_for_select((1..31).each{|key| [key, key]}, automatic_cdr_export.monthly_export_day),{ id: 'cdr_export_monthly_at_day', name: 'cdr_export_monthly_at_day' }) %>
+          </td>
+        </tr>
+        <tr <%= tooltip('', _('CDR_Export_is_resource_intensive_task')) %>>
+          <td nowrap="true">
+            <%= _('Start_CDR_export_at') %>:
+          </td>
+          <td nowrap="true" colspan="2" id="td_cdr_export_at_time">
+            <%= select_time(Time.parse(automatic_cdr_export.cdr_export_at_time.strftime('%H:%M:00')), prefix: :cdr_export_at_time) %>
+          </td>
+          <td nowrap="true" colspan="2" id="td_cdr_export_at_datetime" style="display: none;">
+            <%= select_datetime(automatic_cdr_export.cdr_export_at_datetime, end_year: Date.today.year+1, prefix: :cdr_export_at_datetime, use_month_numbers: false) %>
+          </td>
+        </tr>
+        <tr>
+          <td nowrap="true">
+            <%= _('Template') %>:
+          </td>
+          <td nowrap="true" colspan="2">
+            <% if automatic_cdr_export.settings_options_cdr_templates.present? %>
+                <%= f.select(:template_id,
+                             options_for_select(
+                                     automatic_cdr_export.settings_options_cdr_templates,
+                                     automatic_cdr_export.template_id
+                             )
+                    )
+                %>
+            <% else %>
+                <%= b_exclamation %>&nbsp;<%= link_to _('You_have_to_create_CDR_Export_Template'), controller: :cdr, action: :export_templates %>
+            <% end %>
+          </td>
+        </tr>
+        <tr>
+          <td nowrap >
+            <%= _('Filename_prefix') %>:
+          </td>
+          <td nowrap colspan="2"><%= text_field_tag 'filename_prefix', automatic_cdr_export.filename_prefix %></td>
+        </tr>
+        <tr>
+          <td nowrap >
+            <%= _('Archive_extension') %>:
+          </td>
+          <td nowrap colspan="2"><%= select_tag(:archive_extension, options_for_select(select_archive_extensions, automatic_cdr_export.archive_extension)) %></td>
+        </tr>
+        <tr>
+          <td nowrap="true" rowspan="2" valign="top" style="padding-top:8px">
+            <%= _('Send_CDR_to') %>:
+          </td>
+          <td nowrap="true">
+            <%= radio_button_tag(:send_cdr_to, '0', (automatic_cdr_export.send_to_user_id.to_i != -1)) %> <%= _('User') %>:
+          </td>
+          <td nowrap="true">
+            <%= render 'shared/live_search_field',
+                       object: automatic_cdr_export.send_to_user_id >= 0 ? nice_user_by_id(automatic_cdr_export.send_to_user_id) : '',
+                       object_id: automatic_cdr_export.send_to_user_id < 0 ? -2 : automatic_cdr_export.send_to_user_id,
+                       object_name: 'Username',
+                       action_url: {
+                               controller: :users,
+                               action: :get_users_map,
+                               options: {show_admin: true}
+                       }
+            %>
+          </td>
+        </tr>
+        <tr>
+          <td nowrap="true">
+            <%= radio_button_tag(:send_cdr_to, '1', (automatic_cdr_export.send_to_user_id.to_i == -1)) %> <%= _('Email') %>:
+          </td>
+          <td nowrap="true">
+            <%= f.text_field(:send_to_email) %>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<script type='text/javascript'>
+    function period_selection() {
+        var period_selected = jQuery('#automatic_cdr_export_period').val();
+
+        switch(period_selected) {
+            case 'hourly':
+                jQuery('#query_from').hide();
+                jQuery('#query_till').hide();
+                jQuery('#td_cdr_export_at_time').show();
+                jQuery('#td_cdr_export_at_datetime').hide();
+                jQuery('#cdr_export_at_time_hour').prop('disabled', true);
+                jQuery('#cdr_export_at_time_minute').prop('disabled', true);
+                jQuery('#cdr_export_monthly_at_day').hide();
+                break;
+            case 'only_once':
+                jQuery('#query_from').show();
+                jQuery('#query_till').show();
+                jQuery('#td_cdr_export_at_time').hide();
+                jQuery('#td_cdr_export_at_datetime').show();
+                jQuery('#cdr_export_at_time_hour').prop('disabled', false);
+                jQuery('#cdr_export_at_time_minute').prop('disabled', false);
+                jQuery('#cdr_export_monthly_at_day').hide();
+                break;
+            case 'monthly':
+                jQuery('#query_from').hide();
+                jQuery('#query_till').hide();
+                jQuery('#td_cdr_export_at_time').show();
+                jQuery('#td_cdr_export_at_datetime').hide();
+                jQuery('#cdr_export_at_time_hour').prop('disabled', false);
+                jQuery('#cdr_export_at_time_minute').prop('disabled', false);
+                jQuery('#cdr_export_monthly_at_day').show();
+                break;
+            default:
+                jQuery('#query_from').hide();
+                jQuery('#query_till').hide();
+                jQuery('#td_cdr_export_at_time').show();
+                jQuery('#td_cdr_export_at_datetime').hide();
+                jQuery('#cdr_export_at_time_hour').prop('disabled', false);
+                jQuery('#cdr_export_at_time_minute').prop('disabled', false);
+                jQuery('#cdr_export_monthly_at_day').hide();
+        }
+    }
+
+    jQuery('#automatic_cdr_export_period').change(function() {
+        period_selection();
+    });
+
+    new Form.Element.EventObserver('s_user',
+            function(element, value) {
+                new Ajax.Updater('device_list_span',
+                        '<%= Web_Dir %>/devices/ajax_get_user_devices',
+                        {
+                            evalScripts: true,
+                            onComplete: function(request){Element.hide('spinner');},
+                            onLoading: function(request){Element.show('spinner');},
+                            parameters: 'user_id=' + encodeURIComponent($('s_user_id').value) + '&all=true&fax=true&custom_style=width%3A135px%3Bmax-width%3A135px'
+                        }
+                );
+            }
+    );
+
+    Event.observe(window, 'load',  function() {
+        period_selection();
+
+        Event.observe($('s_did_pattern'), 'click', function() {
+            if ($('s_did_pattern').value == '') {
+                $('did_list').innerHTML = '';
+                <%= raw remote_function(update: 'did_list', url: {controller: :locations, action: :get_did_map}, with: "'empty_click=true'") %>
+            }
+            Event.observe($('s_did_pattern'), 'keyup', function() {
+                $('did_list').innerHTML = '';
+                <%= raw remote_function(update: 'did_list', url: {controller: :locations, action: :get_did_map}, with: "'did_livesearch='+$('s_did_pattern').value") %>
+            });
+
+            Event.observe($('did_list'), 'mouseover', function() {
+                var el = document.getElementById('did_list').getElementsByTagName('td');
+                for (var i = 0; i < el.length; i++) {
+                    el[i].onclick = function() {
+                        if (this.id != -2) {
+                            document.getElementById('s_did_pattern').value = this.innerHTML;
+                            <%= raw remote_function(update: 'did_list', url: {controller: :locations, action: :get_did_map}, with: "'did_livesearch='") %>;
+                        }
+                    };
+                    el[i].onmouseover = function() {
+                        this.style.backgroundColor = '#BBBBBB';
+                    };
+                    el[i].onmouseout = function() {
+                        this.style.backgroundColor = 'rgb(255, 255, 255)';
+                    }
+                }
+            });
+        });
+    });
+</script>

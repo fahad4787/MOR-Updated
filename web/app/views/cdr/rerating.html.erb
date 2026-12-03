@@ -1,0 +1,182 @@
+<% if @step == 1 %>
+  <table>
+    <tr>
+      <td colspan="2"><b><%= _('Select_details_for_CDR_rerating') %>:</b></td>
+    </tr>
+    <%= form_tag(action: :rerating, step: 2) do %>
+      <tr>
+        <td><%= _('From') %>:</td>
+	    <td><%= select_datetime(Time.mktime(*session_from_datetime_array), :end_year => Date.today.year+1, :prefix => "date_from", :use_month_numbers => false) %></td>
+      </tr>
+      <tr>
+        <td><%= _('To') %>:</td>
+        <td><%= select_datetime(Time.mktime(*session_till_datetime_array), :end_year => Date.today.year+1, :prefix => "date_till", :use_month_numbers => false) %></td>
+      </tr>
+      <tr>
+        <td><%= _('Select_Users') %>:</td>
+        <td>
+          <%= render 'shared/live_search_field', object: params[:s_user],
+                                                 object_id: params[:s_user_id],
+                                                 object_name: 'User',
+                                                 style: { class: 'input' },
+                                                 action_url: {controller: :users,
+                                                                action: :get_users_map,
+                                                                options: {
+                                                                  show_reseller_users: true,
+                                                                  hide_partners: true
+                                                                }
+                                                              } %>
+          <span id="user_not_selected_info" style="position:absolute;padding-left:25px;">
+            <%= b_exclamation + _('Please_select_User') %>
+          </span>
+          <span id="add_user" style="position:absolute;padding:0 5px;cursor:pointer;"><%= b_add %></span>
+        </td>
+      </tr>
+      <tr>
+        <td></td>
+        <td>
+          <table id="users_for_rerate"></table>
+          <%= hidden_field_tag(:users, '') %>
+        </td>
+      </tr>
+      <tr>
+        <td></td>
+        <td>
+          <%= check_box_tag 'all_users', '1', params[:all_users].to_i == 1 %>
+          <%= _('All_Users') %>
+          <% if Confline.get_value('RS_Active').to_i == 1 %>
+            <span id="resellers_included_row" style="display:none;" >
+              <%= check_box_tag 'reseller_users_included', '1', params[:reseller_users_included].to_i == 1 %>
+              <%= _('reseller_users_included') %>
+            </span>
+          <% end %>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="2"><%= _('Add_Ghost_Time_to') %>:</td>
+      <tr>
+      <tr>
+        <td style="padding-left:15px;"><%= _('User_Duration') %>:</td>
+        <td><%= text_field_tag 'user_ghost_time', params[:user_ghost_time].present? ? params[:user_ghost_time] : '0', class: 'input', size: 3 %> %</td>
+      </tr>
+      <tr>
+        <td style="padding-left:15px;"><%= _('Reseller_Duration') %>:</td>
+        <td><%= text_field_tag 'reseller_ghost_time', params[:reseller_ghost_time].present? ? params[:reseller_ghost_time] : '0', class: 'input', size: 3 %> %</td>
+      </tr>
+      <tr>
+        <td colspan="2">
+          </br>
+            <%= submit_tag _('Rerate'), id: 'submit_bg', data: {disable_with: _('Processing..')} %>
+        </td>
+      </tr>
+    </table>
+  <% end %>
+  <%= content_for :scripts do %>
+
+  <% end %>
+<% end %>
+
+
+<script type="text/javascript">
+  window.onload = function() {
+    var submit_buttons = [$('submit_test'),$('submit_gui'), $('submit_bg')];
+
+    new Form.Element.EventObserver('s_user', hideSubmitButton);
+    new Form.Element.EventObserver('all_users', manageCheckBoxEvents);
+
+    var usersList = document.getElementById('users_for_rerate');
+    document.getElementById('add_user').addEventListener('click', addUser);
+    var users = {};
+
+    hideSubmitButton();
+
+    function addUser() {
+      var s_user_id = document.getElementById('s_user_id').value;
+      var s_user = document.getElementById('s_user').value;
+
+      if (s_user !== '' && s_user_id !== '-2' && !users[s_user_id]) {
+        users[s_user_id] = s_user;
+        updateUsersList(s_user_id, s_user);
+        updateUsersField();
+        hideSubmitButton();
+      }
+      document.getElementById('s_user').value = '';
+    }
+
+    function updateUsersList(id, name) {
+      var row = usersList.insertRow(0);
+      var handle = document.createElement('span');
+
+      handle.innerHTML = '<%= b_delete.html_safe %>';
+      handle.addEventListener('click', function() {
+        deleteUser(handle, id);
+      });
+
+      row.insertCell(0).appendChild(handle);
+      row.insertCell(1).innerHTML = name;
+    }
+
+    function deleteUser(handle, id) {
+      var col = handle.parentNode.parentNode;
+      col.parentNode.removeChild(col);
+      delete users[id];
+      updateUsersField();
+      hideSubmitButton();
+    }
+
+    function updateUsersField() {
+      document.getElementById('users').value = Object.keys(users).join(',');
+    }
+
+    function setButtonsDisabled(states){
+      for(var i = 0; i < submit_buttons.length; i++){
+        if (submit_buttons[i] != null){
+          submit_buttons[i].disabled = states[i];
+        }
+      }
+    }
+
+    function disableLiveSearch(){
+      $('s_user').disabled = true;
+      $('s_user').value = '';
+      $('s_user_id').value = -2;
+      $('user_list').innerHTML = '';
+    }
+
+    function enableLiveSearch(){
+      $('s_user').disabled = false;
+    }
+
+    function hideSubmitButton(){
+      var user_id = $("s_user_id");
+      if(!Object.keys(users).length && !$("all_users").checked ){
+        setButtonsDisabled([true, true, true]);
+        $('user_not_selected_info').show();
+      } else {
+        setButtonsDisabled([Object.keys(users).length > 1, false, false]);
+        $('user_not_selected_info').hide();
+      }
+    }
+
+    function manageCheckBoxEvents(){
+      hideSubmitButton();
+      toggleCheckBox();
+    }
+
+    function toggleCheckBox() {
+      if ($('all_users').checked) {
+        disableLiveSearch();
+        if ($('resellers_included_row') != null){
+          $('resellers_included_row').show();
+        }
+        $('users_for_rerate').hide();
+      } else {
+        enableLiveSearch();
+        if ($('resellers_included_row') != null){
+          $('resellers_included_row').hide();
+        }
+        $('users_for_rerate').show();
+      }
+    }
+  };
+</script>

@@ -1,0 +1,189 @@
+<% rowspan = @rule.lr_type == 'combined' ? 2 : 1 %>
+<b><%= _('Location') + ": " + @rule.location.name %></b>
+<br/><br/>
+
+<table width="100%" class="maintable">
+  <tr>
+    <th align="center" ><%= _('Enabled') %>?</th>
+    <th align="left"  ><%= _('Name') %></th>
+    <% if @rule.lr_type == 'combined' %>
+      <th align="left" ><%= _('Number') %></th>
+    <% end %>
+    <th align="left" ><%= _('Cut') %></th>
+    <th align="left"><%= _('Add') %></th>
+    <th align="right"><%= _('Min_len') %></th>
+    <th align="right"><%= _('Max_len') %></th>
+    <!--    <th align="right"><%= _('Lr_type') %></th>   -->
+
+    <% if %[dst src combined].include?(@rule.lr_type.to_s) %>
+        <th align="left"> <%= _('Tariff') %> </th>
+        <% if allow_manage_providers? || accountant? %>
+            <th align="left"> <%= _('Lcr') %> </th>
+        <% end %>
+    <% end %>
+
+    <th align="center"><%= _('Route_to_Did') %></th>
+    <% if @rule.lr_type == "dst" || @rule.lr_type == 'combined'%>
+
+        <th align="left" <%= tooltip(_('Change_Calls_owner'), _('Change_User_Device_to_this_Device_explained')) %> ><%= _('Change_calls_owner') %></th>
+    <% end %>
+    <% if @rule.lr_type == 'src' || @rule.lr_type == 'combined'%>
+        <th align="center"><%= _('Change_CallerID_name') %></th>
+    <% end %>
+    <th></th>
+  </tr>
+
+  <tr class="row1">
+    <%= form_tag :action => 'location_rule_change_status', :id => @rule.id do %>
+        <td align="center" rowspan="<%= rowspan %>">
+          <%= image_submit_tag 'icons/check.png', :title => _('Disable') if @rule.enabled == 1 %>
+          <%= image_submit_tag 'icons/cross.png', :title => _('Enable') if @rule.enabled == 0 %>
+        </td>
+    <% end %>
+    <%= form_tag :action => 'location_rule_update', :id => @rule.id do %>
+        <td align="left" rowspan="<%= rowspan %>">       <%= text_field_tag 'name', @rule.name, "class" => "input", :size => "25", :maxlength => "40" %> </td>
+        <% if @rule.lr_type == 'combined' %>
+          <td align="left">       <%= _('Destination') %> </td>
+        <% end %>
+        <td align="left">        <%= text_field_tag 'cut', @rule.cut, "class" => "input", :size => "10", :maxlength => "20" %> </td>
+        <td align="left">        <%= text_field_tag 'add', @rule.add, "class" => "input", :size => "10", :maxlength => "20" %> </td>
+        <td align="right">        <%= text_field_tag 'minlen', @rule.minlen, "class" => "input", :size => "5", :maxlength => "5" %> </td>
+        <td align="right">        <%= text_field_tag 'maxlen', @rule.maxlen, "class" => "input", :size => "5", :maxlength => "5" %> </td>
+        <!--    <td align="right">        <%= text_field_tag 'lr_type', @rule.lr_type, "class" => "input", :size => "5", :maxlength => "5" %> </td> -->
+        <% if %[dst src combined].include?(@rule.lr_type.to_s)%>
+            <td align="left" rowspan="<%= rowspan %>">
+              <select name="tariff" <%= "disabled" if @tariffs.size < 1 %> >
+                <option value="<%= nil %>"><%= " " %> </option>
+                <% for tariff in @tariffs %>
+                    <option value="<%= tariff.id %>" <%= "selected" if @rule.tariff_id == tariff.id %>><%= tariff.name %> </option>
+                <% end %>
+              </select>
+            </td>
+            <% if allow_manage_providers? || accountant? %>
+                <td align="left" rowspan="<%= rowspan %>">
+                  <select name="lcr" <%= "disabled" if @lcrs.size < 1 %> >
+                    <option value="<%= nil %>"><%= " " %> </option>
+                    <% for lcr in @lcrs %>
+                        <option value="<%= lcr.id %>" <%= "selected" if @rule.lcr_id == lcr.id %>> <%= lcr.name %> </option>
+                    <% end %>
+                  </select>
+                </td>
+            <% end %>
+        <% end %>
+
+        <td align="left" rowspan="<%= rowspan %>">
+          <input type="text" size="30" id="did_livesearch" name="did" autocomplete="off" <%= "disabled" if @dids.size < 1 %> value='<%= @did_of_rule ? @did_of_rule.did.to_s : "" %>' />
+          <table id="did_list" style='margin-top:0px;float:left;position:absolute;min-width:100px;border-width: 1px;border-image: initial;-webkit-box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;background-clip: initial;background-color: rgb(255, 255, 255);background-position: initial initial;background-repeat: initial initial;'></table>
+        </td>
+
+        <% if @rule.lr_type == "dst" || @rule.lr_type == 'combined' %>
+
+            <td align="left" rowspan="<%= rowspan %>">
+               <%= render 'shared/live_search_field', object: @s_user,
+                                                object_id: @s_user_id,
+                                                object_name: 'User',
+                                                action_url: {
+                                                  controller: :users,
+                                                  action: :get_users_map,
+                                                  options: {
+                                                    show_users_with_devices_only: true,
+                                                    show_admin: true,
+                                                    show_reseller_users: true
+                                                  }
+                                                } %>
+
+               <%= hidden_field_tag 'device_id_from_js' %>
+
+               <span id='user_devices_77'><%= select_tag("s_device", options_for_select([[_('Select_device'), "-1"]] + @devices.map { |dev| [nice_device(dev, {:image => false}), dev.id.to_s] }, @rule.device_id.to_s)) if @devices and @devices.size.to_i > 0 %></span>
+
+                <script type="text/javascript">
+                  new Form.Element.EventObserver('s_user', function(element, value) {
+                    new Ajax.Updater('user_devices_77',
+                                     '<%=Web_Dir%>/devices/cli_user_devices?add=-1&id=&id='+encodeURIComponent($('s_user_id').value)+'&did='+encodeURIComponent($('s_user_id').value),
+                                     {
+                                       asynchronous:true,
+                                       evalScripts:true,
+                                       onComplete:function(request){
+                                         Element.hide('spinner');
+                                       },
+                                       onLoading:function(request){
+                                         Element.show('spinner');
+                                       }
+                                     });
+                  })
+                </script>
+            </td>
+        <% end %>
+        <% if @rule.lr_type == 'src' || @rule.lr_type == 'combined'%>
+            <td align="center" rowspan="<%= rowspan %>"><%= check_box_tag 'change_callerid_name', value = '1', @rule.change_callerid_name.to_i == 1 %></th>
+        <% end %>
+        <td align="center" rowspan="<%= rowspan %>">     <%= submit_tag _('Edit'), data: { disable_with: _('Processing..') } %></td>
+        </tr>
+        <% if @rule.lr_type == 'combined' %>
+          <tr class="row1">
+             <td align="left" > <%= select_tag(:combined_source, options_for_select([[_('source_rules'), 0],[_('Source_by_location_group'), 1]], @rule.locationgroup_id > 0 ? 1 : 0), disabled: corrected_current_user.locationgroups.size <= 0) %></td>
+             <td class="select_manual" align="left"><%= text_field_tag 'src_cut', @rule.src_cut, class: 'input', size: 10, maxlength: 20 %></td>
+             <td class="select_manual" align="left"><%= text_field_tag 'src_add', @rule.src_add, class: 'input', size: 10, maxlength: 20 %></td>
+             <td class="select_manual" align="right"><%= text_field_tag 'src_minlen', @rule.src_minlen, class: 'input', size: 5, maxlength: 5 %></td>
+             <td class="select_manual" align="right"><%= text_field_tag 'src_maxlen', @rule.src_maxlen, class: 'input', size: 5, maxlength: 5 %></td>
+             <td id= "select_location_group" align="left" colspan = "4">
+             <%= select_tag(:location_group, options_for_select(corrected_current_user.locationgroups.map {|group| [group.name, group.id]}, @rule.locationgroup_id)) %>
+             </td>
+          </tr>
+        <% end %>
+    <% end %>
+
+    </table>
+
+<br/><br/>
+
+<!-- JS code for DID select -->
+<script type="text/javascript">
+    Event.observe(window, 'load',  function() {
+        Event.observe($('did_livesearch'), 'keyup', function(){
+            <%=raw remote_function(:update => 'did_list',:url => {:action => :get_did_map }, :with => "'did_livesearch='+$('did_livesearch').value") %>
+        });
+        Event.observe($('did_list'), 'mouseover', function(){
+            var el = document.getElementById('did_list').getElementsByTagName('td');
+            for(var i=0;i<el.length;i++){
+                el[i].onclick=function(){
+                    if (this.id != -2) {
+                        document.getElementById('did_livesearch').value = this.innerHTML
+                    <%= raw remote_function(:update => 'did_list',:url => {:action => :get_did_map }, :with => "'did_livesearch='") %>
+                    }
+                }
+                el[i].onmouseover=function(){
+                    this.style.backgroundColor="#BBBBBB";
+                }
+                el[i].onmouseout=function(){
+                    this.style.backgroundColor="rgb(255, 255, 255)";
+                }
+            }
+        });
+    });
+</script>
+<script type="text/javascript">
+  jQuery(document).ready(function($){
+    var source = $('#combined_source');
+    var select_location_group = $('#select_location_group');
+    var select_columns = $('.select_manual');
+    var group = <%= @rule.locationgroup_id > 0 %>;
+    if (group){
+      select_location_group.show();
+      select_columns.hide();
+    }
+    else{
+      select_location_group.hide();
+      select_columns.show();
+    }
+    source.change(function(){
+      if ($(this).val() == 1){
+        select_location_group.show();
+        select_columns.hide();
+      }else{
+        select_location_group.hide();
+        select_columns.show();
+      }
+    });
+  });
+</script>

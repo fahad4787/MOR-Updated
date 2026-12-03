@@ -1,0 +1,68 @@
+<div align="left" class="nb">
+  <%= form_tag action: :bad_numbers do %>
+    <table id="search_details" class="simple bordered" style="padding: 0 3px;">
+      <tr>
+        <td><%= _('Number') %>:</td>
+        <td><%= text_field_tag :number, @options[:search][:number], class: 'input' %></td>
+        <td><%= (link_to b_cross + _('Clear_search'), action: 'bad_numbers', clear: 1) if @options[:show_clear] %></td>
+      </tr>
+      <tr>
+        <td><%= _('Score') %>:</td>
+        <td><%= text_field_tag :score, @options[:search][:score], class: 'input' %></td>
+      </tr>
+      <tr>
+        <td colspan="9">
+          <br/>
+          <%= submit_tag _('Search'), data: {disable_with: _('Processing..')} %>
+        </td>
+      </tr>
+    </table>
+  <% end %>
+</div>
+
+<br>
+<% if @total_pages > 1 %>
+  <br>
+  <%= page_select_header(@options[:page], @total_pages, nil, @options) %>
+  <br>
+<% end %>
+<table class="maintable" width="50%">
+  <% i = 0 %>
+  <% if @rows %>
+    <tr>
+      <th width="30%"><%= nice_list_order('value', _('Number'), @options) %></th>
+      <th width="30%"><%= nice_list_order('score', _('Score'), @options) %></th>
+      <th width="40%"><%= nice_list_order('nice_error', _('Error'), @options) %></th>
+    </tr>
+      <% @rows.each{|row| %>
+        <tr class="row<%= (i % 2 + 1).to_s %>">
+          <td>
+            <%= row["col_#{session[:numbers_import_csv2][:imp_number]}"] %>
+          </td>
+          <td>
+            <%= row["col_#{session[:numbers_import_csv2][:imp_score]}"] %>
+          </td>
+          <td>
+            <b>
+            <% if row['nice_error'] == 3 %>
+              <%= ("Number is in incorrect format") %>
+            <% elsif row['nice_error'] == 4 %>
+              <%= ("Score is not numerical") %>
+            <% elsif row['nice_error'] == 2 %>
+              <%= _('Number_must_have_score') %>
+            <% elsif row['nice_error'] == 7 %>
+              <%= _('Number_must_be_provided') %>
+            <% elsif row['nice_error'] == 6 %>
+              <%= _('Number_already_exist_in_file') %>
+            <% elsif row['not_found_in_db'] == 0 && row['nice_error'] == 0 %>
+              <%= _('Number_already_exist') %>
+            <%end%>
+            </b>
+          </td>
+        </tr>
+      <% } %>
+  <% end %>
+</table>
+<%= page_select_header(@options[:page], @total_pages, nil, @options) %>
+<br />
+<%= link_to b_back + _('Back_to_Numbers'), action: :number_import, step: 4 %>

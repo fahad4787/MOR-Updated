@@ -1,0 +1,24 @@
+<% dids = limited_number_of_dids(plan) %>
+<td align="left" id='<%= id %>'
+  <% if dids.size.to_i > 0 %>>
+    <% if dids.size > 10 %>
+      <%= link_to dids.size.to_s + " #{_('DID_s')}", {controller: :dids, action: :list, s_dialplan: plan.id} %>
+    <% else %>
+      <% dids.map do |did| %>
+        <% if accountant_can_write?('manage_dids_opt_1') || !accountant? %>
+          <%= link_to did.did, :controller => :dids, :action => "edit", :id => did.id %>
+        <% else %>
+          <%= did.did %>
+        <% end %><br/>
+      <% end %>
+    <% end %>
+  <% else %>
+    style='color: #000'
+    class='red' <%= raw tooltip(_('DP_without_DID'), _('DP_without_DID_explanation')).html_safe %> >
+    <% if accountant_can_read?('manage_dids_opt_1') || !accountant?  %>
+      <%= link_to b_warning + _('Assign_DID'), {:controller => :dids, :action => :list}, :id => "dp_not_assign_#{plan.id}" %>
+    <% else %>
+      <%= b_warning + _('Assign_DID')%>
+    <% end %>
+  <% end %>
+</td>

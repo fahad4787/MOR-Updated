@@ -1,0 +1,224 @@
+<%= javascript_include_tag "jqwidgets/jqxdata.js" %>
+<%= javascript_include_tag "jqwidgets/jqxbuttons.js" %>
+<%= javascript_include_tag "jqwidgets/jqxscrollbar.js" %>
+<%= javascript_include_tag "jqwidgets/jqxmenu.js" %>
+<%= javascript_include_tag "jqwidgets/jqxgrid.js" %>
+<%= javascript_include_tag "jqwidgets/jqxgrid.selection.js" %>
+<%= javascript_include_tag "jqwidgets/jqxgrid.columnsresize.js" %>
+<%= javascript_include_tag "jqwidgets/jqxpanel.js" %>
+<%= javascript_include_tag "jqwidgets/jqxlistbox.js" %>
+<%= javascript_include_tag 'jqwidgets/jqxgrid.sort.js' %>
+<%= javascript_include_tag 'jqxGrid_helper.js' %>
+
+<div align='left' class='nb'>
+  <%= form_tag({action: :stats, search_pressed: true}, {id: 'search-form', visible: true}) do %>
+      <table class="bordered simple">
+        <tr>
+          <td><%= _('Server') %>:</td>
+          <td><%= select_tag('server_id', options_for_select(@servers.map { |server| ["ID: #{server.id}, IP: #{server.server_ip} (#{server.comment})", server.id] }, @server_id))%></td>
+          <td align="right" width="100px">
+            <% if @search.present? %>
+                <%= link_to b_cross + _('Clear'), {action: :stats, clear: 1}, {id: 'clear'} %>
+            <% end %>
+          </td>
+        </tr>
+        <tr>
+          <td><%= _('LCR') %>:</td>
+          <td colspan="2"><%= select_tag('lcr_id', options_for_select(@lcrs.map { |lcr| [lcr.name, lcr.id] }, @lcr_id))%></td>
+        </tr>
+        <tr>
+          <td nowrap><%= _('Quality_Routing_Rule') %>:</td>
+          <td colspan="2"><%= select_tag('qr_id', options_for_select(@qrs.map { |qr| [qr.name, qr.id] }, @qr_id))%></td>
+        </tr>
+        <tr id="dst-tr" style="<%= @qr.try(:formula_has_price?) || (@qr.blank? && @qrs.first.formula_has_price?) ? '' : 'display:none;' %>">
+          <td><%= _('Destination') %>:</td>
+          <td colspan="2"><%= text_field_tag('dst', @dst, class: 'input')%></td>
+        </tr>
+        <tr id="formula-tr">
+          <td><%= _('Formula') %>:</td>
+          <td id="qr-stats-formula" colspan="2" nowrap style="color: #000000; font-weight: bold;"><%= @qr.try(:formula) || @qrs.first.formula %></td>
+        </tr>
+        <tr>
+          <td colspan="3"><br/><%= submit_tag _('Show_Stats'), id: 'search_btn', data: {disable_with: _('Processing..')} %></td>
+        </tr>
+      </table>
+  <% end %>
+</div>
+
+<br/><br/>
+<div id="qr_stats"></div>
+<% if @qr.present? %>
+    <div id="index-params" style="display:none;">
+      <br/><br/>
+      <h4><%= _('Quality_Index_Parameters') %></h4>
+      <table class="maintable" width="50%">
+        <tr>
+          <th nowrap align="left" width="22%"><%= _('Parameter') %></th>
+          <th nowrap align="right" width="12%"><%= _('ASR') %></th>
+          <th nowrap align="right" width="12%"><%= _('ACD') %></th>
+          <th nowrap align="right" width="12%"><%= _('Total_Calls') %></th>
+          <th nowrap align="right" width="12%"><%= _('Total_Answered') %></th>
+          <th nowrap align="right" width="12%"><%= _('Total_Failed') %></th>
+          <th nowrap align="right" width="12%"><%= _('Total_Billsec') %></th>
+        </tr>
+        <tr>
+          <td nowrap id="calls_<%= @qr.id %>" align="left"><%= _('Calls') %></td>
+          <td nowrap id="asr_<%= @qr.id %>" align="right"><%= @qr.asr_calls %></td>
+          <td nowrap id="acd_<%= @qr.id %>" align="right"><%= @qr.acd_calls %></td>
+          <td nowrap id="total_calls_<%= @qr.id %>" align="right"><%= @qr.total_calls %></td>
+          <td nowrap id="total_answered_<%= @qr.id %>" align="right"><%= @qr.total_answered_calls %></td>
+          <td nowrap id="total_failed_<%= @qr.id %>" align="right"><%= @qr.total_failed_calls %></td>
+          <td nowrap id="total_billsec_<%= @qr.id %>" align="right"><%= @qr.total_billsec_calls %></td>
+        </tr>
+      </table>
+      <p><b><%= _('Note') %>:</b>&nbsp;<%= _('Quality_Index_Parameters_note') %></p>
+    </div>
+<% end %>
+
+<script type="text/javascript">
+    $j(document).ready(function () {
+        $j("select#qr_id").on("change", function(){
+            handleSelect($j(this).val());
+        });
+
+        function handleSelect(qr_id) {
+            $j.ajax({
+                url: "<%= Web_Dir %>/quality_routings/has_price/" + qr_id,
+                dataType: "json"
+            }).done(function(data){
+                if (data.show_dst) {
+                    $j("#dst-tr").show();
+                } else {
+                    $j("#dst-tr").hide();
+                }
+                $j("#formula-tr").show();
+                $j("#qr-stats-formula").html(data.formula);
+            }).fail(function(error) {
+                console.log(error.statusText);
+            });
+        }
+
+        var qrStatsGrid = $j("#qr_stats");
+        var submitBtn = $j("#search_btn");
+        submitBtn.attr("disabled", "disabled");
+
+        <% if @server_id.present? && @lcr_id.present? && @qr_id.present? %>
+        retrieveStats();
+        <% else %>
+        qrStatsGrid.html("<p><%= (b_info + _('Please_select_Server_LCR_QR_and_click_on_Show_Stats')).gsub('"', '\'').html_safe %>.</p>");
+        submitBtn.removeAttr("disabled");
+        <% end %>
+
+        function retrieveStats() {
+            var source = {
+                type: "GET",
+                datatype: "json",
+                datafields: [
+                    { name: "provider_id", type: "integer" },
+                    { name: "provider", type: "string" },
+                    { name: "asr", type: "number" },
+                    { name: "acd", type: "int" },
+                    { name: "total_calls", type: "integer" },
+                    { name: "answered_calls", type: "integer" },
+                    { name: "total_failed", type: "integer" },
+                    { name: "total_billsec", type: "int" },
+                    { name: "price", type: "float" },
+                    { name: "result", type: "float" }
+                ],
+                url: "<%= Web_Dir %>/quality_routings/stats?server_id=<%= @server_id %>&lcr_id=<%= @lcr_id %>&qr_id=<%= @qr_id %>"
+            };
+
+            var dataadapter = new $j.jqx.dataAdapter(source);
+
+            var priceInFormula = <%= @qr.try(:formula_has_price?) ? 1 : 0 %>;
+            var colDistr = {
+                provider: (10 + 11 * !priceInFormula) + "%",
+                asr: "11%",
+                acd: "12%",
+                total_calls: "11%",
+                answered_calls: "11%",
+                total_failed: "11%",
+                total_billsec: "12%",
+                price: (11 * priceInFormula) + "%",
+                result: "11%"
+            };
+
+            var time_format = '<%= @data[:options][:time_format] %>';
+            var decimalseparator = '<%= @data[:options][:number_decimal] %>';
+            var percent_digits = 'f2';
+            var getLocalization = function () {
+                var localizationobj = {};
+                localizationobj.decimalseparator = decimalseparator;
+                localizationobj.thousandsseparator = '';
+                localizationobj.emptydatastring = '<%= _('No_data_found_no_dots') %>';
+                return localizationobj;
+            };
+
+            var cellsrenderer_time = function (row, column, value) {
+                return '<div style="text-align: center; margin-top: 3.5px;">' + nice_billsec(value, time_format) + '</div>';
+            };
+
+            qrStatsGrid.jqxGrid({
+                source: dataadapter,
+                width: "100%",
+                autoheight: true,
+                rowsheight: 22,
+                sortable: true,
+                altrows: true,
+                selectionmode: "multiplecellsadvanced",
+                localization: getLocalization(),
+                handlekeyboardnavigation: function (event) {
+                    var key = event.charCode ? event.charCode : event.keyCode ? event.keyCode : 0;
+                    if (key == 86 && event.ctrlKey == true) return true;
+                },
+                columns: [
+                    { text: "<%= _('Provider') %>", datafield: "provider", align: "left", width: colDistr.provider,
+                        cellsrenderer: function(row, column, value) {
+                            return '<div style="text-align: left; overflow: hidden; text-overflow: ellipsis; padding: 3px 0 0 2px;">' +
+                                    "<a href=<%= Web_Dir %>/providers/edit/" + dataadapter.records[row].provider_id + ">" + value + "</a></div>";
+                        },
+                        renderer: function (defaultText, alignment, height) {
+                            return '<div style="padding: 3px 0 0 4px; overflow: hidden; text-overflow: ellipsis; text-align: ' +
+                                    'left;">' + defaultText + "</div>"
+                        }
+                    },
+                    { text: "<%= _('ASR') %> %", datafield: "asr", align: "right", cellsalign: "right", cellsformat: percent_digits, width: colDistr.asr },
+                    { text: "<%= _('ACD') %>", datafield: "acd", align: "center", cellsalign: "center", cellsrenderer: cellsrenderer_time, width: colDistr.acd },
+                    { text: "<%= _('Total_Calls') %>", datafield: "total_calls", align: "right", cellsalign: "right", width: colDistr.total_calls },
+                    { text: "<%= _('Total_Answered') %>", datafield: "answered_calls", align: "right", cellsalign: "right", width: colDistr.answered_calls },
+                    { text: "<%= _('Total_Failed') %>", datafield: "total_failed", align: "right", cellsalign: "right", width: colDistr.total_failed },
+                    { text: "<%= _('Total_Billsec') %>", datafield: "total_billsec", align: "center", cellsalign: "center", cellsrenderer: cellsrenderer_time, width: colDistr.total_billsec },
+                    <% if @qr.try(:formula_has_price?) %>
+                    { text: "<%= _('Price') %>", datafield: "price", align: "right", cellsalign: "right", width: colDistr.price },
+                    <% end %>
+                    { text: "<%= _('Quality_Index') %>", datafield: "result", align: "right", width: colDistr.result,
+                        cellsrenderer: function(row, column, value) {
+                            var infinity = value == "<%= _('Infinity') %>";
+                            var title = (infinity ? "title='<%= _('Infinity_warning') %>'" : "");
+                            var color = (infinity ? "color:red;" : "");
+                            return '<div style="text-align: right; overflow: hidden; padding:3px 2px 0 0;' +
+                                    ' text-overflow: ellipsis;' + color + '" ' + title + '>' + (infinity ? value : $j.number(value, '<%= @data[:options][:number_digits] %>', decimalseparator)) + "</div>";
+                        },
+                        renderer: function (defaultText, alignment, height) {
+                            return '<div style="padding: 0 16px 2px 0; overflow: hidden; text-overflow: ellipsis; text-align: ' +
+                                    'right; margin: 4px">' + defaultText + "</div>"
+                        }
+                    }
+                ],
+                ready: function () {
+                    qrStatsGrid.jqxGrid("sortby", "result", "desc");
+                    session_sorting(
+                            'qr_stats',
+                            '<%= Web_Dir %>',
+                            '<%= session["jqxgrid_sort_#{params[:controller]}_#{params[:action]}"][:column].to_s %>',
+                            '<%= session["jqxgrid_sort_#{params[:controller]}_#{params[:action]}"][:direction].to_s %>',
+                            '<%= params[:controller].to_s %>',
+                            '<%= params[:action].to_s %>'
+                    );
+                    $j("#index-params").show();
+                    submitBtn.removeAttr("disabled");
+                }
+            });
+        }
+    });
+</script>

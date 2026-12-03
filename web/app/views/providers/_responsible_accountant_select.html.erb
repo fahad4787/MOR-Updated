@@ -1,0 +1,6 @@
+ <% unless reseller? %>
+   <tr id="responsible_accountant">
+     <td><%= _('Responsible_accountant') %>:</td>
+      <td><%= select_tag('provider[responsible_accountant_id]', options_for_select([[_('Not_selected'), '-1']] + responsible_accountants.collect { |accountant| [nice_user(accountant), accountant.id] },  provider.responsible_accountant_id), {disabled: accountant?}) %></td>
+    </tr>
+ <% end %>

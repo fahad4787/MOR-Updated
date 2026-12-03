@@ -1,0 +1,105 @@
+<table>
+  <tr>
+    <td valign="top">
+      <table class="simple">
+        <tr>
+          <td colspan="2" class="bottom_border"><b><%= _('General') %></b></td>
+        </tr>
+        <tr>
+          <td height="10" colspan="2"></td>
+        </tr>
+        <tr>
+          <td nowrap><%= _('Name') %>:</td>
+          <td><%= f.text_field :name, class: 'input', size: 20, maxlength: 255 %></td>
+        </tr>
+        <tr>
+          <td nowrap><%= _('Formula') %>:</td>
+          <td><%= f.text_field :formula, class: 'input', id: 'formula', size: 50, maxlength: 255 %></td>
+        </tr>
+        <tr>
+          <td height="10"></td>
+        </tr>
+        <tr>
+          <td colspan="2" class="bottom_border"><b><%= _('Quality_Index_Parameters') %></b></td>
+        </tr>
+        <tr>
+          <td height="10" colspan="2"></td>
+        </tr>
+        <tr>
+          <td nowrap><%= _('ASR') %>:</td>
+          <td><%= f.text_field :asr_calls, class: 'input', size: 10, maxlength: 3 %>&nbsp;<%= _('Calls') %></td>
+        </tr>
+        <tr>
+          <td nowrap><%= _('ACD') %>:</td>
+          <td><%= f.text_field :acd_calls, class: 'input', size: 10, maxlength: 3 %>&nbsp;<%= _('Calls') %></td>
+        </tr>
+        <tr>
+          <td nowrap><%= _('Total_Calls') %>:</td>
+          <td><%= f.text_field :total_calls, class: 'input', size: 10, maxlength: 3 %>&nbsp;<%= _('Calls') %></td>
+        </tr>
+        <tr>
+          <td nowrap><%= _('Total_Answered') %>:</td>
+          <td><%= f.text_field :total_answered_calls, class: 'input', size: 10, maxlength: 3 %>&nbsp;<%= _('Calls') %></td>
+        </tr>
+        <tr>
+          <td nowrap><%= _('Total_Failed') %>:</td>
+          <td><%= f.text_field :total_failed_calls, class: 'input', size: 10, maxlength: 3 %>&nbsp;<%= _('Calls') %></td>
+        </tr>
+        <tr>
+          <td nowrap><%= _('Total_Billsec') %>:</td>
+          <td><%= f.text_field :total_billsec_calls, class: 'input', size: 10, maxlength: 3 %>&nbsp;<%= _('Calls') %></td>
+        </tr>
+        <tr><td height="5" colspan="2"></td></tr>
+        <tr>
+          <td colspan="2"><b><%= _('Note') %>:</b>&nbsp;<%= _('Quality_Index_Parameters_note') %></td>
+        </tr>
+      </table>
+    </td>
+    <td valign="top">
+      <table class="simple">
+        <tr>
+          <td colspan="2" class="bottom_border"><b><%= _('Information_on_Formula_Parameters') %></b></td>
+        </tr>
+        <tr><td height="10" colspan="2"></td></tr>
+        <tr><td><%= _('Formula_Parameters_note') %></td></tr>
+        <tr><td height="3" colspan="2"></td></tr>
+        <tr><td><b>ASR</b>&nbsp;-&nbsp;<%= _('Answer_Seizure_Ratio') %>&nbsp;(%)</td></tr>
+        <tr><td><b>ACD</b>&nbsp;-&nbsp;<%= _('Average_call_duration') %>&nbsp;(<%= _('seconds') %>)</td></tr>
+        <tr><td><b>TOTAL_CALLS</b>&nbsp;-&nbsp;<%= _('Total_Calls') %></td></tr>
+        <tr><td><b>TOTAL_ANSWERED</b>&nbsp;-&nbsp;<%= "#{_('Total_Answered')} #{_('Calls')}" %></td></tr>
+        <tr><td><b>TOTAL_FAILED</b>&nbsp;-&nbsp;<%= "#{_('Total_Failed')} #{_('Calls')}" %></td></tr>
+        <tr><td><b>TOTAL_BILLSEC</b>&nbsp;-&nbsp;<%= _('Total_Billsec') %>&nbsp;(<%= _('seconds') %>)</td></tr>
+        <tr><td><b>PRICE</b>&nbsp;-&nbsp;<%= _('Providers_Rate') %></td></tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<script type="text/javascript">
+   jQuery(document).ready(function() {
+       // Integer input validator
+       $j("#quality_routing_asr_calls, #quality_routing_asr_calls, #quality_routing_total_calls, #quality_routing_total_answered_calls, #quality_routing_total_failed_calls, #quality_routing_total_billsec_calls").on('keyup', function() {
+           this.value = this.value.replace(/[^\d]+/, "");
+       });
+
+       $j("input#formula").on("keyup", function() {
+           var input = $j(this);
+           $j.ajax({
+               url: "<%= Web_Dir %>/quality_routings/valid_formula",
+               data: { formula: this.value },
+               type: "POST",
+               dataType: "text",
+               beforeSend: function (xhr) {
+                   xhr.setRequestHeader("X-CSRF-Token", $j("meta[name='csrf-token']").attr("content"));
+               },
+               complete: function(data) {
+                   if (data.responseText == "true") {
+                       input.removeClass('error').addClass('success');
+                   } else {
+                       input.removeClass('success').addClass('error');
+                   }
+               }
+           });
+       });
+   });
+</script>

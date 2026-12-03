@@ -1,0 +1,144 @@
+<table width="50%" class="simple">
+  <tr>
+    <td><%= _('Name') %>:</td>
+    <td><%= text_field 'service', 'name', "class" => "input" %></td>
+  </tr>
+  <tr>
+    <td><%= _('Memo') %>:</td>
+    <td><%= text_field 'service', 'memo', class: 'input', size: 50, maxlength: 255 %></td>
+  </tr>
+  <tr>
+    <td><%= _('Type') %>:</td>
+    <% if (['new', 'create'].include?(params[:action]))%>
+    <td>
+      <%= radio_button :service, :servicetype, :periodic_fee, {:onChange => "show_params(this.value);"} %> <%= _('periodic_fee') %>
+      <br>
+      <%= radio_button :service, :servicetype, :one_time_fee, {:onChange => "show_params(this.value);"} %> <%= _('one_time_fee') %>
+      <br>
+      <%= radio_button :service, :servicetype, :flat_rate, {:onChange => "show_params(this.value);"} %> <%= _('flat_rate') %>
+      <br>
+      <%= radio_button :service, :servicetype, :dynamic_flat_rate, {:onChange => "show_params(this.value);"} %> <%= _('Dynamic_Flat_Rate') %>
+      <br>
+    </td>
+    <% else %>
+    <td>
+        <% if service.servicetype == 'periodic_fee' %> <%= _('periodic_fee') %>
+        <% elsif service.servicetype == 'one_time_fee' %> <%= _('one_time_fee') %>
+        <% elsif service.servicetype == 'flat_rate' %> <%= _('flat_rate') %>
+        <% elsif service.servicetype == 'flat_rate' %> <%= _('dynamic_flat_rate') %>
+        <% end %>
+    </td>
+    <% end %>
+
+  </tr>
+  <tr id="period_options">
+    <td> <%= _('Period') %>:</td>
+    <td>
+      <select name="service[periodtype]">
+        <option value="month" <%= "selected" if service.periodtype == "month" %>> <%= _('month') %> </option>
+        <option value="day" <%= "selected" if service.periodtype == "day" %>> <%= _('day') %> </option>
+      </select>
+    </td>
+  </tr>
+  <% if can_see_finances? %>
+    <tr id="price_options">
+      <td> <%= _('Sell_Price') %> (<%= current_user.currency.name %>):</td>
+      <td> <%= text_field_tag 'service[price]', nice_number(service.price), "class" => "input", disabled: (accountant? && !accountant_can_write?('see_financial_data')), size: '8',
+       :onkeyup => "this.value=this.value.replace(/[^0-9.,;-]/,'');" %></td>
+    </tr>
+    <tr id="price_options2">
+      <td> <%= _('Self_Cost') %> (<%= current_user.currency.name %>):</td>
+      <td> <%= text_field_tag 'service[selfcost_price]', nice_number(service.selfcost_price), "class" => "input", disabled: (accountant? && !accountant_can_write?('see_financial_data')),
+      size: '8', :onkeyup => "this.value=this.value.replace(/[^0-9.,;-]/,'');" %></td>
+    </tr>
+    <tr id="conn_fee">
+      <td> <%= _('Connection_Fee') %> (<%= current_user.currency.name %>):</td>
+      <td> <%= text_field_tag 'service[connection_fee]', nice_number(service.connection_fee), class: 'input', disabled: (accountant? && !accountant_can_write?('see_financial_data')), size: '8', onkeyup: "this.value=this.value.replace(/[^0-9.,;-]/,'');" %></td>
+    </tr>
+  <% end %>
+  <tr id="quantity_options">
+    <td> <%= _('Minutes') %>/<%= _('month') %>:</td>
+    <td> <%= text_field_tag 'service[quantity]', service.quantity, "class" => "input", size: '8', :onkeyup=>"this.value=this.value.replace(/[^0-9-]/,'');" %></td>
+  </tr>
+  <% if can_see_finances? %>
+    <tr id="round_by">
+        <td> <%= _('Round_by') %>:</td>
+        <td> <%= text_field_tag 'service[round_by]', service.round_by, "class" => "input", disabled: (accountant? && !accountant_can_write?('see_financial_data')), size: '8', :onkeyup => "this.value=this.value.replace(/[^0-9-]/,'');" %> s</td>
+    </tr>
+
+  <% end %>
+</table>
+<div id="foo">
+</div>
+
+<script type="text/javascript">
+
+    function show_params(val) {
+        if (val == "periodic_fee") {
+        <%=
+          update_page do |page|
+            page.show("period_options")
+            page.hide("quantity_options")
+            page.hide("round_by")
+            if can_see_finances?
+              page.hide("conn_fee")
+              page.show("price_options")
+              page.show("price_options2")
+            end
+          end
+        %>
+        } else if (val == "one_time_fee") {
+        <%=
+          update_page do |page|
+            page.hide("period_options")
+            page.hide("quantity_options")
+            page.hide("round_by")
+            if can_see_finances?
+              page.hide("conn_fee")
+              page.show("price_options")
+              page.show("price_options2")
+            end
+          end
+        %>
+        } else if (val == "flat_rate") {
+        <%=
+          update_page do |page|
+            page.hide("period_options")
+            page.show("quantity_options")
+            if can_see_finances?
+              page.show("price_options")
+              page.show("price_options2")
+              page.show("round_by")
+              page.show("conn_fee")
+            end
+          end
+        %>
+      } else if (val == 'dynamic_flat_rate') {
+        <%=
+          update_page do |page|
+            page.hide("period_options")
+            page.show("quantity_options")
+            if can_see_finances?
+              page.show("price_options")
+              page.show("price_options2")
+              page.show("round_by")
+              page.hide("conn_fee")
+            end
+          end
+        %>
+        } else {<%=
+          update_page do |page|
+            page.hide("period_options")
+            page.hide("quantity_options")
+            if can_see_finances?
+              page.hide("conn_fee")
+              page.hide("price_options")
+              page.hide("price_options2")
+              page.hide("round_by")
+            end
+          end
+%>
+        }
+    }
+    show_params("<%= service.servicetype %>");
+</script>

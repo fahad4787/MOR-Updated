@@ -1,0 +1,283 @@
+// MOR JS HELPERS v1.1
+
+// Universal/General helper class
+function JSUniversalHelper() {
+  // Web root path
+  JSUniversalHelper.root = "<%= Web_Dir %>";
+  // Cannot spy Devices on a different Server tooltip
+  JSUniversalHelper.tooltipDiffServer = "<%= j tooltip(_('Cannot_spy'), _('Spy_device_is_registered_on_different_server_than_this_call')) %>";
+  // Cannot spy virtual Devices tooltip
+  JSUniversalHelper.tooltipVirtualDev = "<%= j tooltip(_('Cannot_spy'), _('Can_not_spy_virtual_device')) %>";
+
+  // Info icon
+  JSUniversalHelper.infoIcon = function () {
+    return "<img src= '" + JSUniversalHelper.root + "/images/icons/information.png' title='<%= _('Info') %>'/>";
+  };
+
+  // Sound icon
+  JSUniversalHelper.soundIcon = function () {
+    return "<img src= '" + JSUniversalHelper.root + "/images/icons/sound.png' title='<%= _('Spy_Channel') %>' alt='Sound' disabled='disabled'>";
+  };
+
+  // New window renderer
+  JSUniversalHelper.newWindow = function(link) {
+    window.open(link.href,"new_window","height=40,width=300");
+    return false;
+  };
+
+  // Spy icon
+  JSUniversalHelper.spyIcon = function (channel, id) {
+    return "<a href='" + JSUniversalHelper.root + "/functions/spy_channel/" + id +
+        "?channel=" + channel + "' onclick='return JSUniversalHelper.newWindow(this);'><img src='" +
+        JSUniversalHelper.root + "/images/icons/sound.png' title='<%= _('Spy_Channel') %>'/></a>";
+  };
+
+  // Confirm popup
+  JSUniversalHelper.confirm = function(link) {
+    if (confirm("<%= _('are_you_sure') %>")) {
+      window.open(link.href,"new_window","height=50,width=200");
+    }
+    return false;
+  };
+
+  // Soft hangup button
+  JSUniversalHelper.softHangup = function (call) {
+    return "<a href='" + JSUniversalHelper.root + "/calls/active_call_soft_hangup?channel=" + call.channel +
+        "&server_id=" + call.server_id + "&ac_id=" + call.ac_id + "' onclick='return JSUniversalHelper.confirm(this)'><%= j b_hangup.html_safe %></a>";
+  }
+}
+
+// DIDs helper calss
+function JSDidsHelper() {
+  // Generates a nice DID tag from data
+  JSDidsHelper.niceDid = function(did, options) {
+    var niceDid = did;
+    options = options || {};
+    if (options.link && parseInt(options.did_id) > 0) {
+      niceDid = "<a href='" + JSUniversalHelper.root + "/dids/edit/" + options.did_id + "'>" + niceDid + "</a>";
+    }
+    return niceDid;
+  }
+}
+
+// Users helper class
+function JSUsersHelper() {
+  // Correct current user's owner's (relevant for accountants)
+  JSUsersHelper.correctOwner = parseInt("<%= current_user.try(:get_corrected_owner_id) %>");
+  // Current user's id
+  JSUsersHelper.currentUserId = parseInt("<%= current_user.try(:id) %>");
+  // Current user devices
+  JSUsersHelper.curency = "<%= current_user.currency.try(:name) if current_user %>";
+  // Array of current user's devices id
+  JSUsersHelper.devices = <%= current_user.try(:devices) ? current_user.devices.map(&:id) : [] %>;
+  // Current user type checkers
+  JSUsersHelper.isAdmin = <%= admin? %>;
+  JSUsersHelper.isUser = <%= user? %>;
+  JSUsersHelper.isAcc = <%= accountant? %>;
+  JSUsersHelper.isReseller = <%= reseller? %>;
+  // Accountant manage providers permission
+  JSUsersHelper.accProvider = <%= session[:acc_provider].to_i %>;
+  // Accountant show assigned users option
+  JSUsersHelper.accShowAssignedUsers = <%= accountant_show_assigned_users? %>;
+  JSUsersHelper.hideCallerId = <%= user? && current_user.hide_callerid.to_i == 1 %>;
+
+  // Generates a nice User tag from data
+  JSUsersHelper.niceUser = function(username, firstName, lastName, options) {
+    var niceUser = "";
+    if (firstName.length + lastName.length > 0) {
+      niceUser = (firstName || "") + " " + (lastName || "");
+    } else {
+      niceUser = username || "";
+    }
+    options = options || {};
+    if (options.link && parseInt(options.user_id) >= 0) {
+      niceUser = "<a href='" + JSUniversalHelper.root + "/users/edit/" + options.user_id + "'>" + niceUser + "</a>";
+    }
+    return niceUser;
+  }
+}
+
+// Servers helper class
+function JSServersHelper() {
+  // Generates a nice Server tag from data
+  JSServersHelper.niceServer = function(server, options) {
+    var niceServer = server || "";
+    options = options || {};
+    if (options.link && parseInt(options.server_id) > 0) {
+      niceServer = "<a href='" + JSUniversalHelper.root + "/servers/edit/" + options.server_id + "'>" + niceServer + "</a>";
+    }
+    return niceServer;
+  }
+}
+
+// Providers helper class
+function JSProvidersHelper() {
+  // Generates a nice Provider tag from data
+  JSProvidersHelper.niceProvider = function(provider, options) {
+    var niceProvider = provider || "";
+    options = options || {};
+    if (options.link && parseInt(options.provider_id) > 0) {
+      niceProvider = "<a href='" + JSUniversalHelper.root + "/providers/edit/" + options.provider_id + "'>" + niceProvider + "</a>";
+    }
+    return niceProvider;
+  }
+}
+
+// Time helper class
+function JSTimeHelper() {
+  // User time zone offset from UTC
+  JSTimeHelper.userOffset = parseInt("<%= Time.zone.now.utc_offset().second %>");
+  // User time format
+  JSTimeHelper.userTimeFormat = "<%= Confline.get_value('time_format', current_user.owner_id) %>" || "<%= Confline.get_value('time_format', 0) %>";
+
+  // Generates a nice month/day notation 5 -> 05 etc.
+  JSTimeHelper.goodDate = function(date) {
+    return date.toString().length < 2 ? ("0" + date) : date;
+  };
+
+  // Generates a nice time string
+  JSTimeHelper.niceTime = function(time, showZeroes) {
+    if (!time) return "";
+    showZeroes = showZeroes || false;
+
+    if (time == 0 && !showZeroes) return '';
+
+    var result = "";
+    var h, m, s;
+    if (JSTimeHelper.userTimeFormat == "%M:%S") {
+      h = Math.floor(time / 3600);
+      m = Math.floor((time - 3600 * h) / 60);
+      s = Math.floor(time - 3600 * h - 60 * m);
+      result = JSTimeHelper.goodDate(m + h * 60) + ':' + JSTimeHelper.goodDate(s);
+    } else {
+      h = Math.floor(time / 3600);
+      m = Math.floor((time - (3600 * h)) / 60);
+      s = Math.floor(time - (3600 * h) - (60 * m));
+      result = JSTimeHelper.goodDate(h) + ":" + JSTimeHelper.goodDate(m) + ":" + JSTimeHelper.goodDate(s);
+    }
+    return result;
+  };
+
+  // Convert a date to User time (apply offset)
+  JSTimeHelper.toUserTime = function(date) {
+    var drop_offset = new Date().getTimezoneOffset() * 60 * 1000;
+    var result = new Date(new Date(date).getTime() + drop_offset + JSTimeHelper.userOffset * 1000);
+    return !isNaN(result.getTime()) ? result : "";
+  };
+
+  // Extract time from date
+  JSTimeHelper.niceTimeFromDate = function(date) {
+    return date ? JSTimeHelper.goodDate(date.getHours()) + ":" + JSTimeHelper.goodDate(date.getMinutes()) +
+    ":" + JSTimeHelper.goodDate(date.getSeconds()) : "";
+  };
+}
+
+// Active calls helper class
+function JSActiveCallsHelper() {
+  // Call status bullets
+  var greenBullet = "<%= j icon('bullet_green').html_safe %>";
+  var yellowBullet = "<%= j icon('bullet_yellow').html_safe %>";
+
+  // Generate a status bullet
+  JSActiveCallsHelper.activeCallBullet = function(status) {
+    return status ? greenBullet : yellowBullet;
+  };
+
+  // Tooltip for a status of an active call
+  JSActiveCallsHelper.activeCallTooltip = function(call, maActive) {
+    var lega = "";
+    var legb = "";
+    var pdd = "";
+    if (maActive) {
+      lega = call.lega_codec ? "<%= _('LegA_Codec') %>" + ": " + call.lega_codec : "";
+      if (call.answer_time) {
+        legb = call.legb_codec ? "<%= _('LegB_Codec') %>" + ": " + call.legb_codec : "";
+        pdd = call.pdd ? "<%= _('PDD') %>" + ": " + parseFloat(call.pdd).toFixed(1) + " s" : "";
+      }
+    }
+    var result = [
+      (JSUsersHelper.isAdmin || JSUsersHelper.isAcc) && call.server_id ? "<%= _('Server') %>" + ": " + call.server_id : "",
+      call.uniqueid ? "<%= _('UniqueID') %>" + ": " + call.uniqueid : "",
+      call.user_rate ? "<%= _('User_rate') %>" + ": " + call.user_rate + " " + JSUsersHelper.curency : ""
+    ];
+    if (call.lega_codec) result.push(lega);
+    if (call.legb_codec) result.push(legb);
+    if (call.pdd) result.push(pdd);
+    return result.filter(function(n){ return n }).join("<br/>");
+  };
+}
+
+// Destinations helper class
+function JSDestinationsHelper() {
+  // Draws a flag tag for a country code
+  JSDestinationsHelper.drawFlag = function(country_code) {
+    if (country_code) {
+      return "<img src= '" + JSUniversalHelper.root + "/images/flags/" + country_code.toLowerCase() + ".jpg" +
+          "' style='border-style: none' title='" + country_code.toUpperCase() + "'/>";
+    }
+    return "";
+  }
+}
+
+// Devices helper calss
+function JSDevicesHelper() {
+  // Device icon tag
+  var b_device = "<%= j b_device.html_safe %>";
+  // Trunk icon tag
+  var b_trunk = "<%= j b_trunk.html_safe %>";
+  // Trunk ani icon tag
+  var b_trunk_ani = "<%= j b_trunk_ani.html_safe %>";
+  // Fax icon tag
+  var b_fax = "<%= j b_fax.html_safe %>";
+  // Virtual device icon tag
+  var b_virtual_device = "<%= j b_virtual_device.html_safe %>";
+
+  var tech_dahdi = "<%= Confline.get_value("Change_dahdi_to") %>";
+  var change_dahdi = "<%= Confline.get_value("Change_dahdi") %>";
+
+  // Tech for a device
+  JSDevicesHelper.print_tech = function (tech) {
+    if (tech) return (tech.toLowerCase() == "dahdi" && change_dahdi == 1) ? tech_dahdi : tech;
+    return "";
+  };
+
+  // Returns a corresponding device icon
+  JSDevicesHelper.getIcon = function (dev_type, dev_istrunk, dev_ani) {
+    if (dev_type == "SIP" || dev_type == "IAX2" || dev_type == "H323" || dev_type == "dahdi")
+      return b_device;
+    if (dev_istrunk == 1 && dev_ani == 0) return b_trunk;
+    if (dev_istrunk == 1 && dev_ani == 1) return b_trunk_ani;
+    if (dev_type == "FAX") return b_fax;
+    if (dev_type == "Virtual") return b_virtual_device;
+    return "";
+  };
+
+  // Generates a nice Device tag from data
+  JSDevicesHelper.niceDeviceFromData = function (dev_type, dev_name, dev_extension, dev_istrunk, dev_ani, options) {
+    if (!dev_name) return "";
+
+    var device = JSDevicesHelper.getIcon(dev_type, dev_istrunk, dev_ani);
+    device += JSDevicesHelper.print_tech(dev_type.toString()) + "/";
+    if (dev_type != "FAX") device += dev_name;
+    if (dev_type == "FAX" || dev_name.length == 0) device += dev_extension;
+
+    if (options.device_ipaddr && <%= Confline.get_value('Show_Originator_Device_IP_in_Active_Calls').to_i == 1 %>) {
+        device += " (IP: " + options.device_ipaddr + ")";
+    }
+
+    if (options.link && parseInt(options.device_id) > 0) {
+      device = "<a href='" + JSUniversalHelper.root + "/devices/device_edit/" + options.device_id + "'>" + device + "</a>";
+    }
+    return device;
+  };
+}
+
+var device = new JSDevicesHelper();
+var user = new JSUsersHelper();
+var time = new JSTimeHelper();
+var destination = new JSDestinationsHelper();
+var activeCall = new JSActiveCallsHelper();
+var did = new JSDidsHelper();
+var prov = new JSProvidersHelper();
+var server = new JSServersHelper();
+var uni = new JSUniversalHelper();

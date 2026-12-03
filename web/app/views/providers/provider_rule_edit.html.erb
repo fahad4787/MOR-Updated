@@ -1,0 +1,60 @@
+<br/>
+<b><%= b_provider + _('Provider') + ": " + @provider.name %></b>
+<br/>
+<br/>
+<table width="70%" class="maintable">
+  <tr>
+    <th align="center"><%= _('Enabled') %>?</th>
+    <th align="left"><%= _('Name') %></th>
+    <th align="left"><%= _('Cut') %></th>
+    <th align="left"><%= _('Add') %></th>
+    <th align="right"><%= _('Min_len') %></th>
+    <th align="right"><%= _('Max_len') %></th>
+    <th align="left"><%= _('Tariff') %></th>
+    <% if @providerrule.pr_type == 'src' %>
+        <th align="center"><%= _('Change_CallerID_name') %></th>
+    <% end %>
+    <th align="center"><%= _('Set_PAI') %></th>
+    <th></th>
+  </tr>
+
+  <tr class="row1">
+    <td align="center">
+      <%= image_submit_tag '', id: 'enabled', onclick: "onRulesStatusChange(this, #{@provider.id}, #{@providerrule.id})", value: @providerrule.enabled %>
+    </td>
+
+    <%= form_tag :action => 'provider_rule_update', :id => @provider.id, :providerrule_id => @providerrule.id do %>
+        <td align="left"> <%= text_field_tag 'name', @providerrule.name, "class" => "input", :size => "25", :maxlength => "40" %> </td>
+        <td align="left"> <%= text_field_tag 'cut', @providerrule.cut, "class" => "input", :size => "10", :maxlength => "20" %> </td>
+        <td align="left"> <%= text_field_tag 'add', @providerrule.add, "class" => "input", :size => "10", :maxlength => "20" %> </td>
+        <td align="right"> <%= text_field_tag 'minlen', @providerrule.minlen, "class" => "input", :size => "5", :maxlength => "5" %> </td>
+        <td align="right"> <%= text_field_tag 'maxlen', @providerrule.maxlen, "class" => "input", :size => "5", :maxlength => "5" %> </td>
+        <td align="left">
+           <%= select_tag('tariff', options_for_select([[' ', 0]] + @tariffs.map { |tariff| [tariff.name, tariff.id] }, @providerrule.tariff_id), disabled: @tariffs.blank?) %>
+        </td>
+        <% if @providerrule.pr_type == 'src' %>
+            <td align="center"><%= check_box_tag 'change_callerid_name', value = '1', @providerrule.change_callerid_name.to_i == 1 %></th>
+        <% end %>
+        <td align="center"><%= check_box_tag 'set_pai', value = '1', @providerrule.set_pai.to_i == 1 %></th>
+        <td align="center"> <%= submit_tag _('Edit'), data: { disable_with: _('Processing..') } %> </td>
+    <% end %>
+  </tr>
+</table>
+<script>
+    update_enabled(document.getElementById('enabled'));
+
+    function onRulesStatusChange(element, provider_id, provider_rule_id) {
+        var xhttp = new XMLHttpRequest();
+        var url = '/billing/providers/provider_rule_change_status/?id=' + provider_id + '&providerrule_id=' + provider_rule_id;
+        xhttp.open("POST", url, true);
+        xhttp.setRequestHeader("X-CSRF-Token", jQuery("meta[name='csrf-token']").attr("content"));
+        xhttp.send();
+        element.value = 1 - element.value;
+        update_enabled(element)
+    }
+
+    function update_enabled(element){
+        element.src = element.value == 1 ? '<%= "#{Web_Dir}/images/icons/check.png" %>' : '<%= "#{Web_Dir}/images/icons/cross.png" %>';
+        element.title = element.value == 1 ? '<%= _('Disable') %>' : '<%= _('Enable') %>';
+    }
+</script>

@@ -1,0 +1,193 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('monitorings_manage')) %>
+<% if !can_write %>
+  <fieldset disabled class="no-border" style="margin-left:-6px">
+<% end %>
+  <% if @step == 0 %>
+      <br/>
+      <%= _('Pleas_select_file_numbers') %>:
+      <br/>
+      <br/>
+      <% if can_write %>
+        <%= form_tag({action: 'number_import', step: 1}, {multipart: 'true', id: 'files'}) do %>
+            <%= _('Upload') %>: <%= file_field_tag 'file' %>
+            <%= submit_tag(_('Upload_file'), data: { disable_with: _('Processing..') }) %>
+        <% end %>
+      <% end %>
+      <br/>
+      <br/>
+      <%= _('Next_step') + ": " + _('Column_assignment') %>
+  <% end %>
+
+  <% if @step == 2 %>
+      <% @fl = [] if !@fl %>
+      <%= _('File_size') %>: <%= session[:numbers_file_size] %> <%= _('bytes') %>
+      <br/>
+      <br/>
+      <b><%= _('First_file_lines') %>:</b><br/><br/>
+      <% flines = []
+         tl = 0 %>
+      <% for line in session[:file].split(/\n|\r|\rn/) %>
+          <%= raw (line + "<br />").html_safe if tl < 5 %>
+          <% tl += 1 %>
+      <% end %>
+      <%= raw "....<br />".html_safe if tl > 5 %>
+
+
+      <br/>
+      <b><%= _('Total_file_lines') %>: <%= session[:file_lines] %> </b>
+
+
+      <br/>
+      <br/>
+      <br/>
+      <%= form_tag({action: 'number_import', step: 3}) do %>
+          <table class="maintable" width="70%">
+            <tr>
+              <th><%= _('Value') %></th>
+              <th><%= _('Select_from_CSV_file') %></th>
+            </tr>
+            <tr class="row1">
+              <td>  <%= _('Number') %> *</td>
+              <td>
+                <div class="nb" align="center">
+                  <select name="number" id="number">
+                    <option value="-1">&nbsp;</option>
+                    <% i = 0 %>
+                    <% for l in @fl %>
+                        <option value="<%= i %>" <%= "selected" if session[:numbers_import_csv2] && session[:numbers_import_csv2][:imp_number] == i %>> <%= clean_value l %> </option>
+                        <% i += 1 %>
+                    <% end %>
+                  </select>
+                </div>
+              </td>
+            </tr>
+            <tr class="row1">
+              <td>   <%= _('Score') %> *</td>
+              <td>
+                <div class="nb" align="center">
+                  <select name="score" id="score">
+                    <% i = 0 %>
+                    <option value="-1">&nbsp;</option>
+                    <% for l in @fl %>
+                        <option value="<%= i %>" <%= "selected" if session[:numbers_import_csv2] && session[:numbers_import_csv2][:imp_score] == i %>> <%= clean_value l %> </option>
+                        <% i += 1 %>
+                    <% end %>
+                  </select>
+                </div>
+              </td>
+            </tr>
+          </table>
+          <br/>
+          * -  <%= _('p_Required_Fields') %>
+          <br/>
+          <br/>
+          <%= submit_tag(_('Assign_columns'), data: { disable_with: _('Processing..') }, id: 'submit_button') %>
+      <% end %>
+      <br/>
+      <br/>
+      <%= _('Next_step') + ": " + _('Column_confirmation') %>
+  <% end %>
+
+
+  <% if @step == 3 %>
+    <%= _('File_size') %>: <%= session[:numbers_file_size] %> <%= _('bytes') %><br />
+    <br/>
+    <b>  <%= _('First_file_lines') %>:</b><br/><br/>
+      <table class="maintable" width="30%">
+        <tr>
+          <th>  <%= _('Number') %> </th>
+          <th>  <%= _('Score') %></th>
+        </tr>
+        <% tl = 0 %>
+        <% for line in session[:file].split(/\n|\r|\rn/) %>
+
+            <% if tl < 20 %>
+                <% arr = line.split(@sep) %>
+                <tr class="row<%= (tl % 2 + 1).to_s %>">
+                  <td id="imp_calldate_<%= tl %>"> <%= clean_value arr[session[:numbers_import_csv2][:imp_number]].to_s.gsub(@dec, ".") if session[:numbers_import_csv2][:imp_number] >= 0 %>  </td>
+                  <td id="imp_date_<%= tl %>"> <%= clean_value arr[session[:numbers_import_csv2][:imp_score]].to_s.gsub(@dec, ".") if session[:numbers_import_csv2][:imp_score] >= 0 %> </td>
+                </tr>
+            <% end %>
+            <% tl += 1 %>
+        <% end %>
+      </table>
+      <br/>
+      <b>    <%= _('Total_file_lines') %>: <%= session[:file_lines] %> </b>
+      <br/><br/>
+      <table>
+        <tr>
+          <td>
+            <%= form_tag({action: 'number_import', step: '2'}) do %>
+                <%= submit_tag(_('Back'), data: { disable_with: _('Processing..') }) %>
+            <% end %>
+          </td>
+          <td width="20"></td>
+          <% if (session[:numbers_import_csv2][:imp_number] >= 0 && session[:numbers_import_csv2][:imp_score]>= 0) %>
+              <td>
+                <%= form_tag({action: :number_import, step: 4}) do %>
+                    <%= submit_tag _('Proceed'), :id => "conf", data: { disable_with: _('Processing..') } %>
+                <% end %>
+              </td>
+          <% end %>
+
+        </tr>
+      </table>
+      <br/>
+      <br/>
+      <%= _('Next_step') + ": " + _('Analysis') %>
+
+  <% end %>
+
+
+  <% if @step == 4 %>
+    <table class="maintable" width="50%">
+      <b><%= _('Analysis') %></b>
+      <br/><br/>
+        <tr class="row0">
+          <td width="60%"><%= _('Source_Numbers_in_DB') %></td>
+          <td id="total_numbers" align="right" width="40%"><b><%= @numbers_analize[:numbers_in_db].to_i %></b></td>
+        </tr>
+        <tr class="row1">
+          <td width="60%"><%= _('Numbers_in_file') %></td>
+          <td id="imported_calls" align="right" width="40%"><b><%= @numbers_analize[:numbers_in_csv_file] %></b></td>
+        </tr>
+        <tr class="row0">
+          <td width="60%"><%= _('Bad_numbers') %></td>
+          <td id="bad_numbers" align="right" width="40%"><b><%= link_to @numbers_analize[:bad_numbers].to_i.to_s + ' ' + _('Bad_numbers'), action: :bad_numbers, numbers_analize: @numbers_analize %></b></td>
+        </tr>
+        <tr class="row1">
+          <td width="60%"><%= _('Numbers_to_import') %> </td>
+          <td id="numbers_to_import" align="right" width="40%"><b><%= @numbers_analize[:numbers_to_create] %></b></td>
+        </tr>
+    </table>
+      <br/>
+      <%= form_tag({ action: 'number_import', step: 5}) do %>
+          <%= submit_tag(  _('Proceed'), :disable_with=>_('Processing..') ) %>
+        <% end %>
+      <br/>
+      <br/>
+      <%= _('Next_step') + ": " + _('Import_Numbers') %>
+  <% end %>
+<% if !can_write %>
+  </fieldset>
+<% end %>
+
+<script type='text/javascript'>
+  jQuery(document).ready(function($){
+
+    function submit_button_status() {
+        $('#submit_button').attr('disabled', !required_options_selected());
+    }
+
+    function required_options_selected() {
+      if ($('#score').val() == '-1' || $('#number').val() == '-1') return false;
+      return true;
+    }
+
+    submit_button_status();
+
+    $('#number, #score').on('change', function(){
+      submit_button_status();
+    })
+  });
+</script>

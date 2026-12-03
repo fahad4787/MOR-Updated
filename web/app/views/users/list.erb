@@ -1,0 +1,90 @@
+<% if reseller? %>
+  <%= raw b_info + _('reseller_users_restriction') if current_user.own_providers == 0 && !reseller_active? %>
+  <%= raw b_info + _('reseller_users_restriction') if current_user.own_providers == 1 && !reseller_pro_active? %>
+  <br/><br/>
+<% end %>
+
+<%= form_tag action: :list do %>
+     <%= render 'search',
+        options: @options,
+        search: @search,
+        roles: @roles,
+        responsible_accountants: @responsible_accountants,
+        action: :list
+  %>
+<% end %>
+
+<br/>
+<table width="100%">
+  <tr>
+    <td>
+      <% if current_user.present? && !(accountant? && (session[:acc_user_create].to_i == 0 || session[:acc_user_create].to_i == 1)) %>
+        <%= link_to b_add + _('Add_new_user'), action: :new if allow_add_rs_user? %>
+      <% end %>
+    </td>
+  </tr>
+</table>
+<br/>
+
+<%= page_select_header(@options[:page], @total_pages, nil, @options) %>
+
+<div align="center">
+  <table width="100%" class="maintable">
+    <tr>
+      <th align="left"><%= nice_list_order('acc', _('ID'), @options) %></th>
+      <th align="left"><%= nice_list_order('user', _('User'), @options) %></th>
+      <th align="left"><%= nice_list_order('username', _('Username'), @options) %></th>
+      <% if ['admin', 'accountant', 'partner'].include?(session[:usertype]) %>
+        <th align="left"><%= nice_list_order('usertype', _('User_Type'), @options) %></th>
+      <% end %>
+      <th align="left"><%= nice_list_order('account_type', _('Account_type'), @options) %></th>
+      <% if !accountant? %>
+        <th align="left"><%= nice_list_order('tariff_name', _('Tariff'), @options) %></th>
+      <% end %>
+      <% if can_see_finances? %>
+        <th align="right"><%= nice_list_order('balance', _('Balance'), @options) %>
+          (<%= current_user.currency.try(:name) %>)
+        </th>
+      <% end %>
+      <th align="center"></th>
+      <% if admin? %>
+        <th align="center"></th>
+      <% end %>
+      <th colspan="16"></th>
+    </tr>
+    <% if @users.present? %>
+      <% @users.each_with_index { |user, i| %>
+        <% text_class = user.blocked.to_i == 0 ? 'n' : 'n_disabled' %>
+        <tr class="row<%= (i % 2 + 1).to_s %>">
+          <td id="name_<%= user.id %>" align="left" class="<%= text_class %>"><%= h user.id %> </td>
+          <td id="user_link_<%= user.id %>" align="left" class="<%= text_class %>"<%= nice_user_tooltip(user) %>><%= @allow_edit ? link_nice_user(user) : nice_user(user) %></td>
+          <td id="username_<%= user.id %>" align="left" class="<%= text_class %>"><%= h user.username %></td>
+          <% if current_user.present? && ['admin', 'accountant', 'partner'].include?(current_user.usertype) %>
+            <td id="usetype_<%= user.id %>" align="left" class="<%= text_class %>" <%= tooltip(_('Accountant_group'), user.acc_group_name) if user.usertype == 'accountant' && !user.acc_group_name.blank? && admin? %><%= tooltip(_('Reseller_Group'), user.acc_group_name) if user.usertype == 'reseller' && !user.acc_group_name.blank? && admin? %>><%= user.is_pbx? ? 'PBX' : h(user.usertype) %><%= (" (" + user.acc_group_name.to_s + ")") if !user.acc_group_name.blank? && ['accountant', 'reseller'].include?(user.usertype) %></td>
+          <% end %>
+          <td id="postpaid_<%= user.id %>" align="left" class="<%= text_class %>">
+          <% unless user.usertype == 'accountant' %>
+            <%= user.postpaid == 1 ? _('Postpaid') : _('Prepaid') %>
+          <% end %>
+          </td>
+          <% if !accountant? %>
+            <td id="tariff_<%= user.id %>" align="left" class="<%= text_class %>">
+            <% unless user.usertype == 'accountant' || user.own_providers == 1 %>
+              <%= link_to user.tariff_name.to_s, controller: :tariffs, action: :rates_list, id: user.tariff.try(:id).to_s %>
+            <% end %>
+            </td>
+          <% end %>
+          <% if can_see_finances? %>
+            <td id="balance_<%= user.id %>" align="right" class="<%= text_class %>">
+              <%= nice_number_n_digits(user.balance, Confline.get_value('nice_number_digits').to_i) unless user.usertype == 'accountant' %>
+            </td>
+          <% end %>
+          <%= render '/layouts/user_buttons', user: user %>
+        </tr>
+      <% } %>
+    <% end %>
+  </table>
+</div>
+<br/>
+
+<%= page_select_header(@options[:page], @total_pages, nil, @options) %>

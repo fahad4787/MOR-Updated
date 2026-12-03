@@ -1,0 +1,73 @@
+<b><%= _('Destination_group') %></b>:
+<b> <%= draw_flag @destinationgroup.flag %> <%= @destinationgroup.name %> </b> <br/>
+<b><%= _('Prefix') %></b>:<%= @dest.prefix %>
+<br/>
+<br/>
+<div class="nb">
+      <table class="bordered">
+        <tr>
+          <td>
+            <%= form_tag(:action => 'dg_destination_stats', :id => @dest.id, :dg_id => @destinationgroup.id) do %>
+                <%= hidden_field_tag 'search_on', 1 %>
+                <table class="simple">
+                  <tr>
+                    <td>
+                      <%= _('From') %>:
+                    </td>
+                    <td nowrap="true" colspan="5">
+                      <%= select_date(Time.mktime(session[:year_from], session[:month_from], session[:day_from]), end_year: (Date.today.year + 1), prefix: 'date_from') %>
+                    </td>
+                    <td align="right" width="20%">
+                      <% unless session_date_present? %>
+                          <%= link_to b_cross + _('Clear_search'), {action: :dg_destination_stats,id: @dest.id, dg_id:@destinationgroup.id,  clear: true}, {id: 'clear_search'} %>
+                      <% end %>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <%= _('Till') %>:
+                    </td>
+                    <td nowrap="true" colspan="6">
+                      <%= select_date(Time.mktime(session[:year_till], session[:month_till], session[:day_till]), end_year: (Date.today.year + 1), prefix: 'date_till') %>
+                    </td>
+                  </tr>
+                  </tr>
+                  <td height="10px" colspan="7"></td>
+                  <tr>
+                  <tr>
+                    <td nowrap="true" colspan="6">
+                      <%= submit_tag _('Search'), data: {disable_with: _('Processing..')} %>
+                    </td>
+                  </tr>
+                </table>
+            <% end %>
+          </td>
+        </tr>
+      </table>
+</div>
+<br/>
+<div id="table">
+  <%= render '/directions/std_stats', :lv_destination => @destination,
+                                      :lv_rate => @rate,
+                                      :lv_rate1 => @rate1,
+                                      :lv_rate_details => @rate_details,
+                                      :lv_rate2 => @rate2,
+                                      :lv_Calls_graph => @calls_graph,
+                                      :lv_answered_calls => @answered_calls,
+                                      :lv_no_answer_calls => @no_answer_calls,
+                                      :lv_no_answer_calls_pr => @no_answer_calls_pr,
+                                      :lv_busy_calls => @busy_calls,
+                                      :lv_busy_calls_pr => @busy_calls_pr,
+                                      :lv_failed_calls => @failed_calls,
+                                      :lv_failed_calls_pr => @failed_calls_pr,
+                                      :lv_Calls_graph2 => @Calls_graph2,
+                                      :lv_Calltime_graph => @Calltime_graph,
+                                      :lv_Avg_Calltime_graph => @Avg_Calltime_graph,
+                                      :lv_html_flag => @html_flag,
+                                      :lv_html_name => @html_name,
+                                      :lv_html_prefix_name => @html_prefix_name,
+                                      :lv_html_prefix => @html_prefix,
+                                      :lv_Asr_graph => @Asr_graph,
+                                      :lv_asr_calls => @asr_calls
+  %>
+</div>

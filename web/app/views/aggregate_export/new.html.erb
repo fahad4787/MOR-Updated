@@ -1,0 +1,5 @@
+ <%= form_for :auto_aggregate_export, url: {action: 'create', id: @auto_aggregate_export.id} do |f| %>
+    <%= render 'form',  f: f, auto_aggregate_export: @auto_aggregate_export, options: @options %>
+    <br>
+    <%= f.submit _('Create'), data: {disable_with: _('Processing..')} %>
+<% end %>

@@ -1,0 +1,46 @@
+<%= link_to b_add + _('Add_new_Automatic_CDR_Export'), action: :automatic_export_new %>
+<br/><br/>
+<table class="maintable" width="100%">
+  <tr>
+    <th align="center"><%= _('Active?') %></th>
+    <th align="left"><%= _('Name') %></th>
+    <th align="left"><%= _('Send_to') %></th>
+    <th align="left"><%= _('Period') %></th>
+    <th align="left"><%= _('Template') %></th>
+    <th align="left"><%= _('timezone') %></th>
+    <th align="center"><%= _('Last_run_at') %></th>
+    <th align="center"><%= _('Next_run_at') %></th>
+    <th></th>
+    <th></th>
+  </tr>
+  <% @automatic_cdr_exports.each_with_index do |automatic_cdr_export, index| %>
+      <tr class="row<%= (index % 2 + 1) %>">
+        <td align="center" id="active_<%= automatic_cdr_export.id %>">
+          <%= link_to(automatic_cdr_export.active == 1 ? b_check(title: _('Disable')) : b_cross(title: _('Enable')), {action: :automatic_export_change_status, id: automatic_cdr_export.id}, {method: :post}) %>
+        </td>
+        <td align="left" id="name_<%= automatic_cdr_export.id %>">
+          <%= automatic_cdr_export.name %>
+        </td>
+        <td align="left" id="send_to_<%= automatic_cdr_export.id %>" <%= tooltip(_('Email'), automatic_cdr_export.send_to_user_email) if automatic_cdr_export.send_to_user_id != -1 %>>
+          <%= automatic_cdr_export.send_to %>
+        </td>
+        <td align="left" id="period_<%= automatic_cdr_export.id %>">
+          <%= automatic_cdr_export.nice_period %>
+        </td>
+        <td align="left" id="template_<%= automatic_cdr_export.id %>">
+          <%= automatic_cdr_export.template_name %>
+        </td>
+        <td align="left" id="timezone_<%= automatic_cdr_export.id %>">
+          <%= automatic_cdr_export.timezone %>
+        </td>
+        <td align="center" id="last_run_at_<%= automatic_cdr_export.id %>">
+          <%= nice_date_time(automatic_cdr_export.last_run_at, 0) %>
+        </td>
+        <td align="center" id="next_run_at_<%= automatic_cdr_export.id %>">
+          <%= nice_date_time(automatic_cdr_export.next_run_at, 0) if automatic_cdr_export.active == 1 %>
+        </td>
+        <td align="center" id="edit_<%= automatic_cdr_export.id %>"><%= link_to b_edit, {action: :automatic_export_edit, id: automatic_cdr_export.id} %></td>
+        <td align="center" id="destroy_<%= automatic_cdr_export.id %>"><%= link_to b_delete, {action: :automatic_export_destroy, id: automatic_cdr_export.id}, {data: {confirm: _('are_you_sure')}, method: :post, id: "delete_link_#{automatic_cdr_export.id}"} %></td>
+      </tr>
+  <% end %>
+</table>

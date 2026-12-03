@@ -1,0 +1,108 @@
+<p><b><%= _('Provider_Deviation_Observer_setup') %></b></p>
+<p><%= b_info %><%= _('Provider_Deviation_Observer_setup_info') %>.</p>
+<table class="maintable" width="75%">
+  <thead>
+    <tr>
+      <th align="left" rowspan="2"><%= _('LCR') %></th>
+      <th colspan="3" align="center"><%= _('Main_Provider') %></th>
+      <th colspan="2" align="center"><%= _('Tolerated_Deviation') %></th>
+    </tr>
+    <tr>
+      <th align="left"><%= _('Name') %></th>
+      <th align="right"><%= _('ASR') %></th>
+      <th align="center"><%= _('ACD') %></th>
+      <th align="right"><%= _('ASR') %></th>
+      <th align="right"><%= _('ACD') %></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr class="row1">
+      <% if @provider_deviation.main_stats %>
+        <td id="lcr">
+          <% if session[:acc_manage_lcr].to_i == 2 || admin? %>
+            <%= link_to @provider_deviation.lcr.name, controller: :lcrs, action: :providers_list, id: @provider_deviation.lcr_id %>
+          <% else %>
+            <%= @provider_deviation.lcr.name %>
+          <% end %>
+        </td>
+        <td id="main-provider">
+          <% if session[:acc_manage_provider].to_i == 2 || admin? %>
+            <%= provider_name_or_link(@provider_deviation.provider) %>
+          <% else %>
+            <%= @provider_deviation.provider.name %>
+          <% end %>
+        </td>
+        <td id="main-asr" align="right">
+          <%= @provider_deviation.main_stats[:asr].round %>&nbsp;%
+        </td>
+        <td id="main-acd" align="center">
+          <%= nice_time @provider_deviation.main_stats[:acd].round, true, @formatting[:time_format] %>
+        </td>
+        <td id="asr-deviation" align="right">
+          <%= @provider_deviation.asr_deviation %>&nbsp;%
+        </td>
+        <td id="acd-deviation" align="right">
+          <%= @provider_deviation.acd_deviation %>&nbsp;%
+        </td>
+      <% else %>
+        <td colspan="6" align="center"><%= _('No_data_found_no_dots') %></td>
+      <% end %>
+    </tr>
+  </tbody>
+<table>
+<% if @provider_deviation.main_stats %>
+  <% if @provider_deviation.main_stats[:acd].zero? || @provider_deviation.main_stats[:asr].zero? %>
+    <p><%= b_exclamation %><%= _('provider_deviation_warning') %></p>
+  <% end %>
+<% end %>
+
+<br>
+
+<p><b><%= _('Provider_Deviations_from_Main_Provider') %></b></p>
+<p><%= b_info %><%= _('Provider_Deviation_info') %>.</p>
+<table class="maintable" width="75%">
+  <thead>
+    <tr>
+      <th align="left" rowspan="2"><%= _('Provider') %></th>
+      <th colspan="2" align="center"><%= _('ASR') %></th>
+      <th colspan="2" align="center"><%= _('ACD') %></th>
+    </tr>
+    <tr>
+      <th align="right"><%= _('Current') %></th>
+      <th align="right"><%= _('Deviation') %></th>
+      <th align="center"><%= _('Current') %></th>
+      <th align="right"><%= _('Deviation') %></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @report.each_with_index do |prov, index| %>
+      <% prov_id = prov[:id] %>
+      <% next if prov[:id] == @provider_deviation.provider.id %>
+      <tr class="row<%= (index % 2 + 1) %>">
+        <td id="<%= prov[:id] %>-provider">
+          <% if prov[:deviation][:warn_asr] || prov[:deviation][:warn_acd] %>
+            <%= b_warning %>
+          <% end %>
+          <% if session[:acc_manage_provider].to_i == 2 || admin? %>
+            <%= provider_name_or_link(Provider.where(id: prov_id).first) %>
+          <% else %>
+            <%= prov[:name] %>
+          <% end %>
+        </td>
+        <td id="<%= prov[:id] %>-asr" align="right">
+          <%= prov[:asr].round %>&nbsp;%
+        </td>
+        <td id="<%= prov[:id] %>-asr-deviation" align="right" class="<%= ProviderDeviationsHelper.cell_class prov[:deviation][:asr], prov[:deviation][:warn_asr] %>">
+          <%= prov[:deviation][:asr] %>&nbsp;%
+        </td>
+        <td id="<%= prov[:id] %>-acd" align="center">
+          <%= nice_time prov[:acd], true, @formatting[:time_format] %>
+        </td>
+        <td id="<%= prov[:id] %>-acd-deviation" align="right" class="<%= ProviderDeviationsHelper.cell_class prov[:deviation][:acd], prov[:deviation][:warn_acd] %>">
+          <%= prov[:deviation][:acd] %>&nbsp;%
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+<table>
+

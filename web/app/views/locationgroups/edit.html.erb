@@ -1,0 +1,7 @@
+<%= form_tag action: :update, id: @location_group.id do %>
+<%= label_tag :name, _('Location_group_name') %>: &nbsp;<%= text_field_tag :name, @location_group.name, class: 'input' %><br /><br />
+<%= submit_tag _('Save_changes') %>
+<% end %>
+
+<br /><br />
+<%= link_to b_back + _('back') , action: 'list' %>

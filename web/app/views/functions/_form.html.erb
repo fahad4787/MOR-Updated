@@ -1,0 +1,10 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_music_on_hold')) %>
+<p><%= hidden_field :mohs, :id %></p>
+<p><%= _('Name') %>:<br />
+<%= text_field :mohs, :moh_name, :class => "input", :value => mohs.moh_name, disabled: !can_write %></p>
+<p><%= _('Description') %>:<br />
+<%= text_field :mohs, :comment, :class => "input", :value => mohs.comment, disabled: !can_write %></p>
+<p><%= _('Voice_name') %>: &nbsp;
+<%= select_tag 'mohs[ivr_voice_id]', options_for_select(ivrs.each.collect{ |ivr| [ivr[:voice], ivr[:id]] }, mohs.ivr_voice_id.to_i ), include_blank: true, disabled: !can_write %></p>
+<p><%= _('Random') %>:
+<%= radio_button :mohs, :random, "yes", disabled: !can_write %> Yes <%= radio_button :mohs, :random, "no", disabled: !can_write %> No</p><br />

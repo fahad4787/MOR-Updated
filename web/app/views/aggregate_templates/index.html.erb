@@ -1,0 +1,20 @@
+<%= link_to(b_add + _('Add_new_Template'), action: :new) if can_write_stats? %>
+<br/><br/>
+<table class="maintable" width="35%">
+  <tr>
+    <th align="left"><%= _('Name') %></th>
+    <% if can_write_stats? %>
+      <th width="10%"></th>
+      <th width="10%"></th>
+    <% end %>
+  </tr>
+  <% @templates.each_with_index do |template, index| %>
+    <tr class="row<%= (index % 2 + 1) %>">
+      <td align="left" id="name_<%= template.id %>"><%= template.name %></td>
+      <% if can_write_stats? %>
+        <td align="center" id="edit_<%= template.id %>"><%= link_to b_edit, {action: :edit, id: template.id} %></td>
+        <td align="center" id="destroy_<%= template.id %>"><%= link_to b_delete, {action: :destroy, id: template.id}, {data: {confirm: _('are_you_sure')}, method: :post, id: "delete_link_#{template.id}"} %></td>
+      <% end %>
+    </tr>
+  <% end %>
+</table>

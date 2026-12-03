@@ -1,0 +1,305 @@
+<%= javascript_include_tag 'google_charts/loader.js' %>
+
+<div align="left" class="nb" style="margin-left:0.3%;">
+  <%= form_tag do %>
+    <table class="bordered" style="padding:3px;">
+      <tr>
+        <td><%= _('Date') %>:</td>
+        <td>
+          <%= select_date(Time.mktime(session[:year_from], session[:month_from], session[:day_from]), end_year: (Date.today.year + 1), prefix: 'date_from') %>
+        </td>
+        <td align="right">
+          <%= link_to b_cross + _('Clear_search'), action: :server_load, clear: true if @searching %>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="3">
+          <br>
+          <%= submit_tag _('Change'), data: { disable_with: _('Processing..') } %>
+        </td>
+      <tr>
+    </table>
+  <% end %>
+  <br>
+  <%= b_info %>&nbsp;<%= _('Server_load_stats_tooltip') %>
+</div>
+
+<div id="server-load-charts" class="details-form noselect">
+  <div class="row">
+    <div class="col tripple bordered">
+      <h2 align="center"><%= _('hdd_util') %></h2>
+      <div id="hdd_util" style="height: 300px;"></div>
+    </div>
+    <div class="col tripple bordered">
+      <h2 align="center"><%= _('cpu_general_load') %></h2>
+      <div id="cpu_general_load" style="height: 300px;"></div>
+    </div>
+    <div class="col tripple bordered">
+      <h2 align="center"><%= _('cpu_loadstats1') %></h2>
+      <div id="cpu_loadstats1" style="height: 300px;"></div>
+    </div>
+  </div>
+  <div class="row" style="padding-bottom: 50px;">
+    <div class="col bordered" style="width:97.2%;margin:0 0.3%">
+      <h2 align="center"><%= _('Service_load') %></h2>
+      <div id="service_load" style="height: 350px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  jQuery(document).ready(function($) {
+    // Disable time pickers
+    $(".checkin").datepicker("option", "showTimepicker", false);
+    $(".checkout").datepicker("option", "showTimepicker", false);
+    var globalGridlineCount = 5;
+
+    // Loads and draws charts
+    google.charts.load('current', {'packages': ['corechart']});
+    google.charts.setOnLoadCallback(function() {
+      drawCharts();
+    });
+
+    // Draws charts or displays 'No data found' chart data is empty
+    function drawCharts() {
+      var noData = "<div class='no_data'><%= _('No_data_found_no_dots') %></div>";
+      var hddUtilData = <%= raw @stats[:hdd_util] %>,
+          cpuGeneralData = <%= raw @stats[:cpu_general_load] %>,
+          cpuLoadstats1Data = <%= raw @stats[:cpu_loadstats1] %>,
+          serviceLoadData = <%= raw @stats[:service_load] %>;
+
+      if (hddUtilData.length > 1) {
+        drawSingleSeriesChart(
+          hddUtilData, 'hdd_util', '<%= _('hdd_util') %>', 100, ' %'
+        );
+      } else {
+        $('#hdd_util').css('height', '50px').html(noData);
+      }
+
+      if (cpuGeneralData.length > 1) {
+        drawSingleSeriesChart(
+          cpuGeneralData, 'cpu_general_load', '<%= _('cpu_general_load') %>', 100, ' %'
+        );
+      } else {
+        $('#cpu_general_load').css('height', '50px').html(noData);
+      }
+
+      if (cpuLoadstats1Data.length > 1) {
+        drawSingleSeriesChart(
+          cpuLoadstats1Data, 'cpu_loadstats1', '<%= _('cpu_loadstats1') %>', 1
+        );
+      } else {
+        $('#cpu_loadstats1').css('height', '50px').html(noData);
+      }
+
+      if (serviceLoadData.length > 1) {
+        drawThreeSeriesChart(
+         serviceLoadData, 'service_load',
+          ['<%= _('cpu_mysql_load') %>', '<%= _('cpu_ruby_load') %>', '<%= _('cpu_asterisk_load') %>', '<%= _('cpu_java_load') %>'],
+          100, ' %'
+        );
+      } else {
+        $('#service_load').css('height', '50px').html(noData);
+      }
+    }
+
+    // Returns an array of n ticks fro 0 to max
+    function generateTicks(data, n) {
+      var max = Math.ceil(Math.max.apply(null, data));
+      max = max < 1 ? 1 : max;
+      var ticks = [], step = max / parseFloat(n), prec = 2;
+      for (var i = 0; i <= max; i += step) {
+        var presicion =
+        ticks.push({
+          v: i, f: i.toFixed(prec).toString().replace('.', '<%= @options[:sep] %>')
+        });
+      }
+      return ticks;
+    }
+
+    // Custom interpolation for missing data
+    function interpolateData(data, placeholder) {
+      for (var i = 0; i < data.length - 1; i++) {
+        // If a pair differs in time by one minute, skip it
+        var dt = (data[i + 1][0] - data[i][0]) / 60000 - 1;
+        if (!dt) continue;
+
+        // If delta is bigger fill in the missing stats with placeholder
+        var missing  = [];
+        for (var j = 0; j < dt; j++) {
+          // [Date + delta minute, *placeholder]
+          missing.push(
+            [new Date(data[i][0].getTime() + (j + 1) * 60000)].concat(placeholder)
+          );
+        }
+        // Insert missing data and skip it
+        Array.prototype.splice.apply(data, [i + 1, 0].concat(missing));
+        i += missing.length;
+      }
+    }
+
+    // Returns an object with common chart options
+    function commonOptions() {
+      return {
+        focusTarget: 'category',
+        legend: 'none',
+        vAxis: {
+          minValue: 0,
+          textStyle: { fontSize: 11 },
+        },
+        hAxis: {
+          slantedText: true,
+          slantedTextAngle: 90,
+          textStyle: { fontSize: 11 },
+          format: 'HH:mm',
+          gridlines: {
+            count: -1,
+            units: {
+              hours: { format: ['HH:mm'] },
+              minutes: { format: ['HH:mm'] },
+              seconds: { format: ['HH:mm:ss'] }
+            }
+          },
+          minorGridlines: {
+            units: {
+              minutes: {format: ['HH:mm']},
+              seconds: {format: ['HH:mm:ss']}
+            }
+          }
+        },
+        tooltip: { textStyle: { fontSize: 12 } },
+        explorer: {
+          actions: [ 'dragToZoom', 'rightClickToReset' ],
+          axis: 'horizontal',
+          keepInBounds: true,
+          maxZoomIn: 10.0
+        },
+        crosshair: {
+          orientation: 'vertical',
+          trigger: 'both',
+          color: '#565759'
+        }
+      };
+    }
+
+    // Draws a single series chart from chart data and renders it in a container
+    function drawSingleSeriesChart(chartdata, container, title, max, suffix) {
+      // Creates a data schema
+      var data = new google.visualization.DataTable();
+      data.addColumn('datetime', 'date');
+      data.addColumn('number', title);
+      data.addRows(chartdata);
+
+      // Extends common options
+      var options =
+        $.extend(
+          commonOptions(),
+          {
+            chartArea: {
+              height: '75%',
+              top: '2%', left: '55', right: '35',
+              backgroundColor: { stroke: '#dce0e3' }
+            },
+            series: { 0: { color: '#1f4cff' } },
+            legend: 'none'
+          }
+        );
+
+      // Format the chart axis and labels
+      if (max) options.vAxis.maxValue = max;
+      if (suffix) options.vAxis.format = '# ' + '\'' + suffix;
+      // Custom ticks for CPU load stats
+      if (container === 'cpu_loadstats1') {
+        options.vAxis.ticks = generateTicks(chartdata.map(function(o){return o[1];}), 4);
+      }
+
+      var numberFormatter =
+        new google.visualization.NumberFormat({
+          decimalSymbol: '<%= @options[:sep] %>',
+          fractionDigits: <%= @options[:pre] %>,
+          suffix: suffix
+        });
+      numberFormatter.format(data, 1);
+
+      var dateFormatter =
+        new google.visualization.DateFormat({
+          pattern: 'HH:mm',
+        });
+      dateFormatter.format(data, 0);
+
+      var chart =
+        new google.visualization.AreaChart(
+          document.getElementById(container)
+        );
+      chart.draw(data, options);
+    }
+
+    // Draws a three series chart from chart data and renders it in a container
+    function drawThreeSeriesChart(chartdata, container, titles, max, suffix) {
+      // Creates a data schema
+      var data = new google.visualization.DataTable();
+      data.addColumn('datetime', 'date');
+      data.addColumn('number', titles[0]);
+      data.addColumn('number', titles[1]);
+      data.addColumn('number', titles[2]);
+      data.addColumn('number', titles[3]);
+      data.addRows(chartdata);
+
+      // Extends common options
+      var options =
+        $.extend(
+          commonOptions(),
+          {
+            chartArea: {
+              height: '72%',
+              top: '7%', left: '55', right: '35',
+              backgroundColor: {
+                stroke: '#dce0e3'
+              }
+            },
+            series: {
+              0: { color: '#459248' },
+              1: { color: '#A72515' },
+              2: { color: '#1f4cff' },
+              3: { color: '#24BBB1' }
+            },
+            legend: {
+              position: 'top',
+              textStyle: { fontSize: 12 }
+            }
+          }
+        );
+
+      // Format the chart axis and labels
+      if (max) options.vAxis.maxValue = max;
+      if (suffix) options.vAxis.format = '# ' + '\'' + suffix;
+
+      var numberFormatter =
+        new google.visualization.NumberFormat({
+          decimalSymbol: '<%= @options[:sep] %>',
+          fractionDigits: <%= @options[:pre] %>,
+          suffix: suffix
+        });
+      numberFormatter.format(data, 1);
+      numberFormatter.format(data, 2);
+      numberFormatter.format(data, 3);
+      numberFormatter.format(data, 4);
+
+      var dateFormatter =
+        new google.visualization.DateFormat({
+          pattern: 'HH:mm'
+        });
+      dateFormatter.format(data, 0);
+
+      var chart =
+        new google.visualization.AreaChart(
+          document.getElementById(container)
+        );
+      chart.draw(data, options);
+    }
+
+    $(window).resize(function(){
+      drawCharts();
+    });
+  });
+</script>

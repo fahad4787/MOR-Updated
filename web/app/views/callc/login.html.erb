@@ -1,0 +1,167 @@
+<%= form_tag({action: :try_to_login}, {class: 'login-form'}) do %>
+    <div id="spinner3" style="display:none;width:360px;margin:-90px auto 30px auto;text-align: center;" xmlns="http://www.w3.org/1999/html">
+      <b>
+        <span><%= image_tag 'indicator.gif', style: 'padding-top:120px;margin-bottom: -4px;' %></span>
+              <span><%= _('Please_wait') %>
+                <span id='javascript_countdown_time'></span>
+                <span id='javascript_countdown_seconds'></span>
+                <%= _('before_trying_to_login') %>
+              </span>
+      </b>
+    </div>
+    <div id="login_info">
+      <div class="row username-row">
+        <%= text_field 'login', 'username', placeholder: (Confline.get_value('Allow_login_by_email', 0).to_i == 1 ? 'Username or E-mail' : 'Username') %>
+      </div>
+      <div class="row password-row">
+        <%= password_field 'login', 'psw', placeholder: 'Password' %>
+      </div>
+      <div class="row submit-row">
+        <div class="forgot-password">
+          <% if can_view_forgot_password? %>
+              <div id="forgot_pass" style="display: '';">
+                <%= link_to_function('Forgot Username/Password?'.html_safe, "Element.toggle('email_result_row');Element.toggle('forgot_pass');") %>
+              </div>
+              <script type="text/javascript">
+                  // <![CDATA[
+                  function update_value() {
+                      new Ajax.Updater('email_result_row', '<%=Web_Dir%>/callc/forgot_password?email=' + $('email_c').value, {
+                          method:'post',
+                          asynchronous:true,
+                          evalScripts:true,
+                          onComplete:function (request) {
+                              Element.hide('spinner');
+                              $('clock_commit').disabled = false
+                          },
+                          onLoading:function (request) {
+                              Element.show('spinner');
+                              $('clock_commit').disabled = true
+                          }});
+                  }
+                  // ]]>
+              </script>
+          <% end %>
+        </div>
+
+        <div class="login-button">
+          <%= submit_tag _('login'), disable_with: _('Processing..'), id: 'loginSubmit' %>
+
+          <div class="sign-up">
+            <% if request.env["HTTP_USER_AGENT"] && Confline.get_value('Registration_enabled', @owner_id).to_i == 1 && Confline.get_value('Hide_registration_link', @owner_id).to_i == 0 && @defaulthash.present? && @allow_register %>
+                <%= link_to _('Or_Sign_Up'), {action: :signup_start, id: @defaulthash} %>
+            <% end %>
+          </div>
+        </div>
+      </div>
+
+      <% if can_view_forgot_password? %>
+          <div id="email_result_row" style="display: none;">
+            <div id="email_result" class="row forgot-password-row">
+              <%= text_field 'email', '', placeholder: 'E-mail', id: 'email_c' %>
+            </div>
+            <div id="email_result_submit" class="row submit-row login-button">
+              <%= submit_tag _('Check_email'), type: 'button', onclick: 'update_value();', id: 'click_commit', class: 'check-email-button' %>
+            </div>
+          </div>
+      <% end %>
+    </div>
+
+    <% if @ip_info %>
+        <%= render 'callc/ip_report', ip_info: @ip_info, show_login: @show_login %>
+    <% end %>
+
+    <% login_page_text = Confline.get_value2('Login_page_Text', @owner_id).to_s.html_safe %>
+    <% if login_page_text.to_s.strip.present? %>
+        <div class="login-page-text">
+          <%= login_page_text %>
+        </div>
+    <% end %>
+<% end %>
+
+<% if @show_login.to_i == 1 %>
+    <script type='text/javascript'>
+        var javascript_countdown = function () {
+            var time_left = 10; //number of seconds for countdown
+            var output_element_id = 'javascript_countdown_time';
+            var output_seconds_element_id = 'javascript_countdown_seconds';
+            var keep_counting = 1;
+            var no_time_left_message = 0;
+
+            function countdown() {
+                if(time_left < 2) {
+                    keep_counting = 0;
+                }
+                time_left = time_left - 1;
+            }
+
+            function format_output() {
+                var seconds;
+                seconds = time_left % 60;
+                return seconds;
+            }
+
+            function show_time_left() {
+                document.getElementById(output_element_id).innerHTML = format_output();//time_left;
+            }
+
+            function show_seconds() {
+                var s, seconds;
+                seconds = time_left % 60;
+                if  (seconds < 2){
+                    s = '<%=_('second') %>' ;
+                }   else{
+                    s = '<%=_('seconds') %>' ;
+                }
+                document.getElementById(output_seconds_element_id).innerHTML = s;//time_left;
+            }
+
+            function no_time_left() {
+                document.getElementById(output_element_id).innerHTML = no_time_left_message;
+            }
+
+            return {
+                count: function () {
+                    countdown();
+                    show_time_left();
+                    show_seconds();
+                },
+                timer: function () {
+                    javascript_countdown.count();
+
+                    if(keep_counting) {
+                        setTimeout("javascript_countdown.timer();", 1000);
+                        jQuery('#login_info').css('display', 'none');
+                        jQuery('#spinner3').css('display', '');
+                    } else {
+                        no_time_left();
+                        jQuery('#login_info').css('display', '');
+                        jQuery('#spinner3').css('display', 'none');
+                        jQuery('login_username').val("<%= @u.encode('UTF-8', 'binary', invalid: :replace, undef: :replace, replace: '') %>");
+                    }
+                },
+                setTimeLeft: function (t) {
+                    time_left = t;
+                    if(keep_counting == 0) {
+                        javascript_countdown.timer();
+                    }
+                },
+                init: function (t, element_id) {
+                    time_left = t;
+                    output_element_id = element_id;
+                    javascript_countdown.timer();
+                }
+            };
+        }();
+
+        javascript_countdown.init(10, 'javascript_countdown_time');
+    </script>
+<% end %>
+
+<% if defined?(Admin_Auto_Login) && Admin_Auto_Login.to_i == 1 %>
+    <script type="text/javascript">
+        var do_auto_login = ('<%= params[:id] %>'.length == 0);
+        if (do_auto_login) {
+            document.getElementById('loginSubmit').click();
+        }
+    </script>
+<% end %>

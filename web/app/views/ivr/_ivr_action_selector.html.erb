@@ -1,0 +1,84 @@
+<table class="maintable" width='100%'>
+  <tr>
+    <th colspan="3"><b><%= _('Actions') %>:</b></th>
+  </tr>
+  <% if lv_actions %>
+      <% transfer_to = 0 %>
+      <% dial_extension = 0 %>
+      <% lv_actions.each_with_index { |action, index| %>
+          <tr class="row<%= index%2+1 %>">
+            <td>
+              <%= link_to b_delete, "javascript:void(0);", :onclick => "if (confirm('#{_('Are_you_sure')}')) { new Ajax.Updater('action_selector', '#{Web_Dir}/ivr/add_ivr_action/#{action.id.to_s}', {asynchronous:false, evalScripts:true, onComplete:function(request){Element.hide('spinner');}, onLoading:function(request){Element.show('spinner');}, parameters:'block_id=' + #{lv_block.try(:id).to_i} + '&rm=true'})}" %>
+            </td>
+            <td NOWRAP>
+              <span id="transfer_to_exclamation_<%= action.id %>" style="display:<%= transfer_to.to_i == 1 && dial_extension.to_i == 0 ? "''": 'none'%>;" <%= raw(tooltip(_('Transfer_To_explanation'), _('This_action_will_not_be_taken_because_call_will_be_transferred_out_of_this_IVR_with_Transfer_To_action'))).html_safe %> ><%= b_exclamation %></span>
+              <span id="dial_extension_exclamation_<%= action.id %>" style="display:<%= transfer_to.to_i == 0 && dial_extension.to_i == 1 ? "''": 'none'%>;" <%= raw(tooltip(_('Dial_Extension_explanation'), _('This_action_will_not_be_taken_because_call_will_be_transferred_out_of_this_IVR_with_Dial_Extension_action'))).html_safe %> ><%= b_exclamation %></span>
+
+              <% transfer_to = 1 if action.name.to_s == 'Transfer To' && transfer_to == 0 && dial_extension == 0 %>
+              <% dial_extension = 1 if action.name.to_s == 'Dial Extension' && transfer_to == 0 && dial_extension == 0 %>
+              <%= raw pos_action_select(action, $pos_actions, {:sounds => lv_ivr_sound_files, :voices => lv_ivr_voices}) %>
+            </td>
+            <td width='100%'>
+              <div id="action_params_<%= action.id %>"><%= raw proper_params(action).html_safe %></div>
+            </td>
+          </tr>
+      <% } %>
+
+      <script type="text/javascript">
+
+
+          /*
+            Function sets exclamations
+          */
+
+
+          function view_extension(val, current_id) {
+            var actions = document.getElementsByClassName('change_actions');
+            var found = 0;
+            var action = "";
+            for (var i = 0; i < actions.length; i++) {
+              show_hide_exclamation(action, actions.item(i).name, found);
+              console.log(found);
+              if (found == 0) {
+                if (actions.item(i).value == "Transfer To") {
+                  found = 1;
+                  action = "transfer_to";
+                }
+
+                if (actions.item(i).value == "Dial Extension") {
+                  found = 1;
+                  action = "dial_extension";
+                }
+              }
+            }
+          }
+
+
+           /*
+             Function toogle exclamation
+           */
+
+
+          function show_hide_exclamation(action, id, found) {
+            var exclamation = $(action + '_exclamation_' + id);
+            var ex_1 = $('transfer_to_exclamation_' + id);
+            var ex_2 = $('dial_extension_exclamation_' + id);
+            if (ex_1) {
+              ex_1.style.display = 'none';
+            }
+            if (ex_2) {
+              ex_2.style.display = 'none';
+            }
+            if (exclamation && found == 1) {
+              exclamation.style.display = '';
+
+            }
+          }
+      </script>
+  <% end %>
+  <tr>
+    <td colspan="3">
+      <%= link_to b_add + _("Add_New_Action"), "javascript:void(0);", :onclick => "new Ajax.Updater('action_selector', '#{Web_Dir}/ivr/add_ivr_action', {asynchronous:false, evalScripts:true, onComplete:function(request){Element.hide('spinner');}, onLoading:function(request){Element.show('spinner');}, parameters:'block_id=' + #{lv_block.try(:id).to_i}})" %>
+    </td>
+  </tr>
+</table>

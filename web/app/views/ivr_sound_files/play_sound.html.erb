@@ -1,0 +1,12 @@
+<div class="nb"><%= b_play + _('Playing') %>: <%= @file.path %></div>
+
+<br/><br/>
+
+<audio controls>
+      <source src="<%= @dst %>" type="audio/mpeg">
+      <%= _('HTML5_audio_not_supported') %>
+</audio>
+
+<br/><br/>
+
+<div class="nb"><%= link_to b_download + _('Download'), @dst %></div>

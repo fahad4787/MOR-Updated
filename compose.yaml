@@ -23,5 +23,31 @@ services:
       timeout: 5s
       retries: 30
 
+  memcached:
+    image: memcached:1.6-alpine
+    restart: unless-stopped
+    command: ["memcached", "-m", "256"]
+
+  web:
+    build: ./docker/web
+    depends_on:
+      mysql:
+        condition: service_healthy
+      memcached:
+        condition: service_started
+    environment:
+      DB_HOST: mysql
+      DB_NAME: mor
+      DB_USER: mor
+      DB_PASSWORD: ${MYSQL_PASSWORD:?set in .env}
+      MEMCACHE_SERVERS: memcached:11211
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?set in .env}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./web:/app
+      - bundle:/bundle
+
 volumes:
   mysql-data:
+  bundle:

@@ -1,0 +1,166 @@
+<table width="100%" style="white-space: nowrap;">
+  <tr>
+    <td valign="top" width="60%">
+      <table>
+        <tr>
+          <td colspan="2" class="bottom_border"><b><%= _('Basic') %></b></td>
+        </tr>
+        <tr>
+          <td colspan="2" height="10"></td>
+        </tr>
+        <tr>
+        <td valign="top">
+            <table class="simple">
+                <tr>
+                  <td><%=_('Name') %>:</td>
+                  <td><%= text_field_tag :name, options[:name] %></td>
+                </tr>
+                <tr>
+                  <td><%=_('Server') %>:</td>
+                  <td><%= text_field_tag 'gateways[][server]', options[:gateways][0][:server] %></td>
+                </tr>
+                <tr>
+                  <td><%=_('Username') %>:</td>
+                  <td><%= text_field_tag 'gateways[][username]', options[:gateways][0][:username]  %></td>
+                </tr>
+                <tr>
+                  <td><%=_('Password') %>:</td>
+                  <td><%= text_field_tag 'gateways[][password]', '', type: 'password' %></td>
+                </tr>
+                <tr>
+                  <td><%=_('Priority') %>:</td>
+                  <td><%= range_field_tag :weight_cost, options[:weight_cost], min: 0, max: 100 %></td>
+                </tr>
+                <tr>
+                  <td><%=_('Enabled') %>:</td>
+                  <%= hidden_field_tag :enabled, false, id: 'enabled_hidden' %>
+                  <td><%= check_box_tag :enabled, true, options[:enabled].to_s == 'true' %></td>
+                </tr>
+            </table>
+        <tr>
+          <td colspan="2" class="bottom_border"><b><%= _('Options') %></b></td>
+        </tr>
+        <tr>
+          <td colspan="2" height="10"></td>
+        </tr>
+        <tr>
+          <td valign="top">
+            <table class="simple">
+              <tr>
+                <td><%=_('Realm') %>:</td>
+                <td><%= text_field_tag 'gateways[][realm]', options[:gateways][0][:realm] %></td>
+              </tr>
+              <tr>
+                <td><%=_('Pass_Realm_in_INVITE') %>:</td>
+                <%= hidden_field_tag 'gateways[][format_from_uri]', false, id: 'format_from_uri_hidden' %>
+                <td><%= check_box_tag 'gateways[][format_from_uri]', true, options[:gateways][0][:format_from_uri].to_s == 'true' %></td>
+              </tr>
+              <tr>
+                <td><%=_('Rules') %>:</td>
+                <% rules = [[_('US_10_digits'), '^\+{0,1}1{0,1}(\d{10})$'], [_('US_7_digits'), '^(\d{7})$' ], [_('All'), '.*'], [_('Custom'), 'custom']] %>
+                <td >
+                  <%= select_tag 'rules_dropdown', options_for_select(rules, options[:rules][0].blank? ? 'custom' : options[:rules]), onchange: 'changeRule()' %>
+                  <span id="rule_span" style="visibility: hidden;"><%= text_field_tag 'rules[]', options[:rules] %></span>
+                </td>
+              </tr>
+              <tr>
+                <td><%=_('Prefix') %>:</td>
+                <td><%= text_field_tag 'gateways[][prefix]', options[:gateways][0][:prefix] %></td>
+              </tr>
+              <tr>
+                <td><%=_('Suffix') %>:</td>
+                <td><%= text_field_tag 'gateways[][suffix]', options[:gateways][0][:suffix] %></td>
+              </tr>
+              <tr>
+                <td><%=_('Progress_Timeout') %>:</td>
+                <td><%= text_field_tag 'gateways[][progress_timeout]', options[:gateways][0][:progress_timeout] %></td>
+              </tr>
+              <tr>
+                <td><%=_('Flags') %>:</td>
+                <td><%= text_field_tag 'flags[]', options[:flags] %></td>
+              </tr>
+              <tr>
+                <td><%=_('Peer') %>:</td>
+                <%= hidden_field_tag :peer, false, id: 'peer_hidden' %>
+                <td><%= check_box_tag :peer, true, options[:peer].to_s == 'true' %></td>
+              </tr>
+            </table>
+        <tr>
+          <td colspan="2" class="bottom_border"><b><%= _('Caller_ID') + ' ' + _('Options') %></b></td>
+        </tr>
+        <tr>
+          <td colspan="2" height="10"></td>
+        </tr>
+        <tr>
+          <td valign="top">
+            <table class="simple">
+                <% clid_options = [%w[external external], %w[internal internal], %w[emergency emergency]] %>
+                <td><%= _('Type') %>:</td>
+                <td><%= select_tag 'caller_id_options[type]', options_for_select(clid_options, options[:caller_id_options][:type]) %></td>
+            </table>
+      </table>
+
+    </td>
+    <td valign="top">
+      <table>
+        <tr>
+          <td colspan="2" class="bottom_border"><b><%= _('Gateway_Codecs') %></b></td>
+        </tr>
+        <tr>
+          <td colspan="2" height="10"></td>
+        </tr>
+        <tr>
+          <td valign="top">
+            <table class="simple">
+                <% audio_codecs = %w[G729 PCMU PCMA G722_16 G722_32 CELT_48 CELT_64 Speex GSM OPUS H261 H263 H264 VP8]
+                %>
+                <% codec_labels = ['G729 - 8kbps (Requires License)', 'G711u / PCMU - 64kbps (NA)', 'G711a / PCMA - 64kbps (Elsewhere)', 'G722.1 @ 16khz', 'G722.1 @ 32khz', 'Siren (HD) @ 48kHz',
+                                   'Siren (HD) @ 64kHz', 'Speex', 'GSM', 'OPUS', 'H261', 'H263', 'H264', 'VP8'] %>
+              <% audio_codecs.each_with_index do |codec, i| %>
+                <tr>
+                  <td><%= check_box_tag 'gateways[][codecs][]', codec, options[:gateways][0][:codecs].include?(codec) ? true : false %> </td>
+                  <td><%= codec_labels[i] %></td>
+                </tr>
+              <% end %>
+            </table>
+      </table>
+    </td>
+  </tr>
+ </table>
+
+<script type="text/javascript">
+  function changeRule(){
+      var rules_dropdown = document.getElementById('rules_dropdown');
+      var rule = rules_dropdown.options[rules_dropdown.selectedIndex].value;
+
+      var rule_field = document.getElementById('rules_');
+      if (rule == 'custom'){
+          rule_field.value = '';
+          document.getElementById('rule_span').style.visibility = 'visible';
+      }else{
+          rule_field.value = rule;
+          document.getElementById('rule_span').style.visibility = 'hidden';
+      }
+  }
+
+  function send_check_box(check_box, hidden){
+    if(document.getElementById(check_box).checked) {
+        document.getElementById(hidden).disabled = true;
+    }else{
+        document.getElementById(hidden).disabled = false;
+    }
+  }
+
+  jQuery(document).ready(function($) {
+      var check_boxes = [['gateways__format_from_uri', 'format_from_uri_hidden'], ['enabled', 'enabled_hidden'], ['peer', 'peer_hidden']];
+
+      check_boxes.forEach(function(check_box){
+          $('#' + check_box[0]).change(function(){
+              send_check_box(check_box[0], check_box[1]);
+          });
+          send_check_box(check_box[0], check_box[1]);
+      });
+
+  });
+  changeRule();
+</script>

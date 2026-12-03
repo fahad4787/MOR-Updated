@@ -1,0 +1,110 @@
+<%= form_tag({action: :confirm_did}, {id: 'create-did', multipart: true}) do %>
+  <table class="maintable" width="50%" cellpadding="5" cellspacing="5">
+      <tr>
+        <th align="left" ><%= _('Did_details') %></th>
+      </tr>
+      <tr class="row1">
+        <td>
+          <table cellpadding="2" cellspacing="2">
+          <br/>
+          <%= render 'create_form', did: @did, providers: @providers, pin_ivrs: @pin_ivrs, owner_user: @details[:owner_user],
+                                    tone_zones: Did.tonezones.sort, cc_tariffs: Did.cc_tariffs(correct_owner_id),
+                                    owner_user_id: @details[:owner_user_id], mohs: @mohs, num_pools: @num_pools
+          %>
+          <%= hidden_field_tag('amount_val', '') %>
+          <%= hidden_field_tag('did_val', '') %>
+          <%= hidden_field_tag('interval_start', '') %>
+          <%= hidden_field_tag('interval_end', '') %>
+          <%= hidden_field_tag('file_val', '') %>
+          </table>
+        </td>
+      </tr>
+    </table>
+<% end %>
+
+<br/><br/>
+
+<table class="maintable" width="50%" cellpadding="7">
+  <tr>
+    <th align="left"><%= _('Add_single_DID') %></th>
+  </tr>
+  <tr class="row1">
+    <td>
+      <b><%= _('DID') %>: </b>
+      <input name="did_did" type="text" class="input" value="" id="did_did" />
+      <input type="hidden" value="one" id='amount_one' name="amount">
+      <br/><br/>
+      <%= submit_tag _('Create'), id: "create_one", data: { disable_with: _('Processing..') } %>
+    </td>
+  </tr>
+</table>
+
+<br/><br/>
+
+<table class="maintable" width="50%" cellpadding="7">
+  <tr>
+    <th align="left"><%= _('Add_DID_interval') %></th>
+  </tr>
+  <tr class="row1">
+    <td>
+      <b><%= _('DID_interval') %>: </b>
+      <input name="did_start" type="text" class="input" value="" id="did_start" />
+      -
+      <input name="did_end" type="text" class="input" value="" id="did_end" />
+      <input type="hidden" value="amount_interval" id='amount_interval' name="amount">
+      <br/><br/>
+      <%= submit_tag _('Create'), id: "create_interval", data: { disable_with: _('Processing..') } %>
+    </td>
+  </tr>
+</table>
+
+<br/>
+<br/>
+
+<table class="maintable" width="50%" cellpadding="7">
+  <tr>
+    <th align="left"><%= _('Import_DIDs_From_CSV_file') %></th>
+  </tr>
+  <tr class="row1">
+    <td>
+      <%= form_tag({action: :did_import, step: 0}, {multipart: 'true', id: 'files'}) do %>
+        <br>
+        <%= _('DID_add_from_file') %>:
+        <br><br>
+        <b><%= _('Upload') %>:</b>
+        <%= file_field_tag "file" %>
+        <br><br>
+        <%= submit_tag _('Create'), data: { disable_with: _('Processing..') } %>
+      <% end %>
+    </td>
+  </tr>
+</table>
+
+ <script type="text/javascript">
+
+  jQuery(document).ready(function($){
+    $("#create_one").on("click", function() {
+      <%= @options[:amount].to_s == "one" %>
+      $('input[name=amount_val]').val($('#amount_one').val());
+      $('input[name=did_val]').val($('#did_did').val());
+      $("#create-did").submit();
+    });
+
+     $("#create_interval").on("click", function() {
+      <%= @options[:amount].to_s == "amount_interval" %>
+      $('input[name=amount_val]').val($('#amount_interval').val());
+      $('input[name=interval_start]').val($('#did_start').val());
+      $('input[name=interval_end]').val($('#did_end').val());
+      $("#create-did").submit();
+    });
+
+    $("#create_from_file").on("click", function() {
+      <%= @options[:amount].to_s == "amount_file" %>
+      $('input[name=amount_val]').val($('#amount_file').val());
+      var fileInput = $('#file').clone().hide();
+      $("#create-did").append(fileInput).submit();
+    });
+  });
+ </script>
+
+<% session.delete(:new_dids_creation) %>

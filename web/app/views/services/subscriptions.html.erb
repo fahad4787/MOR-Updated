@@ -1,0 +1,188 @@
+<%= form_tag action: 'subscriptions', search_pressed: true do %>
+    <div id="search_details" <%= raw "style='display:none;'" if @search == 0 %>>
+      <table class="bordered">
+        <tr>
+          <td><%= _('From') %>:</td>
+          <td colspan="5">
+            <%= select_date(Time.mktime(session[:year_from], session[:month_from], session[:day_from]), :prefix => "date_from") %>
+          </td>
+          <td align="right">
+            <% if @options[:show_clear] %>
+                <%= link_to b_cross + _('Clear_search'), action: 'subscriptions', clear: 'true' %>
+            <% end %>
+          </td>
+        </tr>
+        <tr>
+          <td><%= _('Till') %>:</td>
+          <td colspan="6">
+            <%= select_date(Time.mktime(session[:year_till], session[:month_till], session[:day_till]), :prefix => "date_till") %>
+          </td>
+        </tr>
+        <tr>
+          <td><%= _('Service') %>:</td>
+          <% if subscriptions_dropdown? %>
+            <td>
+              <%= select_tag('s_service_id', options_for_select([[_('All'), -1]] + @services.map { |serv| [serv.name, serv.id] }, @options[:search][:s_service_id].to_i), style: 'width:135px;') %>
+            </td>
+          <% else %>
+            <td>
+              <%= render 'shared/live_search_field',
+                  object: @options[:search][:s_service],
+                  object_id: @options[:search][:s_service_id] || '-2',
+                  object_name: "Service",
+                  style: {
+                    class: 'input',
+                    dropdown_width: '180px',
+                    css: 'width:180px;'
+                  },
+                  action_url: {
+                    controller: :services,
+                    action: :services_livesearch
+                  }
+                %>
+            </td>
+          <% end %>
+          <td colspan="4" align="right">
+            <%= check_box_tag 'until_canceled', 1, @options[:search][:until_canceled].to_i == 1 %>
+          </td>
+          <td ><%= _('until_canceled') %></td>
+        </tr>
+        <tr>
+          <td ><%= _('Memo') %>:<td>
+          <%= text_field_tag 's_memo', @options[:search][:s_memo].to_s, "class" => "input", :maxlength => "30", style: 'width:180px;' %>
+          <td colspan="4" align="right">
+            <%= check_box_tag 'active', 1, @options[:search][:active].to_i == 1  %>
+          </td>
+          <td><%= _('Active') %></td>
+        </tr>
+        <tr>
+          <td><%= _('User') %>:</td>
+          <td>
+            <%= render 'shared/live_search_field',
+                object: @options[:search][:s_user],
+                object_id: @options[:search][:s_user_id],
+                object_name: 'User',
+                style: {
+                  class: 'input',
+                    dropdown_width: '180px',
+                    css: 'width:180px;'
+                  },
+                action_url: {
+                  controller: :users,
+                  action: :get_users_map,
+                  options: {
+                    show_owned_users_only: true
+                  }
+                }
+              %>
+          </td>
+           <td id='user_devices_name' colspan="4">
+            <%= _('Devices') %>:
+          </td>
+          <td id='user_devices'>
+            <% if @options[:search][:s_user_id].to_i > 0 %>
+                <% opt_map = @devices.map { |d| [nice_device_no_pic(d), d.id] } %>
+                <% opt_map = [[_('All'), 'all']] + opt_map -%>
+                <%= select_tag('s_device', options_for_select(opt_map, @options[:search][:s_device].to_i)) %>
+            <% end %>
+          </td>
+        </tr>
+        <tr>
+          <td colspan="4">
+            <br/>
+            <%= submit_tag _('Search'), data: { disable_with: _('Processing..') } %>
+          </td>
+        </tr>
+      </table>
+      <br/>
+    </div>
+<% end %>
+
+<%= b_info %> <%= _('Activation_start') + " and " + _('Activation_end') + " " + _('values_in_system_time_zone') %>: <%= nice_system_time_string %>
+<br/>
+<br/>
+<% if @total_pages > 1 %>
+    <%= page_select_header(@page, @total_pages, {st: @st, until_canceled: @until_canceled, search_memo: @search_memo, search_service: @search_service, search_user: @search_user, search_device: @search_device }) %>
+<% end %>
+
+<table width="100%" class="maintable">
+  <tr>
+    <th align="left"><%= nice_list_order('username', _('User'), @options) %></th>
+    <th align="center"><%= nice_list_order('active', _('Active?'), @options) %></th>
+    <th align="left"><%= nice_list_order('device_id', _('Device'), @options) %></th>
+    <th align="left"><%= nice_list_order('service_id', _('Service'), @options) %></th>
+    <% if can_see_finances? %>
+      <th align="right"><%= nice_list_order('price', _('Price'), @options) %> (<%= current_user.currency.try(:name) %>)</th>
+    <% end %>
+    <th align="center"><%= nice_list_order('added', _('Added'), @options) %></th>
+    <th align="center"><%= nice_list_order('activation_start', _('From'), @options) %></th>
+    <th align="center"><%= nice_list_order('activation_end', _('Till'), @options) %></th>
+    <th align="center"><%= _('Time_left') %></th>
+    <th align="left"><%= nice_list_order('memo', _('Memo'), @options) %></th>
+    <% if @allow_edit %>
+        <th></th>
+        <th></th>
+        <th></th>
+    <% end %>
+  </tr>
+  <% @subs.each_with_index { |sub, i| %>
+      <tr class="row<%= (i % 2 + 1).to_s %>">
+        <td id="user_<%= sub.id %>" align="left"><%= nice_user(sub) %></td>
+        <td id="active_<%= sub.id %>" align="center"><%= sub.active == 1 ? b_check : b_cross %></td>
+        <% if sub.device_id != nil %>
+            <td id="device_<%= sub.id %>" align="left"><%= nice_device(sub) %></td>
+        <% else %>
+            <td id="device_<%= sub.id %>"></td>
+        <% end %>
+        <td id="name_<%= sub.id %>" align="left"><%= sub.serv_name %></td>
+        <% if can_see_finances? %>
+          <td id="service_price_<%= sub.id %>" align="right"> <%= nice_number(sub.service_price.to_d * current_user.currency.exchange_rate.to_d)%> </td>
+        <% end %>
+        <td id="added_<%= sub.id %>" align="center"> <%= nice_date_time sub.added %> </td>
+        <td id="activation_start_<%= sub.id %>" align="center"><%= nice_date_time(sub.activation_start, 0) %></td>
+        <td id="activation_end_<%= sub.id %>" align="center"><%= sub.activation_end.blank? ? _('until_canceled') : nice_date_time(sub.activation_end, 0) %></td>
+        <td id="time_left_<%= sub.id %>" align="center"> <%= nice_time sub.time_left if ['flat_rate', 'dynamic_flat_rate'].include?(sub.service.try(:servicetype)) %></td>
+        <td id="memo_<%= sub.id %>" align="left"> <%= sub.memo[0..50] if sub.memo %> </td>
+        <% if @allow_edit %>
+            <td id="subscriptions_<%= sub.id %>" align="center"><%= link_to b_subscriptions, :controller => 'services', :action => 'subscriptions_list', :id => sub.user_id, :back => "subscriptions", :s_memo => @search_memo, :s_service => @search_service, :s_user => @search_user, :s_device => @search_device, :s_date_from => @search_date_from, :s_date_till => @search_date_till, :page => @page %></td>
+            <td id="edit_<%= sub.id %>" align="center"><%= link_to b_edit, :action => 'subscription_edit', :id => sub.id, :back => "subscriptions", :s_memo => @search_memo, :s_service => @search_service, :s_user => @search_user, :s_device => @search_device, :s_date_from => @search_date_from, :s_date_till => @search_date_till, :page => @page %></td>
+            <td id="delete_<%= sub.id %>" align="center"><%= link_to b_delete, {:action => 'subscription_confirm_destroy', :id => sub.id, :back => "subscriptions", :s_memo => @search_memo, :s_service => @search_service, :s_user => @search_user, :s_device => @search_device, :s_date_from => @search_date_from, :s_date_till => @search_date_till, :page => @page} %></td>
+        <% end %>
+      </tr>
+  <% } %>
+</table>
+
+<% if @total_pages > 1 %>
+    <br/>
+    <%= page_select_header(@page, @total_pages, {st: @st, until_canceled: @until_canceled, search_memo: @search_memo, search_service: @search_service, search_user: @search_user, search_device: @search_device }) %>
+<% end %>
+
+<script type='text/javascript'>
+    show_hide_devices();
+    new Form.Element.EventObserver('s_user',
+            function(element, value) {
+                show_hide_devices();
+
+                if ($('s_user_id').value >= 0) {
+                    new Ajax.Updater('user_devices',
+                            '<%= Web_Dir %>/devices/ajax_get_user_devices',
+                            {
+                                evalScripts: true,
+                                onComplete: function(request){Element.hide('spinner');},
+                                onLoading: function(request){Element.show('spinner');},
+                                parameters: 'user_id=' + encodeURIComponent($('s_user_id').value) + '&default=<%= @options[:search][:s_device].to_i %>&all=true&fax=true'
+                            }
+                    );
+                }
+            }
+    );
+    function show_hide_devices() {
+        if ($('s_user_id').value <= 0) {
+            $('user_devices_name').style.display = 'none';
+            $('user_devices').style.display = 'none';
+        } else {
+            $('user_devices_name').style.display = '';
+            $('user_devices').style.display = '';
+        }
+    }
+</script>

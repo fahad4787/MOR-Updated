@@ -1,0 +1,135 @@
+<div id="select_container_<%= options[:name] %>" class="select_container">
+    <div class="select_button_container">
+    <input id="select_button_<%= options[:name] %>" type="button" value="<%= "#{nice_date(options[:date_from], 0)} - #{nice_date(options[:date_till], 0)}" %>" class="select_button"/>
+        <i class="fas fa-angle-down caret_icon"></i>
+    </div>
+    <div id="select_options_<%= options[:name] %>" style="display: none;" class="select_options">
+      <% options[:select_values].each do |key, value| %>
+      <div id="<%= key %>" class="option">
+        <%= key.to_s.split('_').map {|w| w.capitalize }.join(' ') %>
+        <span style="display: none;"><%= value %></span>
+      </div>
+      <% end %>
+      <br>
+      <div class="date_option"><input id="<%= options[:prefix_from] %>_manual" type="text"/><span><i class="far fa-calendar cal-icon"></i></span></div>
+      <div class="date_option"><input id="<%= options[:prefix_till] %>_manual" type="text"/><span><i class="far fa-calendar cal-icon"></i></span></div>
+    </div>
+</div>
+
+<%= stylesheet_link_tag 'jquery-ui.min.css' %>
+
+<style>
+    .select_container{
+        display: inline-block;
+    }
+    .select_button{
+        padding-right: 20px;
+    }
+    .select_button_container, .date_option{
+        position: relative;
+    }
+    .caret_icon{
+        position: absolute;
+        top: 5px;
+        right: 10px;
+    }
+    .select_options{
+        background-color: #FFF;
+        position: absolute;
+        z-index: 1;
+        border: 1px solid #B7B7B7;
+    }
+    .option{
+        padding: 10px;
+    }
+    .date_option{
+        padding: 5px;
+    }
+    .date_option input{
+        width: 135px;
+        font-size: 12px;
+    }
+    .option:hover{
+        background-color: #F7F7F7;
+
+    }
+    div.ui-datepicker{
+        font-size:10px;
+    }
+    .cal-icon{
+        position: absolute;
+        top: 10px;
+        right: 12px;
+    }
+</style>
+
+<script>
+    jQuery( document ).ready(function($){
+        $( "#<%= options[:prefix_from] %>_manual" ).datepicker();
+        $( "#<%= options[:prefix_till] %>_manual" ).datepicker();
+
+        $( "#<%= options[:prefix_from] %>_manual" ).datepicker('option', 'maxDate', "<%= (options.include?(:max_date) && options[:max_date].present?) ? options[:max_date] : '+1Y' %>");
+        $( "#<%= options[:prefix_till] %>_manual" ).datepicker('option', 'maxDate', "<%= (options.include?(:max_date) && options[:max_date].present?) ? options[:max_date] : '+1Y' %>");
+
+        set_date_format('<%= js_datepicker_format %>');
+        update_manual_pickers('<%= nice_date(options[:date_from], 0) %>', '<%= nice_date(options[:date_till], 0) %>');
+
+
+        $("#select_button_<%= options[:name] %>").click(function(){
+            $("#select_options_<%= options[:name] %>").toggle();
+        });
+
+        <% options[:select_values].each do |key, value| %>
+            $("#<%= key %>").click(function(){
+                $("#select_button_<%= options[:name] %>").val('<%= "#{nice_date(value[0], 0)} - #{nice_date(value[1], 0)}" %>');
+                <% %w[year month day].each do |date_part| %>
+                    $('#<%= options[:prefix_from] %>_<%= date_part %>').val(<%= value[0].send(date_part) %>);
+                    $('#<%= options[:prefix_till] %>_<%= date_part %>').val(<%= value[1].send(date_part) %>);
+                <% end %>
+                update_manual_pickers('<%= nice_date(value[0], 0) %>', '<%= nice_date(value[1], 0) %>');
+                $("#select_options_<%= options[:name] %>").hide();
+            });
+        <% end %>
+
+        $('#<%= options[:prefix_from] %>_manual').change(function(){
+            set_date_format('yy-mm-dd');
+            updateSelectDateTag("#<%= options[:prefix_from] %>", $('#<%= options[:prefix_from] %>_manual').val());
+            update_select_button();
+
+        });
+
+        $('#<%= options[:prefix_till] %>_manual').change(function(){
+            set_date_format('yy-mm-dd');
+            updateSelectDateTag("#<%= options[:prefix_till] %>", $('#<%= options[:prefix_till] %>_manual').val());
+            update_select_button();
+            $("#select_options_<%= options[:name] %>").hide();
+        });
+
+        $(document).click(function(event){
+            var target = $(event.target);
+            if (!target.parents('#select_container_<%= options[:name] %>').length && $('#select_options_<%= options[:name] %>').is(':visible') && !target.parents('div#ui-datepicker-div.ui-datepicker').length && !target.parents('div.ui-datepicker-header').length) $("#select_options_<%= options[:name] %>").hide();
+        });
+
+        function updateSelectDateTag(id, value){
+            var d = new Date(value);
+            $(id + '_year').val(d.getFullYear());
+            $(id + '_month').val(d.getMonth() + 1);
+            $(id + '_day').val(d.getDate());
+        }
+
+        function update_select_button(){
+            set_date_format('<%= js_datepicker_format %>');
+            $("#select_button_<%= options[:name] %>").val( $('#<%= options[:prefix_from] %>_manual').val() + ' - ' + $('#<%= options[:prefix_till] %>_manual').val());
+        }
+
+        function set_date_format(format){
+            $( "#<%= options[:prefix_from] %>_manual" ).datepicker( "option", "dateFormat", format );
+            $( "#<%= options[:prefix_till] %>_manual" ).datepicker( "option", "dateFormat", format );
+        }
+
+        function update_manual_pickers(from_value, till_value){
+            $("#<%= options[:prefix_from] %>_manual").val(from_value);
+            $("#<%= options[:prefix_till] %>_manual").val(till_value);
+        }
+    });
+</script>

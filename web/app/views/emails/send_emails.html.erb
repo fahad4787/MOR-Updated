@@ -1,0 +1,52 @@
+<%= form_tag(action: 'send_emails') do %>
+<table class="bordered simple" style="position:relative">
+  <tr>
+    <td><%= _('User_Balance_less_than') + ':' %></td>
+      <td><%= text_field_tag 'email[balance]', @options[:balance], class: "input", size: "15", maxlength: "30", style: 'width:124px;' %></td>
+      <td><%= _('Show_Blocked_Users') %></td>
+    <td>
+      <%= radio_button_tag('email[sbu]', 0, (@options[:sbu].to_i == 0)) %> <%= _('_No') %>
+      <%= radio_button_tag('email[sbu]', 1, (@options[:sbu].to_i == 1)) %> <%= _('_Yes') %>
+    </td>
+    <td align="right">
+        <%= link_to b_cross + _('Clear_search'), action: 'send_emails', clean: 1 if @search %>
+    </td>
+  </tr>
+  <tr>
+    <td><%= _('User_Type') + ':' %></td>
+    <td>
+      <%= select_tag('email[search_type]', options_for_select(@user_types.map {|type| [_(type.capitalize), type]}, @options[:search_type]), style: 'width:126px;') %>
+
+    </td>
+    <td><%= _('Show_Hidden_Users') %></td>
+    <td>
+      <%= radio_button_tag('email[shu]', 0, (@options[:shu].to_i == 0)) %> <%= _('_No') %>
+      <%= radio_button_tag('email[shu]', 1, (@options[:shu].to_i == 1)) %> <%= _('_Yes') %>
+    </td>
+  </tr>
+  <tr>
+  	 <td ><%= _('User_Tariff') %>:</td>
+      <td>
+      <%= select_tag('email[tariff_id]', options_for_select([['All', '']] + @tariffs.map { |tariff| [tariff.name, tariff.id] }, @options[:tariff_id]), style: 'width:126px;') %>
+       </td>
+  </tr>
+  <tr>
+    <td colspan="2">
+      <br/>
+        <%= submit_tag(_('Search'), name: 'save' )%>
+      </td>
+  </tr>
+</table>
+<br/>
+    <%= b_info + _('Showing_users_with_email_only') %>
+<br />
+<br />
+<div align="center" id='users_list'>
+  <%= render 'send_emails_users_list', user_id_max: @user_id_max, user_id_max: @user_id_max, user: @user, users: @users %>
+</div>
+<br/>
+<%= submit_tag(_('Send'), name: 'send')%>
+<br/>
+<br/>
+
+<% end %>

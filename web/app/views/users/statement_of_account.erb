@@ -1,0 +1,134 @@
+<table>
+  <tr>
+    <%= render '/layouts/user_buttons', user: @user %>
+  </tr>
+</table>
+<br/>
+
+<%= form_tag action: :statement_of_account do %>
+    <%= hidden_field_tag 'search_pressed', true %>
+    <table id="search_details" class="bordered">
+      <tr>
+        <td>
+          <table class="simple">
+            <tr>
+              <td><%= _('From') %>:</td>
+              <td nowrap colspan="3">
+                <%= select_date(
+                            Time.mktime(session[:year_from], session[:month_from], session[:day_from]),
+                            end_year: Date.today.year + 1, prefix: 'date_from', use_month_numbers: false
+                    )
+                %>
+              </td>
+              <td align="right">
+                <%= link_to b_cross + _('Clear_search'), action: :statement_of_account, clear: 1 if @options[:show_clear]  %>
+              </td>
+            </tr>
+            <tr>
+              <td><%= _('Till') %>:</td>
+              <td nowrap colspan="3">
+                <%= select_date(
+                            Time.mktime(session[:year_till], session[:month_till], session[:day_till]),
+                            end_year: Date.today.year + 1, prefix: 'date_till', use_month_numbers: false
+                    )
+                %>
+              </td>
+            </tr>
+            <tr>
+              <td nowrap><%= _('Invoice_sent') %>:</td>
+              <td>
+                <%= select_tag(:invoice_sent, options_for_select([[_('Any'), 0],[_('Sent'), 1],[_('Not_sent'), 2]], @options[:invoice_sent]), style: 'width: 80px;') %>
+              </td>
+
+              <td nowrap style="padding-left: 10px;"><%= _('Invoice_paid') %>:</td>
+              <td>
+                <%= select_tag(:invoice_paid, options_for_select([[_('All'), 0],[_('_yes'), 1],[_('_no'), 2]], @options[:invoice_paid]), style: 'width: 80px;') %>
+              </td>
+            </tr>
+            <tr>
+              <td nowrap><%= _('Invoice_hidden') %>:</td>
+              <td>
+                <%= select_tag(:invoice_hidden, options_for_select([[_('All'), 0],[_('_yes'), 1],[_('_no'), 2]], @options[:invoice_hidden]), style: 'width: 80px;') %>
+              </td>
+
+              <td nowrap style="padding-left: 10px;"><%= _('Invoice_type') %>:</td>
+              <td>
+                <%= select_tag(:invoice_type, options_for_select([[_('All'), 0],[_('Postpaid'), 1],[_('Prepaid'), 2]], @options[:invoice_type]), style: 'width: 80px;') %>
+              </td>
+            </tr>
+            <tr>
+              <td nowrap colspan="2"><%= _('Exclude_Subscription_Payments_from_SOA_Calculations') %>:</td>
+              <td colspan="2">
+                <%= hidden_field_tag(:hide_payment_type_subscription, 0) %>
+                <%= check_box_tag(:hide_payment_type_subscription, '1', @options[:hide_payment_type_subscription].to_i == 1) %>
+              </td>
+            </tr>
+            <tr>
+              <td nowrap>
+                <br/>
+                <%= submit_tag _('Search'), data: {disable_with: _('Processing..')} %>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+<% end %>
+
+<br/><br/>
+<% if @options[:searching] %>
+    <table width="100%">
+      <tr>
+        <td align="left">
+          <%= link_to(b_pdf + " #{_('Download_Statement_of_Account')}", action: :statement_of_account_download, id: @user.id) %>&nbsp;&nbsp;
+          <% if Confline.get_value('Email_Sending_Enabled', 0).to_i == 1 %>
+              <span <%= tooltip(_('Info'), _('Generated_SOA_Currency_will_be_Users_selected_Currency')) %>><%= link_to(b_email_send + " #{_('Send_Statement_of_Account_to_User_via_email')}", action: :statement_of_account_send_email, id: @user.id) %></span>
+          <% end %>
+        </td>
+      </tr>
+    </table>
+    <br/>
+    <table class="maintable" width="60%">
+      <tr>
+        <th align="center" width="12%"><%= _('Date') %></th>
+        <th align="center"><%= _('Description') %></th>
+        <th align="center" width="17%" nowrap><%= "#{_('Credit')} (#{session[:show_currency]})" %></th>
+        <th align="center" width="17%" nowrap><%= "#{_('Debit')} (#{session[:show_currency]})" %></th>
+        <th align="center" width="17%" nowrap><%= "#{_('Balance')} (#{session[:show_currency]})" %></th>
+      </tr>
+      <tr class="row1">
+        <th align="center" nowrap id="date_0"><%= nice_date(@soa_data[:transactions][0][:date]) %></th>
+        <th align="left" nowrap id="description_0"><%= @soa_data[:transactions][0][:description] %></th>
+        <th align="right" nowrap id="credit_0"><%= nice_number(@soa_data[:transactions][0][:credit], {blank_if_zero: true}) %></th>
+        <th align="right" nowrap id="debit_0"><%= nice_number(@soa_data[:transactions][0][:debit], {blank_if_zero: true}) %></th>
+        <th align="right" nowrap id="balance_0"><%= nice_number(@soa_data[:transactions][0][:balance]) %></th>
+      </tr>
+      <% @soa_data[:transactions][1..-1].each_with_index do |data, index| %>
+          <tr class="row<%= ((index) % 2 + 1).to_s %>">
+            <td align="center" nowrap id="date_<%= index %>"><%= nice_date(data[:date]) %></td>
+            <td align="left" nowrap id="description_<%= index %>"><%= data[:description] %></td>
+            <td align="right" nowrap id="credit_<%= index %>"><%= nice_number(data[:credit], {blank_if_zero: true}) %></td>
+            <td align="right" nowrap id="debit_<%= index %>"><%= nice_number(data[:debit], {blank_if_zero: true}) %></td>
+            <td align="right" nowrap id="balance_<%= index %>"><%= nice_number(data[:balance]) %></td>
+          </tr>
+      <% end %>
+      <tr>
+        <th colspan="2" align="center" nowrap><%= "#{_('Total')} #{_('Credits')} / #{_('Debits')} (#{session[:show_currency]})" %></th>
+        <th align="right" nowrap id="total_credit"><%= nice_number(@soa_data[:total_credit]) %></th>
+        <th align="right" nowrap id="total_debit"><%= nice_number(@soa_data[:total_debit]) %></th>
+        <th align="right" nowrap id="total_balance"><%= nice_number(@soa_data[:closing_balance]) %></th>
+      </tr>
+      <tr>
+        <th colspan="2"></th>
+        <th align="center" nowrap><%= "#{_('Credit')} (#{session[:show_currency]})" %></th>
+        <th align="center" nowrap><%= "#{_('Debit')} (#{session[:show_currency]})" %></th>
+        <th align="center" nowrap><%= "#{_('Closing_Balance')} (#{session[:show_currency]})" %></th>
+      </tr>
+      <tr>
+        <th colspan="4"></th>
+        <th align="center" nowrap id="closing_date"><%= nice_date(@soa_data[:till]) %></th>
+      </tr>
+    </table>
+<% else %>
+    <%= b_info + _('press_search_button_to_show_data') %>
+<% end %>

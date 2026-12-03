@@ -1,0 +1,5 @@
+<%= form_for :template, url: {action: :import_template_update, id: @template.id} do |f| %>
+    <%= render 'import_template_form', f: f, template: @template, columns: @columns %>
+    <br/>
+    <%= submit_tag _('Save_changes'), data: {disable_with: _('Processing..')} %>
+<% end %>

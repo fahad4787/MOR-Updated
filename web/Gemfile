@@ -1,0 +1,53 @@
+source 'https://rubygems.org'
+
+ruby '~> 3.3'
+
+gem 'rails', '~> 7.2.2'
+gem 'mysql2', '~> 0.5'
+gem 'puma', '~> 6.4'            # replaces Passenger for local development
+gem 'sprockets-rails', '~> 3.5' # old app uses //= require asset manifests
+
+gem 'dalli', '~> 3.2'           # memcached: sessions and caching, as before
+gem 'connection_pool', '~> 2.4'  # 3.x breaks Rails 7.2's memcache store
+gem 'rails-i18n', '~> 7.0'
+gem 'nokogiri', '~> 1.16'
+gem 'rubyzip', '~> 2.3'
+gem 'jquery-rails', '~> 4.6'
+gem 'xml-simple', '~> 1.1'
+gem 'rubyXL', '~> 3.4'
+gem 'activerecord-import', '~> 1.7'
+gem 'rack-utf8_sanitizer', '~> 1.9'
+gem 'net-ssh', '~> 7.2'
+gem 'amoeba', '~> 3.3'
+gem 'montrose', '~> 0.16'
+gem 'recaptcha', '~> 5.17', require: 'recaptcha'
+gem 'bugsnag', '~> 6.27'
+
+# PDF invoices (was prawn 0.12 + prawnto; ported later)
+gem 'prawn', '~> 2.5'
+gem 'prawn-table', '~> 0.2'
+
+# Payment gateways (old activemerchant 1.5.1; all gateways are switched off on the old server)
+gem 'activemerchant', '~> 1.137'
+
+# Gems that left Ruby's standard library and that old code still uses
+gem 'csv'
+gem 'bigdecimal'
+gem 'mutex_m'
+gem 'drb'
+gem 'base64'
+gem 'observer'
+gem 'net-smtp'
+gem 'net-pop'
+gem 'net-imap'
+gem 'net-ftp'
+gem 'ostruct'
+
+group :development, :test do
+  gem 'debug'
+  gem 'rspec-rails', '~> 7.0'
+end
+
+group :test do
+  gem 'factory_bot_rails', '~> 6.4'  # old specs need porting from FactoryGirl static attributes
+end

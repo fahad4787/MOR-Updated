@@ -1,0 +1,162 @@
+<div class="nb"><%= b_user + _('user') %>: <%= link_nice_user(@user) %></div>
+<br/>
+<table>
+  <tr style="height: 25px">
+    <td>
+      <% if not accountant? or (!@user.is_reseller? and session[:acc_device_create].to_i.equal?(2)) %>
+          <%= link_to b_add + _('Add_new_device'), controller: 'devices', action: "new", user_id: @user.id, return_to_controller: @return_controller, return_to_action: @return_action %>
+      <% end %>
+      <% if admin? || (accountant? && accountant_can_write?('device_manage') && accountant_can_write?('device_create')) %>
+        <%= link_to b_add + _('bulk_device_create'), controller: 'devices', action: 'bulk_new', user_id: @user.id %>
+      <% end %>
+    </td>
+    <td nowrap>
+      <% if @user.usertype == "user" %>
+        <%= session[:acc_manage_providers] %>
+          <% if @provdevices && !@provdevices.empty? && (allow_manage_providers? || accountant_can_write?('manage_provider') && accountant_can_write?('user_manage'))%>
+              <%= link_to_function(b_add + _('Assign_Provider'), "Element.toggle('addprov_details')") %>
+          <% end %>
+          </td>
+          <td>
+            <%= form_tag action: 'assign_provider', id: @user.id do %>
+                <div id="addprov_details" <%= raw "style='display:none;'" %>>
+                  <% if @provdevices %>
+                      <select name="provdevice">
+                        <% for device in @provdevices %>
+                            <% provider = device.provider %>
+                            <% if provider %>
+                                <option value="<%= device.id %>"> <%= provider.name %> - <%= device.device_type %>
+                                  /<%= device.ipaddr %></option>
+                            <% end %>
+                        <% end %>
+                      </select>
+                  <% end %>
+                  <%= submit_tag _('Assign'), data: { disable_with: _('Processing..') } %>
+                </div>
+            <% end %>
+      <% end %>
+      </td>
+      </tr>
+</table>
+<br />
+
+<%= page_select_header(@page, @total_pages) %>
+<table width="100%" class="maintable">
+  <tr>
+    <th align="left">        <%= _('Acc') %>      </th>
+    <th align="left"></th>
+    <th align="left">        <%= _('Description') %>      </th>
+    <% if !(session[:usertype] == "accountant" and session[:acc_device_pin].to_i == 0) %>
+        <th align="left">        <%= _('PIN') %>      </th>
+    <% end %>
+    <th align="center" colspan="2">        <%= _('Type') %>      </th>
+    <th align="left">        <%= _('Extension') %>      </th>
+    <th align="left">        <%= _('Username') %>      </th>
+    <% if !(session[:usertype] == "accountant" and session[:acc_device_password].to_i == 0) %>
+        <th align="left">        <%= _('Password') %>      </th>
+    <% end %>
+    <th align="left">        <%= _('CallerID') %>      </th>
+    <% unless (session[:usertype] == 'accountant' && session[:acc_device_edit_opt_2] == 0) || Confline.get_value('Show_ip_in_device_list').to_i == 0 %>
+      <th align="left">        <%= _('Hostanme/IP') %>      </th>
+    <% end %>
+    <% if (session[:usertype] == "admin" or session[:usertype] == "reseller" || accountant_can_read?('device_manage')) %>
+        <th id='rules_header' align="center"><%= _('Rules') %></th>
+    <% end %>
+    <% if session[:usertype] == "admin" or session[:usertype] == "reseller" ||  accountant_can_read?('manage_dids_opt_1') && accountant_can_read?('device_manage')%>
+        <th align="center">        <%= _('Dids') %>      </th>
+    <% end %>
+    <% if ((pbx_active? && !accountant?) || (accountant? && pbx_active? && accountant_can_read?('manage_pbx_functions'))) %>
+        <th id="callflow_header" align="center"><%= _('Call_Flow') %></th>
+    <% end %>
+    <th align="center">        <%= _('CLIs') %>      </th>
+    <% if session[:usertype] == "admin" %>
+        <th></th>
+    <% elsif session[:usertype] == "reseller" or (session[:usertype] == "accountant" and session[:acc_device_manage].to_i > 0) %>
+        <th></th>
+    <% end %>
+    <% if (session[:usertype] == "admin") or (show_recordings?) %>
+      <th></th>
+    <% end %>
+    <th></th>
+    <th></th>
+    <% if @allow_edit %>
+        <th></th>
+    <% end %>
+  </tr>
+
+  <% @devices.each_with_index { |device, i| %>
+      <% provider = device.provider %>
+      <% text_class = device.hide_from_user.to_i == 0 ? 'n' : 'n_disabled' %>
+      <tr class="row<%= (i % 2 + 1).to_s %>">
+        <td id="id_<%= device.id %>" class="<%= text_class %>"><%= device.id %></td>
+        <td id="status_<%= device.id %>" align="center" class="<%= text_class %>"><%= device_reg_status(device.reg_status.to_s) %></td>
+        <td id="description_<%= device.id %>" class="<%= text_class %>">
+          <%= b_primary_device if device.id == @user.primary_device_id %><%= device.description %>&nbsp;<%= link_to(b_exclamation, {controller: :monitorings, action: :blocked_ips}, link_tooltip(_('Device_IP_is_blocked'), _('More_details_in_Monitorings_Blocked_IPs_page'))) if admin? && device.blocked_ip_status %>
+        </td>
+        <% if !(session[:usertype] == "accountant" and session[:acc_device_pin].to_i == 0) %>
+            <td id="pin_<%= device.id %>" class="<%= text_class %>"><%= device.pin %></td>
+        <% end %>
+        <td id="pic_<%= device.id %>" align="center" class="<%= text_class %>"><%= nice_device_pic device %></td>
+        <td id="type_<%= device.id %>" class="<%= text_class %>"><%= print_tech device.device_type %></td>
+        <td id="extension_<%= device.id %>" class="<%= text_class %>"><%= device.extension %></td>
+        <td id="name_<%= device.id %>" class="<%= text_class %>"><%= device.name if device.show_username? %></td>
+        <% if !(session[:usertype] == "accountant" and session[:acc_device_password].to_i == 0) %>
+            <td id="secret_<%= device.id %>" class="<%= text_class %>"><%= device.secret if device.device_type == "SIP" or device.device_type == "IAX2" %></td>
+        <% end %>
+        <td id="callerid_<%= device.id %>" class="<%= text_class %>"><%= h device.callerid %></td>
+        <% unless (session[:usertype] == 'accountant' && session[:acc_device_edit_opt_2] == 0) || Confline.get_value('Show_ip_in_device_list').to_i == 0 %>
+          <td id="ip_<%= device.id %>" class="<%= text_class %>"><%= h device_ip_hostname(device) %></td>
+        <% end %>
+        <% if (session[:usertype] == "admin" || session[:usertype] == "reseller" || accountant_can_read?('device_manage')) %>
+            <td id="rules_<%= device.id %>" align="center" class="<%= text_class %>"><%= link_to b_rules(_('Device_rules')), {controller: :device_rules, action: :list, id: device.id}, {id: "rules_link_"+device.id.to_s} %></td>
+        <% end %>
+        <% if session[:usertype] == "admin" || session[:usertype] == "reseller" || accountant_can_read?('manage_dids_opt_1') && accountant_can_read?('device_manage')%>
+            <td id="did_<%= device.id %>" align="center" class="<%= text_class %>">
+              <%= link_to(b_did, {action: "device_dids", id: device.id}, {id: "did_link_" + device.id.to_s}) %>
+            </td>
+        <% end %>
+        <% if ((pbx_active? && !accountant?) || (accountant? && pbx_active? && accountant_can_read?('manage_pbx_functions'))) %>
+            <td id="callflow_<%= device.id %>" align="center">
+              <%= link_to b_callflow, {action: :callflow, id: device.id}, {id: "callflow_link_"+ device.id.to_s} %>
+            </td>
+        <% end %>
+        <td id="cli_<%= device.id %>" align="center" class="<%= text_class %>">
+          <%= link_to(b_cli, {action: "clis", user_id: device.user_id, device_id: device.id }, {id: "cli_link_" + device.id.to_s}) %>
+        </td>
+        <% if (session[:usertype] == "admin") or (show_recordings?) %>
+            <td id="recordings_<%= device.id %>" align="center" class="<%= text_class %>">
+              <% if rec_active? and device.record_forced == 1 %>
+                <%= link_to b_music, {controller: 'recordings', action: 'recordings', s_device: device.id, s_user_id: device.user_id, s_user: nice_user(@user)}, {title: _('Recordings', id: "recordings_link_" + device.id.to_s)} %>
+              <% end %>
+            </td>
+        <% end %>
+        <% if session[:usertype] == "admin" or session[:usertype] == "reseller" or (session[:usertype] == "accountant" and session[:acc_device_manage].to_i > 0) %>
+            <td id="all_details_<%= device.id %>" align="center">
+              <%= link_to(b_view, {action: "device_all_details", id: device.id}, {id: "all_details_link_" + device.id.to_s}) %>
+            </td>
+        <% end %>
+        <td id="edit_<%= device.id %>" align="center">
+          <% if  !provider || (provider && !current_user.is_responsible_for_provider?(provider)) %>
+              <%= link_to(b_edit, {action: "device_edit", id: device.id}, {id: "edit_link_" + device.id.to_s}) %>
+          <% else %>
+              <%= link_to(b_edit, {controller: "providers", action: "edit", id: provider.id}, {id: "edit_link_" + device.id.to_s}) %>
+          <% end %>
+        </td>
+         <% device.hide_from_user.to_i == 1 ? img = b_unblock_device : img = b_block_device %>
+        <td id="hide_<%= device.id %>" align="center"><%= link_to(img, {action: 'hide', id: device}, {id: "hide_link_" + device.id.to_s, data: {confirm: _('are_you_sure')}, method: "post"}) %></td>
+
+        <% if @allow_edit %>
+            <td id="destroy_<%= device.id %>" align="center">
+              <%= if device.provider
+                    if (accountant_can_write?('manage_provider') && session[:usertype] == 'accountant') || session[:usertype] == 'admin' || session[:usertype] == 'reseller'
+                      link_to(b_unassign(title: _('Unassign_provider')), {controller: 'providers', action: 'unassign', id: device.provider.id}, {data: {confirm: _('are_you_sure')}, method: :post, id: "unassign_link_" + device.provider.id.to_s})
+                    end
+                  else
+                    link_to(b_delete, {action: 'destroy', id: device.id}, {data: {confirm: _('are_you_sure')}, method: :post, id: "destroy_link_" + device.id.to_s})
+                  end %>
+            </td>
+        <% end %>
+      </tr>
+  <% } %>
+</table>
+<br/>

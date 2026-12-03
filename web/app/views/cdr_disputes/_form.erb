@@ -1,0 +1,190 @@
+<table class="simple" width="450px">
+  <tr><td colspan="2" class="bottom_border"><b><%= _('General') %></b></td></tr>
+  <tr><td height="10"></td></tr>
+  <tr>
+    <td><%= _('Direction') %>:</td>
+    <td>
+      <%= f.radio_button :direction, 0, class: 'dispute_direction' %>
+      <%= f.label :direction, _('Origination'), style:'padding-right:15px;'%>
+
+      <%= f.radio_button :direction, 1, class: 'dispute_direction' %>
+      <%= f.label :direction, _('Termination') %>
+    </td>
+  </tr>
+  <tr id="users_row" style="display:none">
+    <td><%= _('User') %>:</td>
+    <td>
+      <%= render 'shared/live_search_field',
+            object: nice_user(dispute.user),
+            object_id: dispute.user_id,
+            object_name: 'User',
+            action_url: {
+                controller: :users, action: :get_users_map,
+                options: {
+                    show_users_only: true,
+                    show_users_with_devices_only: true
+                }
+            },
+            style: {
+              class: 'input'
+            }
+      %>
+    </td>
+  </tr>
+  <tr id="providers_row">
+    <td><%= _('Provider') %>:</td>
+    <td><%= select_tag :s_provider_id, options_for_select(providers, dispute.user_id), style: 'max-width:185px;' %></td>
+  </tr>
+  <tr>
+    <td><%= _('From') %>:</td>
+    <td nowrap><%= select_datetime(dispute.period_start, end_year: Date.today.year + 1, prefix: 's_from', use_month_numbers: false) %></td>
+  </tr>
+  <tr>
+    <td><%= _('Till') %>:</td>
+    <td nowrap><%= select_datetime(dispute.period_end, end_year: Date.today.year + 1, prefix: 's_till', use_month_numbers: false) %></td>
+  </tr>
+  <tr id="template_row" style="display:<%= templates.size > 1 ? '' : 'none'%>;">
+    <td><%= _('Template') %>:</td>
+    <td><%= f.select :dispute_template_id, options_for_select(templates, dispute.dispute_template_id) %></td>
+  </tr>
+  <span class="template_new_rows">
+    <tr id="template_new_row" style="display:<%= 'none' if dispute.dispute_template_id.to_i > 0 %>;">
+      <td><%= _('Save_as_Template') %>:</td>
+      <td class="input-col checkbox-marg"><%= f.check_box :new_template, id: 'new_template' %></td>
+    </tr>
+
+    <tr id="template_name_row" style="display:none;">
+      <td><%= _('Template_name') %>:</td>
+      <td><%= f.text_field :template_name, id: 'template_name', class: 'input' %></td>
+    </tr>
+  </span>
+
+  <tr><td colspan="2" class="bottom_border"><b><%= _('Dispute_Options') %></b></td></tr>
+  <tr><td height="10"></td></tr>
+  <tr>
+    <td><%= _('Compare_last_SRC_digits') %>:</td>
+    <td><%= f.text_field :cmp_last_src_digits, class: 'input', maxlength: 2 %></td>
+  </tr>
+  <tr>
+    <td><%= _('Compare_last_DST_digits') %>:</td>
+    <td><%= f.text_field :cmp_last_dst_digits, class: 'input', maxlength: 2 %></td>
+  </tr>
+  <tr>
+    <td><%= _('External_Currency') %>:</td>
+    <td><%= f.select :currency_id, options_for_select(currencies, dispute.currency_id) %></td>
+  </tr>
+  <tr>
+    <td><%= _('Exchange_rate') %>:</td>
+    <td><%= f.text_field :exchange_rate, class: 'input', maxlength: 20 %></td>
+  </tr>
+  <tr>
+    <td><%= _('Check_only_ANSWERED_Calls') %>:</td>
+    <td class="input-col checkbox-marg"><%= f.check_box :check_only_answered_calls %></td>
+  </tr>
+  <tr>
+    <td nowrap><%= _('Compare_by_Calls_calculated_Answer_Time') %>:</td>
+    <td class="input-col checkbox-marg"><%= f.check_box :compare_by_calls_calculated_answer_time %></td>
+  </tr>
+
+  <tr><td colspan="2" class="bottom_border"><b><%= _('Tolerance_Options') %></b></td></tr>
+  <tr><td height="10"></td></tr>
+  <tr>
+    <td><%= _('Billsec') %>:</td>
+    <td><%= f.text_field :billsec_tolerance, class: 'input', size: 20 %>&nbsp;s</td>
+  </tr>
+  <tr>
+    <td><%= _('Price') %>:</td>
+    <td><%= f.text_field :cost_tolerance, class: 'input', maxlength: 20 %></td>
+  </tr>
+</table>
+
+<script type="text/javascript">
+  jQuery(document).ready(function ($) {
+    // Toggles an input field for a dispute template name
+    function toggleTemplateName() {
+      if (this.attr("checked")) {
+        $("#template_name_row").show();
+      } else {
+        $("#template_name_row").hide();
+      }
+    }
+
+    // Togles the input field and a checkbox for a dispute template
+    function toggleTemplateForm() {
+      if (this.val() == "") {
+        $(".template_new_rows").show();
+        $("#template_new_row").show();
+        toggleTemplateName.call($("#new_template"));
+      } else {
+        $(".template_new_rows").hide();
+        $("#template_new_row").hide();
+        $("#template_name_row").hide();
+      }
+    }
+
+    // Retrieves the dispute template and populates the form
+    function applyTemplate(id) {
+      $.get( "<%= Web_Dir %>/cdr_disputes/template_data?template_id=" + id,
+      function( data ) {
+        if (!data) return;
+        $.each(data, function(key, val) {
+          $("#dispute_" + key).val(val);
+          if (key == "currency_id") {
+            $("#dispute_currency_id")[0].dispatchEvent(new Event("change"));
+          }
+          if (key == "check_only_answered_calls") {
+            $("#dispute_check_only_answered_calls").prop('checked', val == 1);
+          }
+          if (key == "compare_by_calls_calculated_answer_time") {
+            $("#dispute_compare_by_calls_calculated_answer_time").prop('checked', val == 1);
+          }
+        });
+      });
+    }
+
+    // Handles the user live search adjustments for directions
+    function toggleDirection(fromEvent) {
+      // Reset the users on direction change
+      if (fromEvent) {
+        $("#s_user, #s_provider_id, #s_user_id").val("");
+      }
+      if (this.val() == 1) {
+        $("#providers_row").show();
+        $("#users_row").hide();
+      } else {
+        $("#providers_row").hide();
+        $("#users_row").show();
+      }
+    }
+
+    // Handles a dispute direction change
+    $(".dispute_direction").on("change", function() {
+      toggleDirection.call($(this), 1);
+    });
+
+    // Handles a dispute template change
+    var disputeSelect = $("#dispute_dispute_template_id");
+    disputeSelect.on("change", function() {
+      toggleTemplateForm.call($(this));
+      applyTemplate($(this).val());
+    });
+
+    // Handles a new template checkbox change
+    $("#new_template").on("change", function() {
+      toggleTemplateName.call($(this));
+    });
+
+    // Handles a currency change
+    $("#dispute_currency_id").on("change", function() {
+      $.get( "<%= Web_Dir %>/cdr_disputes/compute_exchange_rate?currency_id=" + $(this).val(),
+      function( data ) {
+        $("#dispute_exchange_rate").val(data);
+      });
+    });
+
+    // Initialization of a page
+    toggleDirection.call($(".dispute_direction:checked"));
+    toggleTemplateName.call($("#new_template"));
+    toggleTemplateForm.call(disputeSelect);
+  });
+</script>

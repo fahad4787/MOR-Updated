@@ -1,0 +1,61 @@
+<%= javascript_include_tag 'google_charts/loader.js' %>
+
+<div class="info_table">
+  <%= _('Page_refreshes_every') %>: <%= @refresh_period < 60 ? 60 : @refresh_period %> <%= _('s') %>
+  <br/>
+  <% if accountant? %>
+  <%=  b_info + _('see_all_users') %>
+  <% end %>
+</div>
+<div id="curve_chart" style=" height: 500px"></div>
+<script>
+  jQuery(document).ready(function($) {
+    google.charts.load('current', {'packages': ['corechart']});
+    google.charts.setOnLoadCallback(function() {
+      drawChart(<%= raw @active_calls_data %>);
+    });
+
+    function drawChart(chartdata) {
+      var data = new google.visualization.DataTable();
+      data.addColumn('timeofday', 'date');
+      data.addColumn('number', '<%= _('Today') %>');
+      data.addColumn('number', '<%= _('yesterday') %>');
+      data.addRows(chartdata);
+      var options = {
+        'focusTarget': 'category',
+        'chartArea': {
+          'width': '90%',
+          'height': '70%',
+          'backgroundColor': {'stroke': '#00cccc'}
+        },
+        'series': {
+          0: { color: '#35F568' },
+          1: { color: '#1F4CFF' }
+        },
+        legend: 'top',
+        'vAxis': { 'gridlines': { 'count': 10 }, color: '#00FFFF', 'format': '#', 'minValue':0, 'maxValue' :9},
+        'hAxis': {
+          'color': '#00FFFF',
+          'gridlines': { 'count': 24 },
+          'slantedText': true, 'slantedTextAngle': 90
+        },
+        'crosshair': { 'orientation': 'vertical', 'trigger': 'both' }
+      };
+
+      var chart = new google.visualization.LineChart(document.getElementById('curve_chart'));
+      chart.draw(data, options);
+    }
+
+    new PeriodicalExecuter(function () {
+     $.ajax({
+       type: "GET",
+       url: "<%= Web_Dir %>/stats/update_graph_data",
+       dataType: "json",
+       success: function(data, status, xhrs) {
+         drawChart(data.data);
+       }
+     });
+
+   }, <%= @refresh_period < 60 ? 60 : @refresh_period  %>);
+  });
+</script>

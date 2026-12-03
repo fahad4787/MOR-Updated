@@ -1,0 +1,184 @@
+<% content_for :head do %>
+    <%= javascript_include_tag 'aggregate_export_form' %>
+<% end %>
+
+<table class="simple" width="450px">
+  <tr><td colspan="3" class="bottom_border"><b><%= _('General') %></b></td></tr>
+  <tr><td height="10"></td></tr>
+  <tr>
+    <td><%= _('Name') %>:</td>
+    <td colspan="2"><%= f.text_field :name, class: 'input', size: 27, maxlength: 255 %></td>
+  </tr>
+  <tr>
+    <td><%= _('aggregate_export_active_from') %>:</td>
+    <td nowrap colspan="2"><%= select_datetime(options[:from], end_year: Date.today.year + 5, prefix: 's_from', use_month_numbers: false) %></td>
+  </tr>
+  <tr>
+    <td><%= _('aggregate_export_active_till') %>:</td>
+    <td nowrap colspan="2"><%= select_datetime(options[:till], end_year: Date.today.year + 6, prefix: 's_till', use_month_numbers: false) %></td>
+  </tr>
+  <tr>
+    <td><%= _('Email_send_time') %>:</td>
+    <td>
+      <%= f.select(:email_send_time, options_for_hours(auto_aggregate_export.email_send_time)) %>
+      :
+      <%= select_tag(:base, options_for_minute(0), disabled: true) %>
+    </td>
+  </tr>
+  <tr>
+    <td><%= _('Template') %>:</td>
+    <td colspan="2"><%= f.select(:template_id, options_for_search_template(auto_aggregate_export.template_id)) %></td>
+  </tr>
+
+  <tr>
+    <td nowrap="true" rowspan="2" valign="top" style="padding-top:8px">
+      <%= _('Send_aggregates_to') %>:
+    </td>
+    <td><%= _('User') %>:</td>
+    <td nowrap="true">
+      <%= render 'shared/live_search_field',
+               object: options[:s_user],
+               object_id: options[:s_user_id],
+               object_name: 'user',
+               action_url: {
+                       controller: :users,
+                       action: :get_users_map,
+                       options: {show_admin: true}
+               }
+      %>
+    </td>
+  </tr>
+  <tr>
+    <td><%= _('Email') %>:</td>
+    <td nowrap="true">
+      <%= f.text_field(:email) %>
+    </td>
+  </tr>
+  <tr><td colspan="3" class="bottom_border"><b><%= _('Aggregates_Date') %></b></td></tr>
+  <tr><td height="10"></td></tr>
+  <tr>
+    <td><%= _('aggregates_period') %>:</td>
+    <td colspan="2">
+    <%= _('Last') %>
+    <%= f.text_field :period, class: 'input', size: 8, maxlength: 255 %>
+    <%= f.select(:period_type, options_for_agg_period(auto_aggregate_export.period_type)) %></td>
+  </tr>
+  <tr class="hours_of_day">
+    <td><%= _('aggregates_from') %>:</td>
+    <td colspan="2">
+    <%= f.select(:from_time, options_for_hours(auto_aggregate_export.from_time)) %>
+    :
+    <%= select_tag(:base, options_for_minute(0), disabled: true) %>
+  </tr>
+  <tr class="hours_of_day">
+    <td><%= _('aggregates_till') %>:</td>
+    <td colspan="2">
+    <%= f.select(:till_time, options_for_hours(auto_aggregate_export.till_time)) %>
+    :
+    <%= select_tag(:base, options_for_minute(59), disabled: true) %>
+  </tr>
+  <tr><td colspan="3" class="bottom_border"><b><%= _('Recurrence_pattern') %></b></td></tr>
+  <tr><td height="10"></td></tr>
+  <tr>
+    <td><%= _('Recurrence_type') %>:</td>
+    <td colspan="2"><%= f.select(:recurrence_type, options_for_rec_type(auto_aggregate_export.recurrence_type)) %></td>
+  </tr>
+
+  <!-- HOURLY -->
+  <tr class='hourly'>
+    <td colspan="3"><%= _('Every') %> <%= f.text_field :frequency, class: 'input', size: 8, maxlength: 255 %> <%= _('hours(s)') %></td>
+  </tr>
+
+  <!-- DAILY -->
+
+  <tr class='daily'>
+    <td colspan="3">
+      <%= f.radio_button(:frequency_type, '1', class: 'auto_aggregate_export_frequency_type_1') %>
+      <span class="fre_type_1_daily"><%= _('Every') %> <%= f.text_field :frequency, class: 'input', size: 8, maxlength: 255 %> <%= _('day(s)') %></span>
+    </td>
+  </tr>
+
+  <tr class='daily'>
+    <td colspan="3">
+      <%= f.radio_button(:frequency_type, '2', class: 'auto_aggregate_export_frequency_type_2') %>
+      <%= _('Every_weekday') %>
+    </td>
+  </tr>
+
+  <!-- WEEKLY -->
+
+  <tr class='weekly'>
+    <td colspan="3">
+      <%= _('Recur_every') %>
+      <%= f.text_field :frequency, class: 'input', size: 8, maxlength: 255 %>
+      <%= _('week(s)') %>
+      <%= 'on' %>
+      <%= f.select(:day_of_week, options_for_day_of_week(auto_aggregate_export.day_of_week)) %>
+    </td>
+  </tr>
+
+  <!--- MONTHLY -->
+
+  <tr class='monthly'>
+    <td colspan="3">
+      <%= f.radio_button(:frequency_type, '21', class: 'auto_aggregate_export_frequency_type_1') %>
+      <span class="fre_type_1_monthly">
+        <%= _('Day') %>
+        <%= f.text_field :day, class: 'input', size: 8, maxlength: 255 %>
+        <%= _('of_every') %>
+        <%= f.text_field :month, class: 'input', size: 8, maxlength: 255 %>
+        <%= _('month(s)') %>
+      </span>
+    </td>
+  </tr>
+
+  <tr class='monthly'>
+    <td colspan="3">
+      <%= f.radio_button(:frequency_type, '22', class: 'auto_aggregate_export_frequency_type_2') %>
+      <span class="fre_type_2_monthly">
+        <%= _('The') %>
+        <%= f.select(:day, options_for_days(auto_aggregate_export.day)) %>
+        <%= f.select(:day_of_week, options_for_day_of_week(auto_aggregate_export.day_of_week)) %>
+        <%= _('of_every') %>
+        <%= f.text_field :month, class: 'input', size: 8, maxlength: 255 %>
+        <%= _('month(s)') %>
+      </span>
+    </td>
+  </tr>
+
+  <!-- YEARLY -->
+
+  <tr class='yearly'>
+    <td colspan="1">
+      <%= _('Recur_every') %>:
+    </td>
+    <td colspan="2">
+      <%= f.text_field :frequency, class: 'input', size: 8, maxlength: 255 %>
+      <%= _('year(s)') %>
+    </td>
+  </tr>
+
+  <tr class='yearly'>
+    <td colspan="3">
+      <%= f.radio_button(:frequency_type, '31', class: 'auto_aggregate_export_frequency_type_1') %>
+      <span class="fre_type_1_yearly">
+        <%= 'On' %>
+        <%= f.select(:month, options_for_months(auto_aggregate_export.month)) %>
+        <%= f.text_field :day, class: 'input', size: 8, maxlength: 255 %>
+      </span>
+    </td>
+  </tr>
+
+  <tr class='yearly'>
+    <td colspan="3">
+      <%= f.radio_button(:frequency_type, '32', class: 'auto_aggregate_export_frequency_type_2') %>
+      <span class="fre_type_2_yearly">
+        <%= _('On_the') %>
+        <%= f.select(:day, options_for_days(auto_aggregate_export.day)) %>
+        <%= f.select(:day_of_week, options_for_day_of_week(auto_aggregate_export.day_of_week)) %>
+        <%= _('of') %>
+        <%= f.select(:month, options_for_months(auto_aggregate_export.month)) %>
+      </span>
+    </td>
+  </tr>
+</table>

@@ -1,0 +1,165 @@
+<br/>
+<br/>
+<table class="simple" width="100%">
+  <tr>
+    <td></td>
+    <td><b><%= _('Days_for_did_close') %>:</b></td>
+    <td><%= text_field_tag('days_for_did_close', Confline.get_value("Days_for_did_close"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+  </tr>
+  <tr>
+    <td></td>
+    <td><b><%= _('Agreement_Number_Length') %>:</b></td>
+    <td><%= text_field_tag('agreement_number_length', Confline.get_value("Agreement_Number_Length"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+  </tr>
+  <tr>
+    <td></td>
+    <td><b><%= _('Change_dahdi') %>:</b></td>
+    <td>
+      <%= check_box_tag 'change_dahdi', "1", Confline.get_value("Change_dahdi").to_i == 1 %>
+      <%= text_field_tag('change_dahdi_to', Confline.get_value("Change_dahdi_to"), "class" => "input", :size => "31", :maxlength => "50") %>
+    </td>
+  </tr>
+  <tr>
+    <td></td>
+    <td><b><%= _('Device_PIN_Length') %>:</b></td>
+    <td><%= text_field_tag('device_pin_length', Confline.get_value("Device_PIN_Length"), "class" => "input", :size => "35", :maxlength => "50") %></td>
+  </tr>
+  <tr>
+    <td></td>
+    <td><b><%= _('Device_Range') %>:</b></td>
+    <td>
+      <b><%= _('MIN') %>
+        :&nbsp;</b><%= text_field_tag('device_range_min', Confline.get_value("Device_Range_MIN"), "class" => "input", :size => "12", :maxlength => "50") %>
+      <b><%= _('MAX') %>
+        :&nbsp;</b><%= text_field_tag('device_range_max', Confline.get_value("Device_Range_MAX"), "class" => "input", :size => "12", :maxlength => "50") %>
+    </td>
+  </tr>
+   <%= raw(setting_boolean _('Random_device_extension'), 'random_device_extension', 'random_device_extension', 0) if admin? %>
+  <tr>
+    <% ccl_active = (Confline.get_value('CCL_Active').to_i == 1) %>
+    <td></td>
+    <td><b><%= _('Show_advanced_Device_settings') %>:</b></td>
+    <td>
+      <% device_settings_status = Confline.get_value("Show_advanced_Device_settings", session[:user_id]).to_i %>
+      <%= radio_button_tag('device_settings', '0', (device_settings_status == 0), disabled: ccl_active) %> No
+      <%= radio_button_tag('device_settings', '1', (device_settings_status == 1), disabled: ccl_active) %> Yes
+    </td>
+  </tr>
+ <tr>
+    <td></td>
+    <td><b><%= _('Show_advanced_Provider_settings') %>:</b></td>
+    <td>
+      <% provider_settings_status = Confline.get_value("Show_advanced_Provider_settings", session[:user_id]).to_i %>
+      <%= radio_button_tag('provider_settings', '0', (provider_settings_status == 0), disabled: ccl_active) %> No
+      <%= radio_button_tag('provider_settings', '1', (provider_settings_status == 1), disabled: ccl_active) %> Yes
+    </td>
+  </tr>
+  <tr>
+    <td width="30"></td>
+    <td <%= "onmouseover=\"Tip(\'" + _('ivr_for_200_hgc_explained') + "\')\" onmouseout = \"UnTip()\"" %>>
+      <b><%= _('Play_IVR_for_200_HGC') %>:</b>
+    </td>
+    <td>
+      <%= check_box_tag 'play_ivr_for_200_hgc', "1", Confline.get_value("Play_IVR_for_200_HGC").to_i == 1 %>
+      <b><%= _('IVR') %>: </b>
+      <%= select_tag("ivr_for_200_hgc", options_for_select(all_ivrs.map { |ivr| [ivr.name, ivr.id] }.sort_by { |ivr_name, ivr_id| ivr_name.downcase}, Confline.get_value("IVR_for_200_HGC").to_i)) %>
+    </td>
+  </tr>
+  <tr>
+    <td width="30"></td>
+    <td><b><%= _('Banned_CLIs_default_IVR_id') %>: </b></td>
+    <td>
+      <select name="banned_clis_default_ivr_id">
+        <% banned_clis_ivr = Confline.get_value("Banned_CLIs_default_IVR_id", 0).to_i -%>
+        <option value="0" <%= "selected" if banned_clis_ivr.to_i == 0 %>><%= _('Not_assigned') %> </option>
+        <% for iv in all_ivrs.sort_by{ |ivrs| ivrs.name.downcase} %>
+            <option value="<%= iv.id %>" <%= "selected" if iv.id.to_i == banned_clis_ivr %> ><%= iv.name %></option>
+        <% end %>
+      </select>
+    </td>
+  </tr>
+  <%= raw setting_boolean(_('Disallow_Duplicate_Device_Usernames'), 'disalow_duplicate_device_usernames', "Disalow_Duplicate_Device_Usernames") %>
+  <%= raw setting_boolean(_('Disallow_Email_Editing'), 'disallow_email_editing', "Disallow_Email_Editing") %>
+  <%= raw setting_boolean(_('Disallow_Details_Editing'), 'disallow_details_editing', "Disallow_Details_Editing") %>
+  <%= raw setting_boolean(_('Allow_short_passwords_in_devices'), 'allow_short_passwords_in_devices', "Allow_short_passwords_in_devices") %>
+  <tr>
+    <td width="30"></td>
+    <td><b><%= _('Use_strong_passwords_for_users') %>:</b></td>
+    <td><%= check_box_tag 'use_strong_passwords_for_users', 1, (Confline.get_value("Use_strong_passwords_for_users").to_i == 1 || Confline.get_value("Use_strong_passwords_for_users").blank?) %></td>
+  </tr>
+
+  <%= raw settings_string(_('Logout_link'), 'logout_link', "Logout_link", current_user.id, {:maxlength => "255"}) %>
+  <%= raw setting_boolean(_('Change_ANSWER_to_FAILED_if_HGC_not_equal_to_16_for_Users'), 'change_if_hgc_not_equal_to_16_for_users', "Change_ANSWER_to_FAILED_if_HGC_not_equal_to_16_for_Users") %>
+  <%= raw setting_boolean(_('Inform_when_Devices_are_created_or_updated'), 'inform_when_devices_are_created_or_updated', 'Inform_when_Devices_are_created_or_updated') %>
+
+  <%#= raw setting_boolean(_('System_time_zone_daylight_savings'), 'system_time_zone_daylight_savings', "System_time_zone_daylight_savings") %>
+  <tr>
+    <td width="30"></td>
+    <td><b><%= _('show_usernames_on_pdf_csv_export_files_in_last_calls') %>:</b></td>
+    <td><%= check_box_tag 'show_usernames_on_pdf_csv_export_files_in_last_calls', "1", Confline.get_value("Show_Usernames_On_Pdf_Csv_Export_Files_In_Last_Calls").to_i == 1 %></td>
+  </tr>
+
+  <%= raw setting_boolean(_('Disallow_prepaid_user_balance_drop_below_zero'), 'disallow_prepaid_user_balance_drop_below_zero', "Disallow_prepaid_user_balance_drop_below_zero") %>
+  <%= raw setting_boolean(_('do_not_block_users_when_balance_below_zero_on_subscription'), 'do_not_block_users_when_balance_below_zero_on_subscription', "do_not_block_users_when_balance_below_zero_on_subscription")%>
+  <% identical_addresses_html_tags = allow_duplicate_emails? && !check_if_email_addresses_are_unique ? {tip: tooltip(_('Allow_identical_email_addresses_to_different_Users'), _('DO_NOT_Allow_identical_email_addresses_to_different_Users_UNIQUE_EMAILS')), disabled: true} : (Confline.get_value('Show_forgot_password', 0).to_i == 0 ? {} : {tip: tooltip(_('Allow_identical_email_addresses_to_different_Users'), _('DO_NOT_Allow_identical_email_addresses_to_different_Users')), disabled: true}) %>
+  <%= raw setting_boolean(_('Allow_identical_email_addresses_to_different_Users'), 'allow_identical_email_addresses_to_different_users', 'allow_identical_email_addresses_to_different_users', current_user.id, identical_addresses_html_tags)%>
+  <%= raw setting_boolean(_('Allow_duplicate_IP_port'), 'Allow_duplicate_IP_and_port', 'Allow_duplicate_IP_and_port', current_user.id)%>
+  <tr>
+    <td></td>
+    <td><b><%= _('Server_free_space_limit') %>:</b></td>
+    <td><%= text_field_tag('server_free_space_limit', server_free_space_limit, class: 'input', size: 3, maxlength: 3) %>&nbsp;%</td>
+  </tr>
+  <tr>
+    <td></td>
+    <td><b><%= _('Limit_PDF_size_in_Last_Calls') %>:</b></td>
+    <td><%= text_field_tag('limit_pdf_size_in_last_calls', Confline.get_value('Limit_PDF_size_in_Last_Calls').to_s, class: 'input', size: 3, maxlength: 3) %>&nbsp;<%= _('pages') %></td>
+  </tr>
+  <%= raw setting_boolean(_('Allow_login_by_email'), 'allow_login_by_email', 'Allow_login_by_email') %>
+  <%= raw settings_string(_('Google_Maps_API_key'), 'gm_key', 'Google_Key', { maxlength: '300' }) %>
+  <%= raw setting_boolean(_('chanspy_disabled_globally'), 'chanspy_disabled', 'chanspy_disabled') %>
+  <%= raw(setting_boolean(_('Admin_login_with_approved_IP_only'), 'admin_login_with_approved_ip_only', 'admin_login_with_approved_ip_only')) if admin? %>
+  <%= raw(setting_boolean(_('Enable_bad_login_IP_report_warning'), 'bad_login_ip_report_warning', 'bad_login_ip_report_warning', 0, {}, true)) if admin? %>
+  <tr>
+    <td></td>
+    <td><b><%= _('Call_Forwarding_CallerID') %>:</b></td>
+    <td>
+      <select name="call_forwarding_callerid">
+        <% call_forwarding_callerid = Confline.get_value("call_forwarding_callerid", 0).to_s %>
+        <option value="from_device" <%= "selected" if call_forwarding_callerid.to_s == 'from_device' %>><%= _('From_Device') %></option>
+        <option value="same_as_comes" <%= "selected" if call_forwarding_callerid.to_s == 'same_as_comes' %>><%= _('Same_as_comes_unchanged') %></option>
+        <option value="same_as_comes_with_diversion" <%= "selected" if call_forwarding_callerid.to_s == 'same_as_comes_with_diversion' %>><%= _('Same_as_comes_with_Diversion') %></option>
+      </select>
+    </td>
+  </tr>
+  <%= raw settings_string(_('DID_for_Unassigned_DIDs'), 'incoming_call_failover_did', "incoming_call_failover_did", current_user.id, {:maxlength => '255'}) %>
+  <%= raw(setting_boolean _('Logout_after_password_change'), 'logout_on_password_change', 'logout_on_password_change', 0) if admin? %>
+  <% if admin? %>
+    <tr>
+      <td width="30"></td>
+      <td><b><%= _('Logout_after_closing_browser') %>:</b></td>
+      <td>
+        <%= check_box_tag 'logout_after_closing_browser', '1', Confline.get_value('logout_after_closing_browser').to_i == 1 %>
+        <span style="position:relative;top:2px">
+          <%= b_info %>
+        </span>
+        <%= _('Affects_only_new_logins') %>
+      </td>
+    </tr>
+  <% end %>
+  <%= raw(setting_boolean _('Do_not_logout_on_session_IP_change'), 'do_not_logout_on_session_ip_change', 'do_not_logout_on_session_ip_change', 0) if admin? %>
+  <% if admin? %>
+    <tr>
+      <td width="30"></td>
+      <td><b><%= _('Default_Music_On_Hold') %>:</b></td>
+      <td>
+        <% default_moh = Confline.get_value('Default_Music_On_Hold', 0).to_i %>
+        <%= select_tag 'default_music_on_hold', options_for_select([[_('Default'), 0]] + Moh.all.map{ |moh| [moh.moh_name, moh.id]}, default_moh) %>
+      </td>
+    </tr>
+  <% end %>
+  <%= raw(setting_boolean _('Use_Extension_in_CallerID'), 'use_extension_in_callerid', 'use_extension_in_callerid', 0) if admin? %>
+  <%= raw(setting_boolean _('send_email_to_admin_after_manual_payment'), 'send_manual_payment_email', 'send_manual_payment_email', 0) if admin? %>
+  <%= raw(setting_boolean _('send_email_to_user_after_manual_payment'), 'send_manual_payment_email_to_user', 'send_manual_payment_email_to_user', 0) if admin? %>
+  <%= raw(setting_boolean _('Send_Email_To_Admin_after_API_Balance_Update'), 'send_balance_update_email', 'send_balance_update_email', 0) if admin? %>
+  <%= raw setting_boolean(_('Send_recordings_space_warning_email'), 'send_recordings_space_warnings', 'send_recordings_space_warnings', 0) if admin? %>
+</table>

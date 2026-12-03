@@ -1,0 +1,83 @@
+<%= _('Add_manual_payment_notice') %>:
+<br/>
+<%= b_info %> <%= _('You_can_enter_amount_with_OR_without_tax') %> <%= _('Not_both_at_the_same_time') %> <%= _('Based_on_what_you_enter_tax_will_be_added_or_not') %>
+<br/>
+<br/>
+<br/>
+<%= form_tag :action => 'manual_payment_status', :id => @sub do %>
+    <table>
+      <% if @provider %>
+          <tr>
+            <td><b><%= b_user + _('Provider') %></b>:</td>
+            <td><%= @provider.name %><%= hidden_field_tag("provider_id", @provider.id) %></td>
+          </tr>
+      <% else %>
+          <tr>
+            <td><b><%= b_user + _('User') %></b>:</td>
+            <td>
+              <% if @users.size == 1 %>
+                  <%= nice_user(@users[0]) %>
+                  <%= hidden_field_tag("s_user_id", @users[0].id) %>
+                  <%= hidden_field_tag("s_user",nice_user(@users[0])) %>
+              <% else %>
+                <%= render 'shared/live_search_field', object: params[:s_user], object_id: params[:s_user_id] || '-2', object_name: 'User', action_url: {controller: :users, action: :get_users_map, options: {user_owner: correct_owner_id, hide_accountants: true, responsible_accountant_id: (accountant_show_assigned_users? ? current_user_id : '')} }, style: {class: 'input'} %>
+              <% end %>
+              <span id="user_not_selected_info" style="display: none">
+                <%= b_exclamation(style: "vertical-align:middle;") + _('Please_select_User')  %>
+              </span>
+            </td>
+          </tr>
+      <% end %>
+      <tr>
+        <td><b><%= b_money + _('Amount') %></b>:</td>
+        <td><%= text_field_tag 'amount', params[:amount].to_s, "class" => "input", :size => "10", :maxlength => "10", :onClick => "$('amount_with_tax').value = '';", :onChange => "$('amount_with_tax').value = '';" %></td>
+      </tr>
+      <tr>
+        <td><b><%= b_money + _('Amount_with_VAT') %></b>:</td>
+        <td><%= text_field_tag 'amount_with_tax', params[:amount_with_tax].to_s, "class" => "input", :size => "10", :maxlength => "10", :onClick => "$('amount').value = '';", :onChange => "$('amount').value = '';" %></td>
+      </tr>
+      <tr>
+        <td><b><%= b_currency + _('Currency') %></b>:</td>
+        <td><%= select_tag("p_currency", options_for_select(@currs.map { |curr| [curr.name, curr.name] })) %>
+        </td>
+      </tr>
+      <tr>
+        <td><b><%= _('Payment_date') %><b>:</td>
+        <td nowrap colspan="2"><%= select_datetime(@payment_date, end_year: Date.today.year, prefix: :payment_date, use_month_numbers: false, include_seconds: true) %></td>
+      </tr>
+      <tr>
+        <td><b><%= _('private_comment') %></b>:</td>
+        <td> <%= text_area_tag('description', params[:private_comment].to_s, "class" => "input", :cols => "37", :rows => "4") %></td>
+      </tr>
+        <% unless @provider %>
+           <tr>
+            <td><b><%= _('Comments_for_user') %></b>:</td>
+            <td> <%= text_area_tag('comments_for_user', params[:user_comment].to_s, "class" => "input", :cols => "37", :rows => "4") %></td>
+          </tr>
+        <% end %>
+      <tr>
+        <td colspan="2">
+          <%= submit_tag _('Proceed'), data: { disable_with: _('Processing..') }, id: 'submit' %>
+        </td>
+      </tr>
+    </table>
+<% end %>
+
+
+<script type="text/javascript">
+
+
+  function hideSubmitButton(){
+    var user_id = $("s_user_id");
+    if(user_id.value === '-2'){
+      $('submit').disabled = true;
+      $('user_not_selected_info').show();
+    } else {
+      $('submit').disabled = false;
+      $('user_not_selected_info').hide();
+    }
+  }
+
+  hideSubmitButton();
+  new Form.Element.EventObserver('s_user', hideSubmitButton);
+</script>

@@ -1,0 +1,139 @@
+<% if session[:acc_manage_lcr].to_i > 0 || session[:acc_manage_locations].to_i > 0 || session[:acc_manage_provider].to_i > 0 || session[:acc_manage_terminators].to_i > 0 || session[:acc_tariff_manage].to_i > 0 or (session[:acc_manage_queues].to_i > 0 and pbx_active?) or session[:acc_manage_dids_opt_1].to_i > 0 or session[:acc_callingcard_manage].to_i > 0 or session[:acc_user_manage].to_i > 0 or session[:acc_services_manage].to_i > 0 or session[:acc_invoices_manage].to_i > 0 or ((session[:acc_payments_manage].to_i > 0 || session[:acc_vouchers_manage].to_i > 0) && can_see_finances?) or session[:acc_manage_subscriptions_opt_1].to_i > 0 or session[:acc_call_tracing_usage].to_i > 0 || (monitorings_addon_active? && session[:acc_provider_deviations].to_i > 0) || (rec_active? && session[:acc_recordings_manage].to_i > 0) || accountant_can_read?('manage_ivrvoices') || session[:acc_manage_pbx_functions].to_i > 0 %>
+    <script type="text/javascript">
+        acc_menu = new dTree('acc_menu');
+        acc_menu.config.inOrder = true;
+        acc_menu.add(0, -1, '<%= _('ACCOUNTANT_MENU') %>');
+        <% if accountant_can_read?('manage_ivrvoices') %>
+          acc_menu.add(63, 0, '<%= _('Settings') %>');
+          acc_menu.add(64, 63, '<%= _('Voices') %>', '<%= Web_Dir %>/ivrvoices');
+        <% end %>
+        <% if session[:acc_manage_locations].to_i > 0 || session[:acc_manage_provider].to_i > 0 || session[:acc_manage_terminators].to_i > 0 || (session[:acc_tariff_manage].to_i > 0 and can_see_finances?) or session[:acc_manage_dids_opt_1].to_i > 0 or (session[:acc_manage_queues].to_i > 0 and pbx_active?) or session[:acc_call_tracing_usage].to_i > 0 %>
+          acc_menu.add(1, 0, '<%= _('Billing') %>');
+            <%if session[:acc_tariff_manage].to_i > 0 and can_see_finances? %>
+                acc_menu.add(2, 1, '<%= _('Tariffs') %>', '<%= Web_Dir %>/tariffs/list');
+                acc_menu.add(3, 2, '<%= _('Day_setup') %>', '<%= Web_Dir %>/tariffs/day_setup');
+            <% end %>
+            <%if session[:acc_manage_dids_opt_1].to_i > 0 %>
+                acc_menu.add(4, 1, '<%= _('DIDs') %>', '<%= Web_Dir %>/dids/list');
+            <% elsif session[:acc_manage_queues].to_i > 0 and pbx_active? %>
+                acc_menu.add(4, 1, '<%= _('DIDs') %>');
+            <% end %>
+            <% if session[:acc_manage_dial_plans].to_i > 0 %>
+              acc_menu.add(701, 4, '<%= _('Dial_Plans') %>', '<%= Web_Dir %>/dialplans/dialplans');
+            <% end %>
+            <% if session[:acc_call_tracing_usage].to_i > 0 || session[:acc_manage_locations].to_i > 0 %>
+              acc_menu.add(8, 1, '<%= _('Functions') %>');
+              <% if session[:acc_call_tracing_usage].to_i > 0 %>
+                acc_menu.add(9, 8, '<%= _('Call_Tracing') %>', '<%= Web_Dir %>/functions/call_tracing');
+              <% end %>
+              <% if session[:acc_manage_locations].to_i > 0 %>
+                acc_menu.add(45, 8, '<%= _('Localization') %>', '<%= Web_Dir %>/locations/localization');
+              <% end %>
+            <% end %>
+            <% if session[:acc_manage_provider].to_i > 0 %>
+              acc_menu.add(10, 1, '<%= _('Providers') %>', '<%= Web_Dir %>/providers/list');
+                <% if session[:acc_manage_provider].to_i > 0 %>
+                    acc_menu.add(42, 10, '<%= _('Quick_Changes') %>', '<%= Web_Dir %>/providers/quick_changes');
+                <% end %>
+                <% if session[:acc_manage_terminators].to_i > 0 %>
+                    acc_menu.add(43, 10, '<%= _('Terminators') %>', '<%= Web_Dir %>/terminators/list');
+                <% end %>
+            <% else %>
+                <% if session[:acc_manage_terminators].to_i > 0 %>
+                    acc_menu.add(44, 1, '<%= _('Terminators') %>', '<%= Web_Dir %>/terminators/list');
+                <% end %>
+            <% end %>
+        <% end %>
+
+        <% if session[:acc_manage_lcr].to_i > 0 %>
+        acc_menu.add(50, 0, '<%= _('Routing') %>');
+        acc_menu.add(51, 50, '<%= _('LCR') %>', '<%= Web_Dir %>/lcrs/list');
+        <% end %>
+
+        <% if session[:acc_user_manage].to_i > 0 %>
+            acc_menu.add(5, 0, '<%= _('Users') %>', '<%= Web_Dir %>/users/list');
+            acc_menu.add(6, 5, '<%= _('Hidden') %>', '<%= Web_Dir %>/users/hidden');
+            <% if session[:acc_device_manage].to_i > 0 %>
+                acc_menu.add(42, 5, '<%= _('Devices') %>', '<%= Web_Dir %>/devices/devices_all');
+                acc_menu.add(43, 42, '<%= _('Hidden_Devices') %>', '<%= Web_Dir %>/devices/hidden_devices');
+            <% end %>
+        <% end %>
+
+        <% if session[:acc_services_manage].to_i > 0 or session[:acc_invoices_manage].to_i > 0 or can_see_finances? or session[:acc_manage_subscriptions_opt_1].to_i > 0 %>
+            acc_menu.add(33,0,'<%= _('Accounting') %>');
+            <% if session[:acc_invoices_manage].to_i > 0 %>
+                acc_menu.add(34,33,'<%= _('Invoices') %>','<%= Web_Dir %>/accounting/invoices')
+                acc_menu.add(31,33,'<%= _('Credit_notes') %>','<%= Web_Dir %>/credit_note/list');
+                acc_menu.add(32,33,'<%= _('Financial_statements') %>','<%= Web_Dir %>/accounting/financial_statements');
+            <% end %>
+            <% if session[:acc_payments_manage].to_i > 0 %>
+                acc_menu.add(36,33,'<%= _('Payments') %>','<%= Web_Dir %>/payments/list');
+            <% end %>
+            <% if session[:acc_vouchers_manage].to_i > 0 %>
+                acc_menu.add(37,33,'<%= _('Vouchers') %>','<%= Web_Dir %>/vouchers/vouchers');
+            <% end %>
+            <% if session[:acc_manage_subscriptions_opt_1].to_i > 0 or session[:acc_services_manage].to_i > 0 %>
+                <% if session[:acc_services_manage].to_i > 0 %>
+                    acc_menu.add(38,33,'<%= _('Services') %>','<%= Web_Dir %>/services/list');
+                <% else %>
+                    acc_menu.add(38,33,'<%= _('Services') %>');
+                <% end %>
+                <% if session[:acc_manage_subscriptions_opt_1].to_i > 0 %>
+                    acc_menu.add(39,38,'<%= _('Subscriptions') %>','<%= Web_Dir %>/services/subscriptions');
+                <% end %>
+            <% end %>
+        <% end %>
+
+        <% if session[:acc_callingcard_manage].to_i > 0 || (monitorings_addon_active? && session[:acc_provider_deviations].to_i > 0) || (rec_active? && session[:acc_recordings_manage].to_i > 0) || (pbx_active? && session[:acc_manage_pbx_functions].to_i > 0) %>
+            acc_menu.add(40, 0, '<%= _('Addons') %>');
+        <% end %>
+        <% if  session[:acc_callingcard_manage].to_i > 0  %>
+            acc_menu.add(41, 40, '<%= _('Card_Groups') %>', '<%= Web_Dir %>/cardgroups/list');
+        <% end %>
+        <% if monitorings_addon_active? && session[:acc_provider_deviations].to_i > 0 %>
+            acc_menu.add(46, 40, '<%= _('Provider_Deviations') %>', '<%= Web_Dir %>/provider_deviations/list');
+        <% end %>
+        <% if rec_active? && session[:acc_recordings_manage].to_i > 0 %>
+            acc_menu.add(60, 40, '<%= _('Recordings') %>', '<%= Web_Dir %>/recordings/recordings', '', '', '', '');
+            acc_menu.add(61, 60, '<%= _('users') %>', '<%= Web_Dir %>/recordings/list');
+            acc_menu.add(62, 60, '<%= _('Quality_Test') %>', '<%= Web_Dir %>/recordings/quality_test');
+        <% end %>
+        <% if (%w[pbx_functions queues ext_dids ring_groups voicemail phonebook music_on_hold pbx_pools blf ivr].any? { |key| session["acc_manage_#{key}".to_sym].to_i > 0 }) && pbx_active? %>
+          acc_menu.add(65, 40, '<%= _('Pbx_functions') %>', '<%= Web_Dir %>/pbx_functions/list');
+        <% end %>
+        <% if pbx_active? %>
+          <% if session[:acc_manage_ext_dids].to_i > 0 %>
+            acc_menu.add(66, 65, '<%= _('External_DIDs') %>', '<%= Web_Dir %>/functions/pbx_functions');
+          <% end %>
+          <% if session[:acc_manage_ring_groups].to_i > 0 %>
+            acc_menu.add(67, 65, '<%= _('Ring_Groups') %>', '<%= Web_Dir %>/ringgroups');
+          <% end %>
+          <% if session[:acc_manage_voicemail].to_i > 0 %>
+            acc_menu.add(68, 65, '<%= _('VoiceMail') %>', '<%= Web_Dir %>/functions/settings_vm');
+          <% end %>
+          <% if session[:acc_manage_phonebook].to_i > 0 %>
+            acc_menu.add(69, 65, '<%= _('PhoneBook') %>', '<%= Web_Dir %>/phonebooks/list');
+          <% end %>
+          <% if session[:acc_manage_music_on_hold].to_i > 0 %>
+            acc_menu.add(70, 65, '<%= _('Music_On_Hold') %>', '<%= Web_Dir %>/functions/mohs');
+          <% end %>
+        <% end %>
+        <% if session[:acc_manage_queues].to_i > 0 && pbx_active? %>
+            acc_menu.add(71, 65, '<%= _('Queues') %>', '<%= Web_Dir %>/ast_queues/list');
+            acc_menu.add(72, 71, '<%= _('Log') %>', '<%= Web_Dir %>/ast_queues/log');
+        <% end %>
+        <% if pbx_active? %>
+          <% if session[:acc_manage_pbx_pools].to_i > 0 %>
+            acc_menu.add(73, 65, '<%= _('Pbx_pools') %>', '<%= Web_Dir %>/pbx_functions/pbx_pools_list');
+          <% end %>
+          <% if session[:acc_manage_blf].to_i > 0 %>
+            acc_menu.add(74, 65, '<%= _('BLF') %>', '<%= Web_Dir %>/blf/list');
+          <% end %>
+        <% end %>
+        <% if session[:acc_manage_ivr].to_i > 0 && pbx_active? %>
+            acc_menu.add(75, 65, '<%= _('IVR') %>', '<%= Web_Dir %>/ivr');
+            acc_menu.add(76, 75, '<%= _('Timeperiods') %>', '<%= Web_Dir %>/ivr_time_periods');
+        <% end %>
+        $("accountant_menu_div").innerHTML = acc_menu.toString();
+    </script>
+<% end %>

@@ -1,0 +1,97 @@
+<h3> <%= _('ACL_Summary') %></h3>
+<table class="maintable">
+  <tbody>
+  <tr>
+    <th><%= _('Name') %></th>
+    <th><%= _('CIDR') %></th>
+    <th><%= _('List') %></th>
+    <th><%= _('Status') %></th>
+    <th><%= _('Authorizing Type') %></th>
+    <th></th>
+  </tr>
+  <% row_number = 1 %>
+  <% if @acl_summary.size >=1 %>
+      <% @acl_summary.each do |summary| %>
+          <tr class="row<%= row_number %>">
+            <% classes = %w[name cidr list type authorizing] %>
+            <% cus_name = '' %>
+            <% ip = '' %>
+            <% allow = '' %>
+
+            <% summary.split('|').reject(&:blank?).each_with_index do |item, index_two| %>
+                <% item = item.strip %>
+
+                <% cus_name = item if index_two == 0 %>
+                <% ip = item.split('/')[0] if index_two == 1 %>
+                <% allow = item if index_two == 3 %>
+
+                <% if index_two == 3 %>
+                    <% if allow == 'allow' %>
+                        <td align="center"><%= link_to allow, {action: :deny_carrier, customer_name: cus_name, ip: ip, id: @server.id}, {style: 'color: green;'} %></td>
+                    <% else %>
+                        <td align="center"><%= link_to allow, {action: :allow_carrier, customer_name: cus_name, ip: ip, id: @server.id}, {style: 'color: red;'} %></td>
+                    <% end %>
+                <% else %>
+                    <td class="<%="#{classes[index_two]}"%>"><%= item %></td>
+                <% end %>
+
+            <% end %>
+
+            <% if allow == 'deny' %>
+                <td align="center"><%= link_to b_delete, {action: :remove_acl, customer_name: cus_name, id: @server.id}, {data: {confirm: _('are_you_sure')}} %></td>
+            <% else %>
+                <td></td>
+            <% end %>
+         </tr>
+        <% row_number = (row_number == 1) ? 0 : 1 %>
+      <% end %>
+  <% end %>
+  </tbody>
+</table>
+<br>
+<%= form_tag action: :allow_carrier, id: @server_id do %>
+    <table width="40%">
+
+      <table class="simple">
+        <tr>
+          <td colspan="2" class="bottom_border">
+            <b><%= _('Rule') %></b>
+          </td>
+        </tr>
+        <tr>
+          <td height="10"></td>
+        </tr>
+        <tr>
+          <td><%= _('Customer_Name') %>:</td>
+          <td><%= text_field_tag('customer_name', '', class: 'input') %></td>
+        </tr>
+        <tr>
+          <td><%= _('IP') %>:</td>
+          <td><%= text_field_tag('ip','', class: 'input') %></td>
+        </tr>
+      </table>
+      <br>
+      <%= submit_tag _('Add'), {onclick: 'return duplicateNameNotice();'} %>
+    </table>
+
+<% end %>
+
+<style>
+    .maintable th, .maintable td{
+        padding: 5px;
+    }
+</style>
+
+<script text="type/javascript">
+  function duplicateNameNotice(){
+      var names = [];
+      var tds = document.getElementsByClassName('name');
+      for(var i = 0; i < tds.length; i++){ names.push(tds[i].innerHTML); }
+      var customer_name = document.getElementById('customer_name').value;
+
+      if(names.indexOf(customer_name) != -1 ) {
+          var result = confirm("Name already exists! ACL Rule will be overwritten.\nDo you wish to proceed?");
+          return result;
+      }
+  }
+</script>

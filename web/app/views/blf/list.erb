@@ -1,0 +1,29 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_blf')) %>
+<% if can_write %>
+  <%= link_to b_add + _('Add_new_BLF_Group'), action: :new %>
+<% end %>
+<br/><br/>
+<table class="maintable" width="75%">
+  <tr>
+    <th width="20%" align="left"><%= _('Name') %></th>
+    <th align="center"><%= _('Subscribed_Devices') %></th>
+    <th align="center"><%= _('Assigned_Devices') %></th>
+    <th width="40%" align="left"><%= _('Comment') %></th>
+    <th width="5%"></th>
+    <th width="5%"></th>
+  </tr>
+  <% @blf_groups.each_with_index do |blf_group, index| %>
+      <tr class="row<%= (index % 2 + 1) %>">
+        <td align="left" id="name_<%= blf_group.id %>"><%= blf_group.name %></td>
+        <td align="center" id="subscribed_devices_<%= blf_group.id %>"><%= link_to b_device + " (#{blf_group.blf_group_subscriptions.size})", {action: :group_subscriptions, id: blf_group.id}, {id: "group_subscriptions_link_#{blf_group.id}"} %></td>
+        <td align="center" id="assigned_devices_<%= blf_group.id %>"><%= link_to b_device + " (#{blf_group.blf_group_devices.size})", {action: :group_devices, id: blf_group.id}, {id: "group_devices_link_#{blf_group.id}"} %></td>
+        <td align="left" id="comment_<%= blf_group.id %>" <%= tooltip(_('Comment'), escape_javascript(blf_group.comment.to_s)) %>><%= truncate(blf_group.comment, length: 78) %></td>
+        <td align="center" id="edit_<%= blf_group.id %>"><%= link_to b_edit, {action: :edit, id: blf_group.id} %></td>
+        <td align="center" id="destroy_<%= blf_group.id %>">
+          <% if can_write %>
+            <%= link_to b_delete, {action: :destroy, id: blf_group.id}, {data: {confirm: _('are_you_sure')}, method: :post, id: "delete_link_#{blf_group.id}"} %>
+          <% end %>
+          </td>
+      </tr>
+  <% end %>
+</table>

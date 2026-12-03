@@ -1,0 +1,330 @@
+<%= javascript_include_tag 'google_charts/loader.js' %>
+<script>
+    google.charts.load('42', {'packages':['corechart']});
+</script>
+<table width="100%" class="bordered">
+  <tr>
+    <td width="40%" align="center" vALIGN="MIDDLE">
+      <% if lv_destination and params[:controller] == 'destinations' %>
+
+          <table class="maintable" width="70%">
+            <tr>
+              <th align="left"><%= _('Tariff') %></th>
+              <th align="right"><%= _('Rate') %></th>
+            </tr>
+            <tr>
+              <th align="left"><%= _('Provider') %></th>
+              <th></th>
+            </tr>
+            <% i = 0 %>
+            <% for rar in lv_rate %>
+                <% if lv_rate1[rar.id] %>
+                    <tr class="row<%= (i % 2 + 1).to_s %>">
+                      <td align="left"><%= lv_rate1[rar.id] %></td>
+
+                      <td align="right"><%=lv_rate_details[rar.id].rate if lv_rate_details[rar.id] %></td>
+
+                    </tr>
+                <% end %>
+                <% i = i +1 %>
+            <% end %>
+            <tr>
+              <th align="left"><%= _('User') %></th>
+              <th></th>
+            </tr>
+            <% i = 0 %>
+            <% for rar in lv_rate %>
+                <% if lv_rate2[rar.id] %>
+                    <tr class="row<%= (i % 2 + 1).to_s %>">
+                      <td align="left"><%= lv_rate2[rar.id] %></td>
+                      <td align="right"><%= lv_rate_details[rar.id].rate if lv_rate_details[rar.id] %></td>
+                    </tr>
+                <% end %>
+                <% i = i +1 %>
+            <% end %>
+          </table>
+
+      <% end %>
+
+      <td align="left">
+        <!-- ampie script-->
+        <% if lv_Calls_graph[0][0] == 'no' %>
+            <br><div><%= _('No_data_found_no_dots') %></div>
+        <% else %>
+        <div id="flashcontent1" style="width: 700px; height: 300px;">
+
+        </div>
+
+        <script type="text/javascript">
+            google.charts.setOnLoadCallback(drawCallsChart);
+            function drawCallsChart() {
+
+                var data = new google.visualization.DataTable();
+                data.addColumn('string', 'Status');
+                data.addColumn('number', 'calls');
+                data.addRows(<%= raw lv_Calls_graph %>);
+                var options = {
+                    width: '100%',
+                    height: '100%',
+                    pieHole: 0.4,
+                    bottom: 500,
+                    legend: {
+                        position: "top"
+                    }
+                };
+                var chart = new google.visualization.PieChart(document.getElementById('flashcontent1'));
+                chart.draw(data, options);
+            }
+        </script>
+        <% end %>
+        <!-- end of ampie script -->
+        <br/>
+
+
+        <table class="maintable" width="70%">
+          <tr>
+            <th align="left"><%= ('ANSWERED') %></th>
+            <td align="right"><%= lv_answered_calls ? lv_answered_calls.calls : 0 %></td>
+            <td align="right"><%= lv_answered_calls ? lv_answered_calls.asr_c : 0 %> %</td>
+          </tr>
+          <tr>
+            <th align="left"><%= _('NO_ANSWER') %></th>
+            <td align="right"><%= lv_no_answer_calls ? lv_no_answer_calls.calls : 0 %></td>
+            <td align="right"><%= lv_no_answer_calls_pr ? lv_no_answer_calls.asr_c : 0 %> %</td>
+          </tr>
+          <tr>
+            <th align="left"><%= _('BUSY') %></th>
+            <td align="right"><%= lv_busy_calls ? lv_busy_calls.calls : 0 %></td>
+            <td align="right"><%= lv_busy_calls_pr ? lv_busy_calls.asr_c : 0 %> %</td>
+          </tr>
+          <tr>
+            <th align="left"><%= _('FAILED') %></th>
+            <td align="right"><%= lv_failed_calls ? lv_failed_calls.calls : 0 %></td>
+            <td align="right"><%= lv_failed_calls_pr ? lv_failed_calls.asr_c : 0 %> %</td>
+          </tr>
+        </table>
+      </td>
+      </tr>
+
+</table>
+
+<br/>
+
+<table width="100%" class="bordered">
+  <tr>
+    <td width="100%" valign="top">
+
+      <table width=100%>
+
+        <tr>
+
+          <td align="center">
+            <!-- amcolumn script-->
+            <div id="flashcontent3" style="width: 420px; height: 300px;"></div>
+            <script type="text/javascript">
+                google.charts.setOnLoadCallback(drawCalls2Chart);
+                  function drawCalls2Chart() {
+                      var dateFormat = "<%= js_date_format %>";
+                      var dateFormatter = new google.visualization.DateFormat({
+                          pattern: dateFormat
+                      });
+                    var data = new google.visualization.DataTable();
+                    data.addColumn('date', 'Date');
+                    data.addColumn('number', '<%= _('Calls') %>');
+                    data.addRows(<%= raw lv_Calls_graph2 %>);
+                      dateFormatter.format(data, 0);
+                    var options = {
+                      title: '<%= _('Calls') %>',
+                      width: '100%',
+                      height: '90%',
+                      top: 10,
+                      bottom: 0,
+                        vAxis: {
+                            format: "#",
+                            minValue: 0,
+                            maxValue: 4
+                        },
+                        hAxis : {
+                            format: dateFormat,
+                            gridlines: { color: "#fff"},
+                            slantedText: true, slantedTextAngle: 35
+                        },
+                      legend: {
+                        position: 'none'
+                      }
+                    };
+                    var chart = new google.visualization.ColumnChart(document.getElementById('flashcontent3'));
+                    chart.draw(data, options);
+                  }
+
+
+            </script>
+            <!-- end of amcolumn script -->
+
+
+          </td>
+          <td align="center">
+
+            <!-- amcolumn script-->
+            <div id="flashcontent4" style="width: 420px; height: 300px;"></div>
+            <script type="text/javascript">
+                    google.charts.setOnLoadCallback(drawCallTimeChart);
+
+                    function drawCallTimeChart() {
+                        var dateFormat = "<%= js_date_format %>";
+                        var dateFormatter = new google.visualization.DateFormat({
+                            pattern: dateFormat
+                        });
+                        var data = new google.visualization.DataTable();
+                        data.addColumn('date', 'Date');
+                        data.addColumn('number', '<%= _('Duration')+" (min)" %>');
+                        data.addRows(<%= raw lv_Calltime_graph %>);
+                        dateFormatter.format(data, 0);
+                        var options = {
+                            title: '<%= _('Duration')+" (min)" %>',
+                            width: '100%',
+                            height: '90%',
+                            top: 10,
+                            bottom: 0,
+                            vAxis: {
+                                format: "#",
+                                minValue: 0,
+                                maxValue: 4
+                            },
+                            hAxis : {
+                                format: dateFormat,
+                                gridlines: { color: "#fff"},
+                                slantedText: true, slantedTextAngle: 35
+                            },
+                            legend: {
+                                position: 'none'
+                            }
+                        };
+                        var chart = new google.visualization.ColumnChart(document.getElementById('flashcontent4'));
+                        chart.draw(data, options);
+                    }
+            </script>
+            <!-- end of amcolumn script -->
+
+          </td>
+          <td align="center">
+
+            <!-- amcolumn script-->
+            <div id="flashcontent5" style="width: 420px; height: 300px;"></div>
+            <script type="text/javascript">
+                google.charts.setOnLoadCallback(drawAvgCallTimeChart);
+
+                function drawAvgCallTimeChart() {
+                    var dateFormat = "<%= js_date_format %>";
+                    var dateFormatter = new google.visualization.DateFormat({
+                        pattern: dateFormat
+                    });
+                    var data = new google.visualization.DataTable();
+                    data.addColumn('date', 'Date');
+                    data.addColumn('number', '<%= _('avg_call_time')+" (s)" %>');
+                    data.addRows(<%= raw lv_Avg_Calltime_graph %>);
+                    dateFormatter.format(data, 0);
+                    var options = {
+                        title: '<%= _('avg_call_time')+" (s)" %>',
+                        width: '100%',
+                        height: '90%',
+                        top: 10,
+                        bottom: 0,
+                        vAxis: {
+                            format: "#",
+                            minValue: 0,
+                            maxValue: 4
+                        },
+                        hAxis : {
+                            format: dateFormat,
+                            gridlines: { color: "#fff"},
+                            slantedText: true, slantedTextAngle: 35
+                        },
+                        legend: {
+                            position: 'none'
+                        }
+                    };
+                    var chart = new google.visualization.ColumnChart(document.getElementById('flashcontent5'));
+                    chart.draw(data, options);
+                }
+            </script>
+            <!-- end of amcolumn script -->
+
+          </td>
+        </tr>
+
+      </table>
+
+    </td>
+  </tr>
+</table>
+
+<br/>
+
+<table width="100%" class="bordered">
+  <tr>
+    <td width="100%" valign="top">
+
+      <table width=100%>
+
+        <tr>
+          <td align="center">
+            <!-- amline script-->
+            <br/>
+            <b><%= draw_flag lv_html_flag %>  <%= lv_html_name %> </b> <br/>
+            <b><%= lv_html_prefix_name %></b> <%= lv_html_prefix %>
+            <br/>
+
+            <div id="flashcontent6" style="width: 420px; height: 300px;"></div>
+            <script type="text/javascript">
+                google.charts.setOnLoadCallback(drawAsrChart);
+
+                function drawAsrChart() {
+                    var dateFormat = "<%= js_date_format %>";
+                    var dateFormatter = new google.visualization.DateFormat({
+                        pattern: dateFormat
+                    });
+                    var data = new google.visualization.DataTable();
+                    data.addColumn('date', 'Date');
+                    data.addColumn('number', '<%= _('ASR') %>');
+                    data.addRows(<%= raw lv_Asr_graph %>);
+                    dateFormatter.format(data, 0);
+                    var options = {
+                        title: '<%= _('ASR') + ": " +  lv_asr_calls.to_f.to_s %>%',
+                        width: '100%',
+                        height: '90%',
+                        top: 10,
+                        bottom: 0,
+                        vAxis: {
+                            format: "#",
+                            minValue: 0,
+                            maxValue: 4
+                        },
+                        hAxis : {
+                            format: dateFormat,
+                            gridlines: { color: "#fff"},
+                            slantedText: true, slantedTextAngle: 35
+                        },
+                        legend: {
+                            position: 'none'
+                        }
+                    };
+                    var chart = new google.visualization.ColumnChart(document.getElementById('flashcontent6'));
+                    chart.draw(data, options);
+                }
+            </script>
+            <!-- end of amline script -->
+          </td>
+        </tr>
+      </table>
+
+    </td>
+  </tr>
+</table>
+
+<br/>
+
+
+<%# dump session %>
+
+

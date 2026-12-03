@@ -1,0 +1,179 @@
+<% if current_user.usertype == 'accountant' || current_user.usertype == 'admin' %>
+  <%= hidden_field_tag(:reseller_id, '0') %>
+<% else %>
+  <%= hidden_field_tag(:reseller_id, current_user.id) %>
+<% end %>
+<% if see_providers_in_dids? %>
+  <b><%= _('Provider') %>:</b>
+  <%= provider_name %>
+  <br/><br/>
+<% end %>
+
+<%= hidden_field_tag(:provider_id, did[:provider_id]) %>
+<% if did[:language] != '' %>
+  <b><%= _('Language') %>:</b>
+  <%= did[:language] %>
+  <br/><br/>
+<% end %>
+<%= hidden_field_tag(:language, did[:language]) %>
+
+<% if did[:call_limit] != '0' %>
+    <b><%= _('Call_limit') %>:</b>
+    <%= did[:call_limit] %>
+
+    <br/><br/>
+<% end %>
+<%= hidden_field_tag(:call_limit, did[:call_limit]) %>
+
+<% unless current_user.usertype == 'reseller' %>
+
+  <% if did[:max_call_duration] != '0' %>
+    <b><%= _('Max_Call_Duration') %>:</b>
+    <%= "#{did[:max_call_duration]} s" %>
+
+    <br/><br/>
+  <% end %>
+  <%= hidden_field_tag(:max_call_duration, did[:max_call_duration]) %>
+<% end %>
+
+<% if current_user.usertype == 'reseller' %>
+  <% if did[:reseller_comment] != '' %>
+    <b><%= _('Comment') %>:</b>
+    <%= did[:reseller_comment] %>
+    <%= hidden_field_tag(:reseller_comment, did[:reseller_comment]) %>
+    <br/><br/>
+  <% end %>
+  <% else %>
+    <% if did[:comment] != '' %>
+      <b><%= _('Comment') %>:</b>
+      <%= did[:comment] %>
+      <%= hidden_field_tag(:comment, did[:comment]) %>
+      <br/><br/>
+    <% end %>
+  <% end %>
+
+<% if did[:sound_file_id] != '' %>
+  <b><%= _('Sound_file') %>:</b>
+  <%= IvrSoundFile.where(id: did[:sound_file_id]).map { |sf| "#{sf.ivr_voice.voice}/#{sf.path}" }.to_s.sub('["','').sub('"]','') %>
+
+  <br/><br/>
+<% end %>
+  <%= hidden_field_tag(:sound_file_id, did[:sound_file_id]) %>
+
+  <% if did[:moh_id].to_i > 0 %>
+    <b><%= _('MOH_instead_of_Ringing') %>:</b>
+    <%= Moh.find_by(id: did[:moh_id]).moh_name %>
+    <br><br>
+  <% end %>
+  <%= hidden_field_tag(:moh_id, did[:moh_id]) %>
+
+<% unless current_user.usertype == 'reseller' %>
+  <% unless did[:pin].empty? %>
+    <b><%= _('PIN') %>:</b>
+    <%= did[:pin] %>
+    <br><br>
+  <% end %>
+  <%= hidden_field_tag(:pin, did[:pin]) %>
+
+  <% if did[:pin_retries].try(:to_i) %>
+    <b><%= _('PIN_retries') %>:</b>
+    <%= did[:pin_retries] %>
+    <br><br>
+  <% end %>
+  <%= hidden_field_tag(:pin_retries, did[:pin_retries]) %>
+
+  <% if did[:pin_retry_sound_file_id].to_i > 0 %>
+    <b><%= _('Sound_file_to_reenter_PIN') %>:</b>
+    <% retry_sf = IvrSoundFile.find_by(id: did[:pin_retry_sound_file_id]) %>
+    <%= "#{retry_sf.ivr_voice.voice}/#{retry_sf.path}" %>
+    <br><br>
+  <% end %>
+  <%= hidden_field_tag(:pin_retry_sound_file_id, did[:pin_retry_sound_file_id]) %>
+
+  <% if did[:pin_fail_ivr_id].to_i > 0 %>
+    <b><%= _('IVR_if_PIN_fails') %>:</b>
+    <%= Ivr.find_by(id: did[:pin_fail_ivr_id]).name %>
+    <br><br>
+  <% end %>
+  <%= hidden_field_tag(:pin_fail_ivr_id, did[:pin_fail_ivr_id]) %>
+
+  <% if did[:grace_time] != '0' %>
+    <b><%= _('Grace_Time') %>:</b>
+    <%= did[:grace_time] %>
+    <br/><br/>
+  <% end %>
+  <%= hidden_field_tag(:grace_time, did[:grace_time]) %>
+
+  <% if did[:t_digit] != '10' %>
+    <b><%= _('Timeout_Digit') %>:</b>
+    <%= did[:t_digit] %>
+    <br/><br/>
+  <% end %>
+  <%= hidden_field_tag(:t_digit, did[:t_digit]) %>
+
+  <% if did[:t_response] != '20' %>
+    <b><%= _('Timeout_Response') %>:</b>
+    <%= did[:t_response] %>
+    <br/><br/>
+  <% end %>
+  <%= hidden_field_tag(:t_response, did[:t_response]) %>
+<% end %>
+
+<% if did[:cid_name_prefix] != '' %>
+  <b><%= _('CallerID_Name_Prefix') %>:</b>
+  <%= did[:cid_name_prefix] %>
+  <%= hidden_field_tag(:cid_name_prefix, did[:cid_name_prefix]) %>
+  <br/><br/>
+<% end %>
+
+<% unless did[:tonezone].empty? %>
+  <b><%= _('Tone_zone') %>:</b>
+  <%= did[:tonezone] %>
+
+  <br/><br/>
+<% end %>
+  <%= hidden_field_tag(:tonezone, did[:tonezone]) %>
+
+<% if did[:active_from] %>
+  <b><%= _('Active_from') %>:</b>
+  <%= did[:active_from] %>
+  <br/><br/>
+<% end %>
+<%= hidden_field_tag(:active_from, did[:active_from]) %>
+
+<% if did[:active_till] %>
+    <b><%= _('Active_till') %>:</b>
+    <%= did[:active_till] %>
+    <br/><br/>
+<% end %>
+<%= hidden_field_tag(:active_till, did[:active_till]) %>
+
+<% if did[:custom_sip_header] %>
+    <b><%= _('Custom_SIP_Header') %>:</b>
+    <%= did[:custom_sip_header] %>
+    <br/><br/>
+<% end %>
+<%= hidden_field_tag(:custom_sip_header, did[:custom_sip_header]) %>
+
+<% if did[:number_pool_id] %>
+    <b><%= _('Blacklist_Source_Number_Pool') %>:</b>
+    <%= NumberPool.select(:name).where(id: did[:blacklist_source_number_pool_id].to_i).name %>
+    <br/><br/>
+<% end %>
+<%= hidden_field_tag(:blacklist_source_number_pool_id, did[:blacklist_source_number_pool_id]) %>
+
+<% if did[:cc_tariff_id] != 'Default' %>
+  <b><%= _('Tariff_for_cc') %>:</b>
+  <%= Tariff.where(id: did[:cc_tariff_id]).map {|tariff| tariff.name}.to_s.sub('["','').sub('"]','') %>
+
+  <br/><br/>
+<% end %>
+ <%= hidden_field_tag(:cc_tariff_id, did[:cc_tariff_id]) %>
+ <%= hidden_field_tag(:sound_file_mode, did[:sound_file_mode]) %>
+<% if notice %>
+  <%= submit_tag(_('Confirm'), name: 'confirm', method: :post, data: { disable_with: _('Processing..') }) %>
+  <%= submit_tag(_('Cancel'), name: 'cancel', onclick: "window.location='#{Web_Dir}/dids/new?cancel=true'; return false;") %>
+<% else %>
+  <%= submit_tag(_('Confirm'), name: 'confirm', method: :post, data: { disable_with: _('Processing..') }) %>
+  <%= submit_tag(_('Cancel'), name: 'cancel', onclick: "window.location='#{Web_Dir}/dids/new?cancel=true'; return false;") %>
+<% end %>

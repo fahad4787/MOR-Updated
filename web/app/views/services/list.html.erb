@@ -1,0 +1,51 @@
+<% if @allow_read %>
+    <table width="100%" class="maintable">
+      <tr>
+        <th id="h_name" align="center"><%= sortable_list_header('id', _('ID'), @options) %></th>
+        <th id="h_name" align="left"><%= sortable_list_header('name', _('Name'), @options) %></th>
+        <th id="h_name" align="left"><%= sortable_list_header('memo', _('Memo'), @options) %></th>
+        <th id="h_type" align="left"><%= sortable_list_header('servicetype', _('Type'), @options) %></th>
+        <th id="h_period" align="center"><%= _('Period') %></th>
+        <% if can_see_finances? -%>
+            <th id="h_price" align="right"><%= sortable_list_header('price', _('Price'), @options) %> (<%= current_user.currency.name %>)</th>
+            <th id="h_price" align="right"><%= sortable_list_header('selfcost_price', _('Self_Cost'), @options) %> (<%= current_user.currency.name %>)</th>
+        <% end -%>
+        <th id="h_quantity" align="right"><%= _('Quantity') %></th>
+        <% if @allow_edit %>
+            <th></th>
+            <th></th>
+            <th></th>
+        <% end %>
+      </tr>
+
+      <% @services.each_with_index do |service, index| %>
+          <tr class="row<%= (index % 2 + 1).to_s %>">
+            <td id="id_<%= service.id %>" align="center"><%= service.id %></td>
+            <td id="name_<%= service.id %>" align="left"><%= service.name %></td>
+            <td id="memo_<%= service.id %>" align="left"><%= service.memo %></td>
+            <td id="servicetype_<%= service.id %>" align="left"><%= _(service.servicetype.to_s) %></td>
+            <% if service.servicetype == 'activation_from_first_call' || service.servicetype == 'activation_from_registration' %>
+                <td id="quantity_days_<%= service.id %>" align="center"><%= service.quantity.to_s + ' ' + _('days') %></td>
+            <% end %>
+            <% if service.servicetype == 'periodic_fee' %>
+                <td id="periodtype_<%= service.id %>" align="center"><%= service.periodtype %></td>
+            <% else %>
+                <td id="periodtype_<%= service.id %>" align="center"></td>
+            <% end %>
+            <% if can_see_finances? -%>
+                <td id="price_<%= service.id %>" align="right"><%= nice_number(service.price) if service.servicetype != 'dialing' %></td>
+                <td id="self_price_<%= service.id %>" align="right"><%= nice_number(service.selfcost_price) if service.servicetype != 'dialing' %></td>
+            <% end -%>
+            <td id="quantity_<%= service.id %>" align="right"><%= service.quantity if ['flat_rate', 'dynamic_flat_rate'].include?(service.servicetype) %></td>
+            <% if @allow_edit %>
+                <td id="destinations_<%= service.id %>" align="center"><%= link_to(b_actions(title: _('Destinations')), {action: :destinations, id: service}, id: 'destinations_link_' + service.id.to_s) if ['flat_rate', 'dynamic_flat_rate'].include?(service.servicetype) %></td>
+                <td id="edit_<%= service.id %>" align="center"><%= link_to b_edit, {action: :edit, id: service}, id: 'edit_link_' + service.id.to_s %></td>
+                <td id="delete_<%= service.id %>" align="center"><%= link_to b_delete, {action: :destroy, id: service}, data: {confirm: _('are_you_sure')}, method: :post, id: 'delete_link_' + service.id.to_s %></td>
+            <% end %>
+          </tr>
+      <% end %>
+    </table>
+
+    <br/>
+    <%= link_to(b_add + _('New_service'), action: :new) if @allow_edit %>
+<% end %>

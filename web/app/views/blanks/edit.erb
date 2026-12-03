@@ -1,0 +1,5 @@
+<%= form_for :blank, url: {action: :update, id: @blank.id} do |f| %>
+    <%= render 'form',  f: f, blank: @blank %>
+    <br/>
+    <%= submit_tag _('Save_changes'), data: {disable_with: _('Processing..')} %>
+<% end %>

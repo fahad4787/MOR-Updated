@@ -1,0 +1,19 @@
+<%= form_tag({:action => 'update', :id => @destination}, {:id => "destination_form"}) do %>
+    <%= render 'form', lv_destination: @destination, lv_direction: @direction, select_options: @destination_group_list %>
+    <br/>
+    <br/>
+    <%= submit_tag _('Update'), :onclick => "return confirm('#{_('Are_you_sure')}')", data: { disable_with: _('Processing..') } %>
+<% end %>
+
+<% content_for :scripts do %>
+    <script type="text/javascript">
+        Event.observe('destination_form', 'submit', function (event) {
+            var origin_direction = '<%=  @destination.direction_code %>';
+            if (origin_direction != $("destination_direction_code").value) {
+                if (!confirm('<%= _('Are_you_sure') %>')) {
+                    Event.stop(event);
+                }
+            }
+        });
+    </script>
+<% end %>

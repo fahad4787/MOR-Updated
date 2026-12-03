@@ -1,0 +1,21 @@
+<table>
+<tr>
+<td>
+<b><%= link_to([b_provider, _('Provider'), ': ', @provider.name].join.html_safe, {controller: :providers, action: :edit, id: @provider.id}) %></b>
+</td>
+<% if @providers_to.present? && (!accountant? || session[:acc_manage_provider].to_i == 2)%>
+  <td><%= link_to_function(b_pencil + _('copy_provider'), "Element.toggle('copprov_details')") %></td>
+  <td>
+  <%= form_tag action: :copy_rules, id: @provider.id do %>
+    <div id="copprov_details" <%= raw "style='display:none;'" %>>
+      <%= select_tag(:provider, options_for_select(@providers_to.map{ |provider| [provider.name, provider.id]})) %>
+	    <%= submit_tag _('Copy'), data: { disable_with: _('Processing..') } %>
+    </div>
+  <% end %>
+  </td>
+<% end %>
+</tr>
+</table>
+<br/>
+<%= render 'provider_rules', name: _('Provider_rules_dst'), rules: @rules_dst, provider: @provider, type: 'dst', tariffs: @tariffs %>
+<%= render 'provider_rules', name: _('Provider_rules_src'), rules: @rules_src, provider: @provider, type: 'src', tariffs: @tariffs %>

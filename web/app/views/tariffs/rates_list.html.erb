@@ -1,0 +1,160 @@
+<table width="100%">
+  <tr>
+    <td><%= link_nice_tariff(@tariff).html_safe %></td>
+    <td align="right" nowrap><%= link_to_function(b_search + _('Search'), "Element.toggle('search_details')") %></td>
+  </tr>
+  <tr>
+    <td>
+      <b><%= b_currency + _('Currency') %>:</b> <%= @tariff.currency %>
+    </td>
+  </tr>
+</table>
+
+<%= form_tag :action => 'rates_list', :id => @tariff.id do %>
+    <div id="search_details" <%= raw "style='display:none;'" if @search.to_i == 0 %>>
+      <br/>
+      <table width="100%" class="simple">
+        <tr>
+          <td>
+            <%= _('Prefix') %>
+            : <%= text_field_tag 's_prefix', @s_prefix, "class" => "input", :size => "10", :maxlength => "30" %>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <%= submit_tag _('Search'), data: { disable_with: _('Processing..') } %>
+          </td>
+          <td align="right">
+            <% if @search == 1 %>
+                <%= link_to b_cross + _('Clear_search'), action: :rates_list, id: @tariff.id, clean: 1 %>
+            <% end %>
+          </td>
+        </tr>
+      </table>
+    </div>
+<% end %>
+<br/>
+
+<%= render 'letter_select_header', local_variables_for_partial(self) if @s_prefix.blank? %>
+<% if @total_pages > 1 %>
+    <br/>
+    <%= page_select_header(@page, @total_pages, {st: @st}.merge(@s_prefix ? {s_prefix: @s_prefix} : {})) %>
+<% end %>
+<br/>
+
+<table width="100%" class="maintable">
+  <tr>
+    <th align="left"><%= _('Name') %></th>
+    <th align="left"><%= _('Prefix') %></th>
+    <th align="right"><%= _('Ghost_percent') %> %</th>
+    <th></th>
+    <th align="center"><%= _('Rates') %></th>
+    <% if @effective_from_active %>
+      <th align="center"><%= _('Effective_from') %></th>
+    <% end %>
+    <% if @can_edit == true %>
+        <% if @allow_manage == true %>
+            <th></th>
+        <% end %>
+    <% end %>
+  </tr>
+  <% if @rates and @rates.length.to_i > 0 %>
+  <% @rates.each_with_index { |rate, i| %>
+      <% str = check_rate_active(rate); text_color = "style=\"#{str}\"".html_safe if str.present? %>
+      <% if rate %>
+      <tr class="row<%= (i % 2 + 1).to_s %>" <%= tooltip( _('Inactive_rate'), _('Rate_not_active')).html_safe if str.present? %> >
+        <td id="name_<%= rate.id %>" <%= nice_rates_tolltip(rate) %> <%= text_color %>><%= rate.destinations_name %></td>
+        <td id="prefix_<%= rate.id %>" <%= text_color %>><%= rate.prefix %></td>
+        <td align="right" id="ghost_percent_<%= rate.id %>" <%= text_color %>><%= nice_number rate.ghost_min_perc %></td>
+        <td align="center"><%= link_to b_edit, {:action => :ghost_percent_edit, :rate_id => rate.id, :id => @tariff.id}, :id => "edit_img_"+rate.id.to_s %></td>
+        <td align="center" <%= raw text_color %>><%= destination_rate_details(rate, @tariff) %></td>
+        <% if @effective_from_active %>
+          <td align="center" id="effective_from_<%= rate.id %>" <%= text_color %>><%= nice_date_time rate.effective_from %></td>
+        <% end %>
+        <% if @can_edit == true %>
+            <% if @allow_manage == true %>
+                <td align="center"><%= link_to b_delete, {:action => 'rate_destroy', :id => rate, :tariff => @tariff.id}, :id => "destroy_img_"+rate.id.to_s, data: {confirm: _('are_you_sure')}, :method => :post %></td>
+            <% end %>
+        <% end %>
+      </tr>
+      <% end %>
+  <% } %>
+  <% end %>
+</table>
+
+
+
+<% if @total_pages > 1 %>
+    <br/>
+    <%= page_select_header(@page, @total_pages, {st: @st}.merge(@s_prefix ? {s_prefix: @s_prefix} : {})) %>
+<% end %>
+
+<% if @can_edit == true %>
+    <% if @allow_manage == true %>
+        <br/>
+        <br/>
+
+        <%= link_to b_add + _('New_rate'), :action => 'rate_new', :id => @tariff.id, :st => @st %>
+        <br/><br/>
+        <%= link_to_function(b_add + _('Quick_Add_New_Rate'), "Element.toggle('quick_add_new_rate')") %>
+
+        <div id='quick_add_new_rate' style='display:none;'>
+          <br/>
+          <%= form_tag :action => :rate_new_quick, :id => @tariff.id, :st => @st, :page => @page do %>
+              <table>
+                <tr>
+                  <td><%= _('Prefix') %>:</td>
+                  <td style="width: 1px"><%= text_field_tag :prefix, "", :class => "input", :size => "10" %>
+                    <script type="text/javascript">
+                      new Form.Element.Observer('prefix', 0.5, function(element, value) {element.value = value.trim(); new Ajax.Updater('prefix_results', '<%= Web_Dir %>/tariffs/check_prefix_availability', {asynchronous:true, evalScripts:true, onComplete:function(request){Element.hide('spinner');}, onLoading:function(request){Element.show('spinner');}, parameters:encodeURIComponent(value) + '=nil' + '&tariff_id=<%= @tariff.id %>'})})
+                    </script>
+                  </td>
+                  <td style="min-width: 200px" id="prefix_results"></td>
+                <tr>
+                  <td><%= _('Price')%>: </td>
+                  <td><%= text_field_tag :price, "", "class" => "input", :size => "10" %> </td>
+                  <td><%= @tariff.currency.to_s%></td>
+                </tr>
+                <tr>
+                  <td><%= _('Connection_Fee')%>: </td>
+                  <td><%= text_field_tag :connection_fee, "", "class" => "input", :size => "10" %> </td>
+                  <td><%= @tariff.currency.to_s%></td>
+                </tr>
+                <tr>
+                  <td><%= _('Increment')%>: </td>
+                  <td><%= text_field_tag :increment_s, "1", "class" => "input", :size => "10" %> </td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td><%= _("Min_Time")%>: </td>
+                  <td><%= text_field_tag :min_time, "0", "class" => "input", :size => "10" %> </td>
+                  <td>s</td>
+                </tr>
+                <tr>
+                  <td><%= _('Ghost_percent') %>: </td>
+                  <td><%= text_field_tag :ghost_percent, "", "class" => "input", :size => "10" %> </td>
+                  <td>%</td>
+                </tr>
+                <tr>
+                  <td><%= _('Effective_from') %>: </td>
+                  <td COLSPAN=2><%= select_datetime(DateTime.now.in_time_zone(current_user.time_zone), prefix: 'effective_date', :use_month_numbers => false) %></td>
+                </tr>
+                <tr>
+                  <td COLSPAN=3><%= submit_tag(_("Add_rate"), data: { disable_with: _('Processing..') }) %></td>
+                </tr>
+              </table>
+          <% end %>
+        </div>
+
+        <% if @directions_present %>
+          <br/><br/>
+          <%= link_to(b_add + _('Add_New_Rate'),
+            { controller: :tariffs, action: :directions_list, tariff_id: @tariff.id, directions_name_query: @directions_name_query, st: @st },
+            { remote: true } ) %>
+          <div id='direction_list'></div>
+        <% end %>
+    <% end %>
+<% end %>
+
+<br/><br/><br/><br/>
+

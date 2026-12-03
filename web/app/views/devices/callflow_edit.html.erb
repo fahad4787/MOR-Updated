@@ -1,0 +1,393 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_pbx_functions')) %>
+<% if session[:usertype] == "admin" or (session[:usertype] == "accountant" or session[:usertype] == "reseller" and @device.user_id != session[:user_id]) %>
+    <b><%= b_user + _('User') %>:</b> <%= link_nice_user(@user) %><br />
+    <b><%= b_device + _('Device') %>:</b> <%= link_nice_device @device %><br />
+<% else %>
+    <b><%= b_device + _('Device') %>:</b> <%= user_link_nice_device(@device) %><br />
+<% end %>
+
+<% if session[:usertype] == "admin" || "accountant" %>
+    <%= link_to b_extlines + _('Extlines'), {:action => "device_extlines", :id => @device.id} %>
+  <% end %>
+  <br/><br/>
+
+  <b><%= _('Call_state') %></b>: <%= print_cf_type(@cf_type) %><br />
+
+  <% if params[:cft] == "no_answer" %>
+      <br/>
+      <br/>
+      <%= form_tag :action => 'callflow_edit', :id => @device.id, :whattodo => 'change_device_timeout', :cft => "no_answer" do %>
+
+          <table width="100%" class="maintable">
+            <tr>
+              <th align="center" width="40%"><%= _('Option') %></th>
+              <th align="center" width="50%"><%= _('Data') %></th>
+            </tr>
+            <tr>
+              <td><%= _('Device_timeout') %></td>
+              <td align="center"><%= text_field_tag('device_timeout', @device[:timeout], "class" => "input", disabled: !can_write) %> <%= submit_tag _('Change'), :title => _('Change'), disabled: !can_write %> </td>
+            </tr>
+          </table>
+
+      <% end %>
+  <% end %>
+  <br/>
+  <br/>
+  <table width="100%" class="maintable">
+  <tr>
+    <th align="center" width="10%"><%= _('Priority') %></th>
+    <th align="center" width="40%"><%= _('Action') %></th>
+    <th align="center" width="50%"><%= _('Data') %></th>
+  </tr>
+
+  <% i = 0 %>
+  <% for cf in @cfs %>
+    <tr class="row<%= (i % 2 + 1).to_s %>">
+    <td align="center">        <%= cf.priority %> </td>
+    <td align="center">
+      <br/>
+      <%= form_tag :action => 'callflow_edit', :id => @device.id, :cf => cf.id, :cft => @cf_type do %>
+          <%= hidden_field_tag 'whattodo', "change_action" %>
+          <% if can_write %>
+            <select name="cf_action">
+          <% else %>
+            <select name="cf_action" disabled>
+          <% end %>
+            <option value="empty" <%= "selected" if cf.action == "empty" %>> <%= _('Empty') %> </option>
+            <option value="forward" <%= "selected" if cf.action == "forward" %>> <%= _('Forward') %> </option>
+            <option value="voicemail" <%= "selected" if cf.action == "voicemail" %>> <%= _('VoiceMail') %> </option>
+            <% if @cf_type == "before_call" and @device.device_type != "FAX" and @fax_enabled %>
+                <option value="fax_detect" <%= "selected" if cf.action == "fax_detect" %>> <%= _('Fax_detect') %> </option>
+            <% end %>
+          </select>
+          <%= submit_tag _('Change'), :title => _('Change'), disabled: !can_write %>
+      <% end %>
+
+      <% if cf.action == "forward" %>
+          <br/>
+          <%= (_('Forward') + " " + b_forward).html_safe %>
+          <%= cf.data if cf.data2 == "external" %>
+          <% if cf.data2 == "local"
+               dev = Device.where(id: cf.data).first %>
+              <%= dev.device_type + "/" + dev.name if dev.present? %>
+          <% end %>
+          <% if cf.data2 == "sip_uri"
+               sip_uri_string = "SIP" + ": " + cf.data.to_s + "@" + cf.data4.to_s
+               sip_uri_string += ":" + cf.data3.to_s if cf.data3.to_s.length > 0
+          %>
+
+              <%= sip_uri_string %>
+          <% end %>
+      <% end %>
+
+      <% if cf.action == "voicemail" %>
+          <br/>
+          <%= b_voicemail %>
+          <br/>
+          <br/>
+      <% end %>
+
+      </td>
+      <td align="left" style="padding-left:5px;">
+        <% if cf.action == "voicemail" %>
+          <%= form_tag action: :callflow_edit, id: @device.id, cf: cf.id, cft: @cf_type do %>
+            <%= hidden_field_tag :whattodo, 'change_voicemail' %>
+            <% if can_write %>
+              <fieldset class="no-border">
+            <% else %>
+              <fieldset disabled class="no-border">
+            <% end %>
+            <table style="margin:3px 0px 5px 0px;">
+              <% if %w(no_answer busy failed).include?(params[:cft]) %>
+                <tr>
+                  <td><%= _('skip_intro_message') %>:</td>
+                  <td>
+                    <%= check_box_tag :data5, '1', cf.data5.to_i == 1 %>
+                  </td>
+                </tr>
+              <% end %>
+              <% unless @periods.empty? %>
+                <tr>
+                  <td><%= _('Use_Time_Periods') %>:</td>
+                  <td>
+                    <%= check_box_tag :data4, 1, cf.data4.to_i == 1, id: :use_periods %>
+                  </td>
+                </tr>
+              <% end %>
+            </table>
+            <% unless @periods.empty? %>
+              <table id="periods_list" style="margin:3px 0px 5px 0px;<%= cf.data4.to_i == 1 ? '' : 'display:none;' %>">
+                <tr>
+                  <td style="width:160px;">
+                    <%= select_tag :timeperiod_id, options_for_select(@periods.map { |pr| [pr.name, pr.id] }), style: 'width:100%;' %>
+                  </td>
+                  <td>
+                    <span id="add_period" style="cursor:pointer;"><%= b_add if can_write %></span>
+                  </td>
+                </tr>
+                <% cf.ivr_timeperiods.each do |period| %>
+                  <tr>
+                    <td style="width:160px;">
+                      <input type="hidden" value="<%= period.id %>" name="timeperiods[]">
+                      <%= period.name %>
+                    </td>
+                    <td onclick="this.parentNode.remove();" style="cursor:pointer;"><%= b_delete if can_write %></td>
+                  </tr>
+                <% end %>
+              </table>
+            <% end %>
+            </fieldset>
+            <% if %w(no_answer busy failed).include?(params[:cft]) || !@periods.empty? %>
+              <span style="margin-left:3px;"><%= submit_tag _('Change'), title: _('Change'), disabled: !can_write %></span>
+              <br>
+            <% end %>
+          <% end %>
+        <% end %>
+        <% if cf.action == "forward" %>
+          <%= form_tag :action => 'callflow_edit', :id => @device.id, :cf => cf.id, :cft => @cf_type do %>
+            <%= hidden_field_tag 'whattodo', "change_local_device" %>
+            <% if can_write %>
+              <fieldset class="no-border">
+            <% else %>
+              <fieldset disabled class="no-border">
+            <% end %>
+              <table class="simple" border="0" style="margin: 0px;">
+                <tr>
+                  <td colspain=3 class="border_disabled"><b><%= _('Forward_to') %>: </b></td>
+                </tr>
+                <tr>
+                  <td class="border_disabled">
+                    <% if user? %>
+                      <%= radio_button_tag('cf_data', '5', checked = (cf.data2.to_s == 'local' or cf.data2.to_s == '')) %>
+                    <% else %>
+                      <%= radio_button_tag('cf_data', '5', checked = (cf.data2.to_s == 'local' or cf.data2.to_s == ''), onclick: 'hideShowExclamation();') %>
+                   <% end %>
+                 </td>
+                 <td class="border_disabled">
+                   <%= _('Local_device') %>:
+
+                     <% dev_id = ""
+                        dev_id = cf.data.to_i if cf.data2 == "local" %>
+
+                   </td>
+                   <% if !user? %>
+                     <td class="border_disabled">
+                       <%= render 'shared/live_search_field', object: params[:s_user] || @nice_user_fw,
+                                                              object_id: params[:s_user_id] || @user_fw || -2,
+                                                              object_name: 'User',
+                                                              action_url: {controller: :users,
+                                                                           action: :get_users_map,
+                                                                           options: {show_users_only: true}
+                                                                           } %>
+
+                     </td>
+                   <% end %>
+                   <td>
+                   <span id="device_list_span">
+                     <%= select_tag("s_device", options_for_select(@devices.map { |d| [nice_device(d, {:image => false}), d.id.to_s] }, (params[:s_device].present? && params[:s_device]) || cf.data.to_s), :style => "max-width:100px") %>
+                   </span>
+                     <div id="user_not_selected_info" style="display: none">
+                       <%= b_exclamation + _('Please_select_User') %>
+                     </div>
+                     <div id="user_has_no_devices" style="display: none" colspan="2">
+                       <%= b_exclamation(style: 'vertical-align: bottom') + _('User_has_no_Devices') %>
+                     </div>
+                   </td>
+                 </tr>
+                 <tr>
+                   <td class="border_disabled">
+                     <% if user? %>
+                       <%= radio_button_tag('cf_data', '6', checked = (cf.data2.to_s == 'external')) %>
+                     <% else %>
+                       <%= radio_button_tag('cf_data', '6', checked = (cf.data2.to_s == 'external'), onclick: 'hideShowExclamation();') %>
+                     <% end %>
+                   </td>
+                   <td class="border_disabled">
+                     <% cf.data2 == "external" ? external = cf.data : external = "" %>
+                     <%= _('External_number') %>:
+                   </td>
+                   <td class="border_disabled"> <%= text_field_tag 'ext_number', external, "class" => "input", :size => "20", :maxlength => "20", disabled: !can_write %>
+
+                   </td>
+                 </tr>
+                   <tr>
+                     <td colspan=3 class="border_disabled"></td>
+                   </tr>
+                   <tr>
+                     <td colspan=3 class="border_disabled"></td>
+                   </tr>
+                   <tr>
+                     <td colspan=3 class="border_disabled"></td>
+                   </tr>
+                   <tr>
+                     <td colspan=3 class="border_disabled"><b><%= _('With_CallerID') %>: </b></td>
+                   </tr>
+                   <tr>
+                     <td class="border_disabled"><%= radio_button_tag('cf_data3', '1', checked = (cf.data3.to_i == 1)) %> </td>
+                     <td class="border_disabled"> <%= _('From_device') %>:</td>
+                     <td class="border_disabled"><%= cid_number(@device.callerid) %></td>
+                   </tr>
+                   <tr>
+                     <td class="border_disabled" colspain=2><%= radio_button_tag('cf_data3', '2', checked = (cf.data3.to_i == 2)) %></td>
+                     <td class="border_disabled"><%= _('Same_as_comes_unchanged') %></td>
+                   </tr>
+                   <tr>
+                     <td class="border_disabled" colspain=2><%= radio_button_tag('cf_data3', '5', checked = (cf.data3.to_i == 5)) %></td>
+                     <td class="border_disabled" nowrap><%= _('Same_as_comes_with_Diversion') %></td>
+                   </tr>
+                   <tr>
+                     <td class="border_disabled">
+                       <% if @dids.size > 0 %>
+                           <%= radio_button_tag('cf_data3', '3', checked = (cf.data3.to_i == 3)) %>
+                       <% end %>
+                     </td>
+                    <% unless current_user.is_user? && current_user.allow_change_callerid != 1  %>
+                     <td class="border_disabled"> <%= _('From_DID') %>:</td>
+                     <td class="border_disabled">
+                       <% if @dids.size > 0 %>
+                           <select name="did_id">
+                             <% for did in @dids %>
+                                 <option value=<%= did.id %> <%= "selected" if did.id == cf.data4.to_i %>> <%= did.did %> </option>
+                             <% end %>
+                           </select>
+                       <% end %>
+                     </td>
+                   </tr>
+                   <tr>
+                     <td class="border_disabled"><%= radio_button_tag('cf_data3', '4', checked = (cf.data3.to_i == 4)) %></td>
+                     <td class="border_disabled"> <%= _('Custom') %>:</td>
+                     <td class="border_disabled">
+                       <% if cf.data3 == 4 %>
+                           <%= text_field_tag 'cf_data4', cf.data4.to_s, "class" => "input", :size => "20", :maxlength => "20" %>
+                       <% else %>
+                           <%= text_field_tag 'cf_data4', '', "class" => "input", :size => "20", :maxlength => "20" %>
+                       <% end %>
+                     </td>
+                   </tr>
+                 <% end %>
+
+               </table>
+               <br/>
+               <%= submit_tag _('Change'), data: { disable_with: _('Processing..') }, id: 'change' %>
+           <% end %>
+           <br/>
+         </fieldset>
+     <% end %>
+
+     <% if cf.action == "fax_detect" %>
+         <br/>
+
+         <%= form_tag :action => 'callflow_edit', :id => @device.id, :cf => cf.id, :cft => @cf_type do %>
+             <%= hidden_field_tag 'whattodo', "change_fax_device" %>
+             <%= _('Fax_device') %>:
+
+             <% dev_id = ""
+                dev_id = cf.data.to_i if cf.data2 == "fax" %>
+
+             <% if can_write %>
+               <select name="device_id">
+             <% else %>
+               <select name="device_id" disabled>
+             <% end %>
+               <option value="" <%= "selected" if dev_id == "" %>> <%= _('__Select_device__') %> </option>
+               <% for dev in @fax_devices %>
+                   <% descr = ""
+                      descr = dev.description if dev.description %>
+                   <option value=<%= dev.id %> <%= "selected" if dev.id == dev_id %>> <%= dev.device_type + "/" + dev.name + " - " + descr %> </option>
+               <% end %>
+             </select>
+             <%= image_submit_tag 'icons/check.png', :title => _('Change'), :id => 'check_img', disabled: !can_write %>
+         <% end %>
+         <br/>
+     <% end %>
+   </td>
+   </tr>
+   <% i += 1 %>
+<% end %>
+</table>
+
+<br/><br/>
+<%= link_to b_back + _('Back_to_Device_Call_Flow'), :action => "callflow", :id => @device.id %>
+
+<% if !user? %>
+ <script type="text/javascript">
+  jQuery(document).ready(function($) {
+    $("#use_periods").on("change", function() {
+      $(this).is(":checked") ? $("#periods_list").show() : $("#periods_list").hide();
+    });
+
+    $("#add_period").on("click", function() {
+      var $select = $("#timeperiod_id"),
+          $list = $("#periods_list");
+
+      if ($list.find("input[value=" + $select.val() + "]").length > 0) {
+        return;
+      }
+
+      $list.append(
+        '<tr>' +
+          '<td style="width:160px;"><input type="hidden" value="' + $select.val() + '" name="timeperiods[]">' +
+            $select.find(":selected").text() +
+          '</td>' +
+          '<td onclick="this.parentNode.remove();" style="cursor:pointer;"><%= b_delete %></td>' +
+        '</tr>'
+      );
+    });
+  });
+
+   new Form.Element.EventObserver('s_user', function(element, value) {
+     new Ajax.Updater('device_list_span', '<%= Web_Dir %>/devices/ajax_get_user_devices', {
+       asynchronous:true,
+       evalScripts:true,
+       onComplete: function(request){
+         Element.hide('spinner');
+         if($('s_device').length === 0){
+           device_list_span.hide();
+         } else {
+           device_list_span.show();
+         }
+         hideShowExclamation();
+       },
+       onLoading: function(request){
+         Element.show('spinner');
+       },
+       parameters:'user_id=' + encodeURIComponent($('s_user_id').value) + '&default=<%= -2.to_s %>&fax=true'
+     })
+   })
+
+   hideShowExclamation();
+   $('s_user').observe('change', hideShowExclamation);
+
+   function hideShowExclamation(){
+
+     var user_id = $("s_user_id");
+
+     var user_has_no_devices = $('user_has_no_devices');
+     var device_list_span = $('s_device');
+     var user_not_selected_info = $('user_not_selected_info');
+     var change  = $('change');
+     var cf_data_5 = $('cf_data_5');
+
+     if(user_id.value === '-2' && cf_data_5.checked){
+       user_has_no_devices.hide();
+       device_list_span.hide();
+       user_not_selected_info.show();
+       change.disabled = true;
+     } else if ($('s_device').length === 0 && cf_data_5.checked){
+       device_list_span.hide();
+       user_not_selected_info.hide();
+       user_has_no_devices.show();
+       change.disabled = true;
+     } else {
+       user_has_no_devices.hide();
+       user_not_selected_info.hide();
+       if($('s_device').length !== 0){
+         device_list_span.show();
+       } else {
+         device_list_span.hide();
+       }
+       change.disabled = false;
+     }
+   }
+ </script>
+<% end %>

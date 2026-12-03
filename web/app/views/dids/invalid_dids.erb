@@ -1,0 +1,16 @@
+<table class="maintable" width="100%">
+  <tr>
+    <% @dids[:used_head].each do |col, _| %>
+      <th><%= _(col) %></th>
+    <% end %>
+    <th><%= _('Error') %></th>
+  </tr>
+  <% @dids[:invalid].each_with_index do |did, index| %>
+    <tr class="row<%= index % 2 + 1 %>">
+      <% @dids[:used_cols].each do |_, id| %>
+        <td align="center"><%= did["col_#{id}"] %></td>
+      <% end %>
+      <td align="center"><%= import_error(did['nice_error']) %></td>
+    </tr>
+  <% end %>
+</table>

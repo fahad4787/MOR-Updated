@@ -1,0 +1,252 @@
+<%= javascript_include_tag 'jqwidgets/jqxcore.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxdata.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxdata.export.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxbuttons.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxscrollbar.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxmenu.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxgrid.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxgrid.aggregates.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxgrid.columnsresize.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxgrid.export.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxgrid.filter.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxgrid.pager.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxgrid.selection.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxgrid.sort.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxpanel.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxlistbox.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxdropdownlist.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxcheckbox.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxdatetimeinput.js' %>
+<%= javascript_include_tag 'jqwidgets/jqxgrid.edit.js' %>
+<%= javascript_include_tag 'jqxGrid_helper.js' %>
+<script type="text/javascript">
+    $j(document).ready(function ($) {
+        var table_data = <%= raw rules.to_json %>;
+        var rules_type = "<%= type %>";
+        var tariffs_source = <%= raw tariffs.to_json %>;
+        var table_data_length = table_data.length;
+        var pagesize = ((table_data_length == 0)? 1 : <%= session[:items_per_page] %>);
+        var source =
+            {
+            localdata: table_data,
+            datatype: 'json',
+            datafields: [
+                {name: 'id', type: 'int'},
+                {name: 'provider_id', type: 'int'},
+                {name: 'name', type: 'string'},
+                {name: 'enabled', type: 'int'},
+                {name: 'cut', type: 'string'},
+                {name: 'add', type: 'string'},
+                {name: 'minlen', type: 'int'},
+                {name: 'maxlen', type: 'int'},
+                {name: 'pr_type', type: 'string'},
+                {name: 'change_callerid_name', type: 'int'},
+                {name: 'tariff_id', type: 'int'},
+                {name: 'set_pai', type: 'int'}
+            ],
+            pagesize: pagesize,
+            addrow: function (rowid, rowdata, position, commit) {
+            var url = '/billing/providers/provider_rule_add/?id=' + '<%= provider.id %>' + '&pr_type=' + rules_type + '&' + $.param(rowdata);
+            document.location.replace(url);
+            }
+        };
+
+    var data_adapter = new $.jqx.dataAdapter(source);
+    var acc_write_prov = <%= !accountant? || (accountant? && accountant_can_write?('manage_provider')) %>;
+
+    var enablerenderer = function (row, datafield, value) {
+        var provider_id = table_data[row]['provider_id'];
+        var provider_rule_id = table_data[row]['id'];
+        var enable_image_tag = '<img title="Disable" src="/billing/images/icons/check.png" alt="Check">';
+        var disable_image_tag = '<img title="Enable" src="/billing/images/icons/cross.png" alt="Cross">';
+
+        if(acc_write_prov) {
+            return '<div style="text-align: center; margin-top: 2px"><button onClick="onRulesStatusChange(this, ' + provider_id + ', ' + provider_rule_id + ')" value = "' + value + '" style="border: none; background: none;">' + ((value == 1)? enable_image_tag : disable_image_tag) + '</button></div>';
+        }
+        else {
+            return '<div style="text-align: center; margin-top: 2px">' + ((value == 1)? enable_image_tag : disable_image_tag) + '</div>';
+        }
+    };
+
+    var editrenderer = function (row) {
+        var provider_id = table_data[row]['provider_id'];
+        var provider_rule_id = table_data[row]['id'];
+        return '<div style="text-align: center; margin-top: 3px;"><a rel="nofollow" href="/billing/providers/provider_rule_edit/?id=' + provider_id + '&providerrule_id=' + provider_rule_id + '">' + '<img title="Edit" src="/billing/images/icons/edit.png">' + '</a></div>';
+    };
+
+    var deleterenderer = function (row) {
+        var provider_id = table_data[row]['provider_id'];
+        var provider_rule_id = table_data[row]['id'];
+        return '<div style="text-align: center; margin-top: 3px;"><a rel="nofollow" href="/billing/providers/provider_rule_destroy/?id=' + provider_id + '&providerrule_id=' + provider_rule_id + '" data-method="post" data-confirm="Are you sure?">' + '<img title="Delete" src="/billing/images/icons/delete.png">' + '</a></div>';
+    };
+
+    var tariffrenderer = function (row, datafield, value) {
+        var tariffs = <%= raw tariffs.to_json %>;
+        function findTariffNameById(tariffs, value) {
+            for (var i = 0; i < tariffs.length; i++) {
+                if(tariffs[i].id == value) {
+                    return tariffs[i];
+                }
+            }
+            return null;
+         }
+        var tariff = findTariffNameById(tariffs, value);
+        var tariff_name = ((tariff == null)? "" : tariff['name']);
+        return '<div style="margin-left: 4px; margin-top: 5px;">' + tariff_name + '</div>';
+    };
+
+    var text_column_cell_left_renderer = function (row, datafield, value) {
+        return '<div style="margin-left: 4px; margin-top: 5px;">' + value + '</div>';
+    };
+
+    var text_column_cell_right_renderer = function (row, datafield, value) {
+        return '<div style="text-align: right; margin-right: 4px; margin-top: 5px;">' + value + '</div>';
+    };
+
+    var checkbox_ever_present_row_widget = function (datafield, htmlElement) {
+        var outerDiv = $("<div style='border: none;'></div>");
+        var innerDiv = $("<div style='border: none; width: 20px; margin: 3px auto; position: relative'></div>").appendTo(outerDiv);
+        innerDiv.jqxCheckBox();
+        outerDiv.appendTo(htmlElement);
+        return outerDiv;
+    };
+
+    var checkbox_get_ever_present_row_value = function (datafield, htmlElement) {
+        var inner = htmlElement.children();
+        var value = inner.jqxCheckBox('val');
+        return (value? 1 : 0);
+    };
+
+    var checkbox_reset_ever_present_row_value = function (datafield, htmlElement) {
+        htmlElement.children().val(0);
+    };
+
+    var tariffs_length = tariffs_source.length;
+    var auto_dropdown_height = (tariffs_length <= 6);
+
+    var dropdown_ever_present_row_widget = function (datafield, htmlElement, popup, addCallback) {
+        var inputTag = $('<div class="jqxdrop" style="border: none; margin-top: 2px; font-size: 11px; color: #707070; background: none"></div>').appendTo(htmlElement);
+        inputTag.jqxDropDownList(
+                {
+                    placeHolder: "Select Tarrif name:", source: tariffs_source, displayMember: 'name',
+                    autoDropDownHeight: auto_dropdown_height, dropDownHeight: 150, valueMember: 'id', width: '100%',
+                    height: '100%'
+                });
+        return inputTag;
+    };
+
+    var dropdown_get_present_row_value = function (datafield, htmlElement, validate) {
+        return htmlElement.jqxDropDownList('val');
+    };
+
+    var dropdown_reset_present_row_value = function (datafield, htmlElement) {
+        htmlElement.jqxDropDownList('clearSelection');
+    };
+
+    var change_callerid_name = {
+        text: "<%= _('Change_CallerID_name') %>", datafield: 'change_callerid_name',
+        createEverPresentRowWidget: checkbox_ever_present_row_widget,
+        getEverPresentRowWidgetValue: checkbox_get_ever_present_row_value,
+        resetEverPresentRowWidgetValue: checkbox_reset_ever_present_row_value,
+        columntype: 'checkbox', width: '10%', align: 'center'
+    };
+
+    var edit_rule = {text: '', datafield: 'addButtonColumn', cellsrenderer: editrenderer, width: '5%'};
+    var delete_rule = {text: '', datafield: 'resetButtonColumn', cellsrenderer: deleterenderer, width: '5%'};
+
+    columns_array = [
+    {
+        text: "<%= _('Enabled') %>", datafield: 'enabled', cellsrenderer: enablerenderer, width: '6%',
+        align: 'center',
+        createEverPresentRowWidget: function (datafield, htmlElement) {
+            return $('<div style="border: none; margin-top: 4px" align="center"; ><b>Add:</b></div>').appendTo(htmlElement);
+        }
+    },
+    {
+        text: "<%=_ ('Name') %>", datafield: 'name', cellsrenderer: text_column_cell_left_renderer,
+        width: '17%', align: 'left'
+    },
+    {
+        text: "<%=_ ('Cut') %>", datafield: 'cut', cellsrenderer: text_column_cell_left_renderer,
+        width: '9%', align: 'left'
+    },
+    {
+        text: "<%=_ ('Add') %>", datafield: 'add', cellsrenderer: text_column_cell_left_renderer,
+        width: '8%', align: 'left'
+    },
+    {
+        text: "<%= _('Min_len') %>", datafield: 'minlen', cellsrenderer: text_column_cell_right_renderer,
+        width: '6%', align: 'right'
+    },
+    {
+        text: "<%= _('Max_len') %>", datafield: 'maxlen', cellsrenderer: text_column_cell_right_renderer,
+        width: '6%', align: 'right'
+    },
+    {
+        text: "<%= _('Change_Provider_Tariff_to_this_Tariff') %>", datafield: 'tariff_id',
+        cellsrenderer: tariffrenderer, width: acc_write_prov ? '33%' : '43%', align: 'left',
+        createEverPresentRowWidget: dropdown_ever_present_row_widget,
+        getEverPresentRowWidgetValue: dropdown_get_present_row_value,
+        resetEverPresentRowWidgetValue: dropdown_reset_present_row_value
+    },
+    {
+        text: "<%= _('Set_PAI') %>", datafield: 'set_pai', columntype: 'checkbox', width: '5%', align: 'center',
+        createEverPresentRowWidget: checkbox_ever_present_row_widget,
+        getEverPresentRowWidgetValue: checkbox_get_ever_present_row_value,
+        resetEverPresentRowWidgetValue: checkbox_reset_ever_present_row_value
+    }
+    ];
+
+    if(rules_type == 'src') {
+        columns_array[6]['width'] = acc_write_prov ? '23%' : '33%' ;
+        columns_array.splice(7, 0, change_callerid_name);
+    }
+
+    if(acc_write_prov) {
+        columns_array.push(edit_rule);
+        columns_array.push(delete_rule);
+    }
+
+    var jqxgrid = {
+        source: data_adapter,
+        showeverpresentrow: acc_write_prov ? true : false,
+        everpresentrowposition: "bottom",
+        everpresentrowactions: "add reset",
+        everpresentrowactionsmode: "columns",
+        everpresentrowheight: 22,
+        width: '80%',
+        autoheight: true,
+        rowsheight: 22,
+        selectionmode: 'none',
+        pageable: true,
+        pagesizeoptions: <%= [5, 10, 20].include?(session[:items_per_page]) ? [5, 10, 20] : [5, 10, 20, session[:items_per_page]].sort %>,
+        columns: columns_array
+    };
+
+    var table = (rules_type == 'src')? $("#rules_src").jqxGrid(jqxgrid) : $("#rules_dst").jqxGrid(jqxgrid);
+    $('.jqxdrop').change(function(){ $(this).css('color', '#000'); });
+});
+</script>
+<script>
+    function onRulesStatusChange(element, provider_id, provider_rule_id) {
+        var xhttp = new XMLHttpRequest();
+        var url = '/billing/providers/provider_rule_change_status/?id=' + provider_id + '&providerrule_id=' + provider_rule_id;
+        xhttp.open("POST", url, true);
+        xhttp.setRequestHeader("X-CSRF-Token", jQuery("meta[name='csrf-token']").attr("content"));
+        xhttp.send();
+        var enable_image_tag = '<img title="Disable" src="/billing/images/icons/check.png" alt="Check">';
+        var disable_image_tag = '<img title="Enable" src="/billing/images/icons/cross.png" alt="Cross">';
+        element.value = 1 - element.value;
+        element.innerHTML = ((element.value == 1)? enable_image_tag : disable_image_tag);
+    }
+</script>
+<b><%= name %></b>
+<br/>
+<br/>
+<% if type=='src' %>
+    <div id="rules_src" style="min-width: 768px;"></div>
+    <div style="border:none; height: 130px;"></div>
+<% else %>
+    <div id="rules_dst" style="min-width: 768px;"></div>
+    <div style="border:none; height: 70px;"></div>
+<% end %>

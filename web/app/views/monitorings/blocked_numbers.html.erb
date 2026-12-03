@@ -1,0 +1,59 @@
+<% if @number_pools.present? %>
+<%= form_tag action: :blocked_numbers_update do %>
+<table class="simple" width="50%">
+  <tr id="blacklists_form_name">
+    <td colspan="2" class="bottom_border"><b><%=  "#{_('Global')} #{_('Number')} #{_('Blacklist')} / #{_('Whitelist')}" %></b></td>
+  </tr>
+  <tr id="blacklists_form">
+    <td colspan="2">
+      <table class="simple">
+        <tr>
+          <td height="10" colspan="2"></td>
+        </tr>
+        <tr>
+          <td><%= _('Enable_Static_Source') %>:</td>
+          <td>
+            <%= radio_button(:monitorings, :src_list, 'no', checked: (!%w[blacklist whitelist].include?(@src_list))) + 'No' %>
+          </td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>
+            <%= radio_button(:monitorings, :src_list, 'blacklist', checked: @src_list == 'blacklist') + _('Blacklist') %>: <%= select_tag 'src_blacklist_id', options_for_select(@number_pools, @src_list == 'blacklist' ? @src_list_id : 0) %>
+          </td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>
+            <%= radio_button(:monitorings, :src_list, 'whitelist', checked: @src_list == 'whitelist') + _('Whitelist') %>: <%= select_tag 'src_whitelist_id', options_for_select(@number_pools, @src_list == 'whitelist' ? @src_list_id : 0) %>
+          </td>
+        </tr>
+        <tr>
+          <td><%= _('Enable_Static_Destination') %>:</td>
+          <td>
+            <%= radio_button(:monitorings, :dst_list, 'no', checked: (!%w[blacklist whitelist].include?(@dst_list))) + 'No' %>
+          </td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>
+            <%= radio_button(:monitorings, :dst_list, 'blacklist', checked: @dst_list == 'blacklist') + _('Blacklist') %>: <%= select_tag 'dst_blacklist_id', options_for_select(@number_pools, @dst_list == 'blacklist' ? @dst_list_id : 0) %>
+          </td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>
+            <%= radio_button(:monitorings, :dst_list, 'whitelist', checked: @dst_list == 'whitelist') + _('Whitelist') %>: <%= select_tag 'dst_whitelist_id', options_for_select(@number_pools, @dst_list == 'whitelist' ? @dst_list_id : 0) %>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+<br/>
+<br/>
+<%= submit_tag _('Save'), onclick: "return confirm('#{_('Are_you_sure')}');" %>
+<% end %>
+<% else %>
+<%= _('You_have_to_create_Number_Pool_to_use_this_feature') %>
+<% end %>

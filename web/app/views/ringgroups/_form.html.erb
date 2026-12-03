@@ -1,0 +1,314 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_ring_groups')) %>
+<table width="100%">
+<tr>
+ <td valign="top">
+<table class="simple">
+  <tr><td colspan="2" class="bottom_border"><b><%= _('Ring_group_settings') %></b></td></tr>
+  <tr><td height="10"></td></tr>
+  <tr>
+    <td><%= _('Ring_Group_name') %>: </td>
+    <td><%= text_field_tag 'dialplan[name]', dialplan.name, class: 'input_100', size: 30, maxlength: 50, disabled: !can_write %></td>
+  </tr>
+  <tr>
+    <td><%= _('Comment') %>: </td>
+    <td><%= text_area_tag 'ringgroup[comment]', ringgroup.comment, class: 'input_100', size: 30, rows: 2, disabled: !can_write %></td>
+  </tr>
+  <tr>
+    <td colspan="2">
+      <% if params[:action].to_s != 'new' && params[:action].to_s != 'create' %>
+          <%= _('This_Ring_Group_will_be_reached_by_such_DIDs') %>:
+
+          <div id="new_ajax_did" style="font-size:11px;padding:3px;">
+            <% dids = dialplan.dids %>
+            <div id = "test" class='ringgroup_items' style="padding-left:4px;">
+              <% if dids.size.to_i > 0 %>
+                  <% for did in dids %>
+                      <% if accountant_can_read?('manage_dids_opt_1') || admin? %>
+                        <%= link_to did.did, controller: :dids, action: 'edit', id: did.id %>
+                      <% else %>
+                        <%= did.did %>
+                      <% end %>
+                      <br/>
+                  <% end %>
+              <% else %>
+                <% if accountant_can_read?('manage_dids_opt_1') || admin? %>
+                  <%= link_to b_warning + _('Assign_DID'), {controller: :dids, action: :list}, id: "dp_not_assign_#{dialplan.id}" %>
+                <% else %>
+                  <%= b_warning + _('Assign_DID')%>
+                <% end %>
+              <% end %>
+            </div>
+            <div style="margin-top:2px;">
+              <% if can_write %>
+                <b><%= link_to_function(b_add + _('Add_new_DID'), "Element.toggle('add_new_did')") %></b>
+
+                <div id="add_new_did" style='display:none; margin-top:2px;padding-left:4px;' class="ringgroup_items">
+                  <% if free_dids and free_dids.size.to_i > 0 %>
+                      <%= _('DID') %>:
+                      <select name="did_id" id="did_id">
+                        <% for d in free_dids %>
+                            <option value=<%= d.id %>> <%= d.did %> </option>
+                        <% end %>
+                      </select>
+                      <span onclick="new Ajax.Updater('new_ajax_did', '<%=Web_Dir%>/dialplans/did_assign_to_dp?id=<%=dialplan.id%>&ringgroup=1&did_id=' + document.getElementById('did_id').value, {asynchronous:true, evalScripts:true, onComplete:function(request){Element.hide('spinner');Update_dids();}, onLoading:function(request){Element.show('spinner');}});Delete_did_options();"><%= b_add %> <%= _('Add_this_DID') %></span>
+                  <% else %>
+                    <%= _('No_Dids_available_to_add') %>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+          </div>
+
+          </p>
+      <% end %>
+    </td>
+  </tr>
+  <tr>
+    <td><%= _('This_Ring_Group_will_be_reached_by_such_local_extension') %>:</td>
+    <td><%= text_field_tag 'dialplan[data2]', params[:dialplan] ? params[:dialplan][:data2] : dialplan.data2, "class" => "input_100", :size => "5", :maxlength => "50", :onchange => "Update_extlines();", disabled: !can_write %></td>
+  </tr>
+  <tr>
+    <td><%= _('Extension_belongs_to_pbx_pool') %>: </td>
+    <td><%= select_tag 'ringgroup[pbx_pools_id]', options_for_select(pbx_pool_dropdown.map { |pbx_pool| [pbx_pool.name, pbx_pool.id] }, ringgroup.pbx_pools_id), disabled: !can_write %></td>
+  </tr>
+  <tr>
+    <td colspan="2">
+      <% if params[:action].to_s != 'new' and params[:action].to_s != 'create' %>
+          <%= _('Will_ring_these_devices') %>: <div id="new_ajax_devices" style="margin-top:5px;"><%= render 'devices', local_variables_for_partial(self) %></div>
+          </p>
+      <% end %>
+    </td>
+  </tr>
+  <tr>
+    <td><%= _('Ring_Time_(how_long_device_will_ring)') %>: </td>
+    <td><%= text_field_tag 'ringgroup[timeout]', ringgroup[:timeout], class: 'input', size: 2, maxlength: 50, onchange: 'Update_extlines();', disabled: !can_write %> <%= _('seconds') %></td>
+  </tr>
+  <tr>
+    <td><%= _('Options_to_use_when_dialing_(Advanced)') %>: </td>
+    <td><%= text_field_tag 'ringgroup[options]', ringgroup.options, class: 'input_100', size: 25, maxlength: 50, onchange: 'Update_extlines();', disabled: !can_write %></td>
+  </tr>
+  <tr>
+    <td><%= _('Dialing_Strategy') %>: </td>
+    <td><%= select_tag 'ringgroup[strategy]', options_for_select([[_('ringall'), 'ringall'], [_('linear'), 'linear']], ringgroup.strategy.to_s), disabled: !can_write %></td>
+  </tr>
+  <tr>
+    <td><%= _('CallerID_prefix') %>: </td>
+    <td><%= text_field_tag 'ringgroup[cid_prefix]', ringgroup.cid_prefix, class: 'input_100', size: 20, maxlength: 50, onchange: 'Update_extlines();', disabled: !can_write %></td>
+  </tr>
+  <tr>
+    <td>
+      <span><%= _('Route_to_DID_if_No_Answer') %>:
+      </span>
+
+      <span class='ringgroup_class' width=100px style="position:absolute;margin-top:-5px;">
+      <%
+             if ["create","new"].include? params[:action].to_s
+               current_did = params[:ringgroup_temp_did]
+             else
+               current_did = Ringgroup.find_by_sql(['select dids.did from ringgroups inner join dids on ringgroups.id = ? and ringgroups.did_id = dids.id', params[:id]])[0]['did'].to_s rescue ""
+             end
+      %>
+      </td>
+      <td>
+      <span style="position: relative;">
+      <% if can_write %>
+        <input title="DID live search" type="text" size="30" id="ringgroup[did_id]" name="ringgroup[did_id]" autocomplete="off" value="<%=raw current_did %>" style="margin-top:0px;" />
+      <% else %>
+        <input title="DID live search" type="text" size="30" id="ringgroup[did_id]" name="ringgroup[did_id]" autocomplete="off" value="<%=raw current_did %>" style="margin-top:0px;" disabled/>
+      <% end %>
+      <table id="did_list" style='z-index:1;margin-left:2px;margin-top:0px;position:absolute;min-width:100px;border-width: 1px;border-image: initial;-webkit-box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;box-shadow: rgba(0, 0, 0, 0.398438) 0px 2px 4px;background-clip: initial;background-color: rgb(255, 255, 255);background-position: initial initial;background-repeat: initial initial;'></table>
+      </span>
+      </td>
+      </span>
+      <tr>
+      <td colspan="2">
+      <% if params[:action].to_s != 'new' and params[:action].to_s != 'create' and can_write%>
+          <p class='ringgroup_class' style="margin-top:18px;"><%= submit_tag _('Update'), data: { disable_with: _('Processing..') } %></p>
+      <% end %>
+    </td>
+    </tr>
+  </tr>
+  </table>
+  </td>
+
+
+  <td valign="top">
+   <br/><br/>
+      <% if params[:action].to_s != 'new' and params[:action].to_s != 'create' %>
+          <div class="ringgroup_items" style="font-weight: bold;text-align:center;">
+            <br/>
+
+            <p class='ringgroup_class'><%= b_call %> <%= _('Call') %></p>
+
+            <p class='ringgroup_class'><%= b_down %></p>
+
+            <div style="float: left;text-align:right;width: 190px;"><%= _('Dids') %>:&nbsp;&nbsp;</div>
+            <div class="ringgroup_items2" id="show_dids" style="float: left;text-align:left;">
+              <% if dialplan.dids.size.to_i > 0 %>
+                  <% for did in dialplan.dids %>
+                      <%= link_to did.did, :controller => :dids, :action => "edit", :id => did.id %>
+                      <br/>
+                  <% end %>
+              <% end %>
+            </div>
+            <div style="clear: both;margin-bottom:4px;"></div>
+
+            <p class='ringgroup_class'><%= b_down %></p>
+
+            <p class='ringgroup_class'><%= _('Local_Extension') %>:
+              <span class="ringgroup_items2"><%= dialplan.data2 %></span></p>
+
+            <p class='ringgroup_class'><%= b_down %></p>
+
+            <div style="float: left;text-align:right;width: 190px;"><%= _('Ring_Devices') %>:&nbsp;&nbsp;</div>
+            <div class="ringgroup_items2" id="show_devices" style="float: left;text-align:left;font-weight:normal;">
+              <ul style="list-style-type: none;margin:2px;padding-left: 0px;font-size:10px;">
+                <% if devices.size.to_i > 0 %>
+                    <% for dev in devices %>
+                      <% if accountant_can_read?('manage_device') || admin? || reseller? %>
+                        <li style="height: 17px;"><%= link_nice_device(dev) %></li>
+                      <% else %>
+                        <li style="height: 17px;"><%= nice_device(dev) %></li>
+                      <% end %>
+                    <% end %>
+                <% end %>
+              </ul>
+            </div>
+            <div style="clear: both;margin-bottom:4px;"></div>
+
+            <p class='ringgroup_class'><%= b_down %></p>
+
+            <p class='ringgroup_class'><%= _('If_none_device_answers_in') %>
+              <span class="ringgroup_items2"><%= ringgroup[:timeout] %></span> <%= _('seconds') %></p>
+
+            <p class='ringgroup_class' id="show_did3"><%= b_down %></p>
+
+            <p class='ringgroup_class' id="show_did2">
+              <span id="did_value3">
+                <%= _('DID') %>:
+                <span class="ringgroup_items2" id="did_value">
+                  <%= ringgroup.did.did if ringgroup.did %>
+                </span>
+              </span>
+              <span id="did_value2" style="display:none;">
+                <%= b_cross + _('Call_end') %>
+              </span>
+            </p>
+            <br/>
+          </div>
+          <br/>
+
+          <p class='ringgroup_class' style="font-weight: bold;font-size:12px;"><%= link_to_function(b_extlines + _('Show_Extension_lines'), "Element.toggle('show_extlines')") %></p>
+
+          <div id="show_extlines" class="ringgroup_items" style="display:none;font-size:10px;">
+            <p style="padding-left: 10px;">
+              <% for ext in extlines %>
+                  exten =>  <%= ext.exten %>,<%= ext.priority %>,<%= ext.app %>(<%= ext.appdata %>)
+                  <br/>
+              <% end %>
+            </p>
+          </div>
+      <% end %>
+    </td>
+  </tr>
+</table>
+
+ <script type='text/javascript'>
+  Event.observe(window, 'load',  function() {
+    Event.observe($('ringgroup[did_id]'), 'click', function(){
+      if ($('ringgroup[did_id]').value == "") {
+        $('did_list').innerHTML = "";
+        <%=raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'empty_click=true'") %>
+      }
+        Event.observe($('ringgroup[did_id]'), 'keyup', function(){
+          $('did_list').innerHTML = "";
+          <%=raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'filter=ringgroup&did_livesearch='+$('ringgroup[did_id]').value") %>
+        });
+
+        Event.observe($('did_list'), 'mouseover', function(){
+          var el = document.getElementById('did_list').getElementsByTagName('td');
+          for(var i=0;i<el.length;i++){
+        el[i].onclick=function(){
+            if (this.id != -2) {
+          document.getElementById('ringgroup[did_id]').value = this.innerHTML
+        <%= raw remote_function(:update => 'did_list',:url => {:controller => :locations, :action => :get_did_map }, :with => "'did_livesearch='") %>
+            }
+        }
+        el[i].onmouseover=function(){
+            this.style.backgroundColor="#BBBBBB";
+        }
+        el[i].onmouseout=function(){
+            this.style.backgroundColor="rgb(255, 255, 255)";
+        }
+          }
+        });
+
+    });
+      });
+</script>
+
+<% if params[:action].to_s != 'new' && params[:action].to_s != 'create' %>
+    <script type="text/javascript">
+        function Update_devices() {
+            new Ajax.Updater('show_devices', '<%=Web_Dir%>/ringgroups/show_devices/<%=ringgroup.id%>', {asynchronous:true, evalScripts:true, onComplete:function (request) {
+                Element.hide('spinner');
+            }, onLoading:function (request) {
+                Element.show('spinner');
+            }})
+            Update_extlines();
+        }
+        function Update_dids() {
+            new Ajax.Updater('show_dids', '<%=Web_Dir%>/ringgroups/show_dids/<%=ringgroup.id%>', {asynchronous:true, evalScripts:true, onComplete:function (request) {
+                Element.hide('spinner');
+            }, onLoading:function (request) {
+                Element.show('spinner');
+            }})
+            Update_extlines();
+        }
+        function Update_extlines() {
+            var elt = document.getElementById("ringgroup[did_id]");
+            new Ajax.Updater('show_extlines', '<%=Web_Dir%>/ringgroups/show_extlines/<%=ringgroup.id%>?prefix=' + document.getElementById('ringgroup[cid_prefix]').value + '&did=' + elt.options[elt.selectedIndex].text + '&timeout=' + document.getElementById('ringgroup[timeout]').value + '&options=' + document.getElementById('ringgroup[options]').value + '&exten=' + document.getElementById('dialplan[data2]').value, {asynchronous:true, evalScripts:true, onComplete:function (request) {
+                Element.hide('spinner');
+            }, onLoading:function (request) {
+                Element.show('spinner');
+            }})
+        }
+
+        function Show_did(value) {
+            var select = document.getElementById("did_id");
+            if (select) {
+              for (var i = 0, option; option = select.options[i]; i++) {
+                  if (option.value == value) {
+                      option.disabled = true;
+                      option.selected = false;
+                  }
+                  else {
+                      option.disabled = false;
+                  }
+              }
+            }
+            $('did_value2').style.display = '';
+            $('did_value3').style.display = 'none';
+            if (value != 0) {
+
+                $('did_value2').style.display = 'none';
+                $('did_value3').style.display = '';
+                var elt2 = document.getElementById("ringgroup[did_id]");
+                $('did_value').innerHTML = elt2.options[elt2.selectedIndex].text;
+
+            }
+
+        }
+
+        function Delete_did_options() {
+            var select3 = document.getElementById("ringgroup[did_id]");
+
+            for (var i = 0, option; option = select3.options[i]; i++) {
+                if (option.value == document.getElementById('did_id').value) {
+                    option.remove();
+                }
+            }
+        }
+        Show_did('<%= ringgroup.did_id.to_i %>');
+    </script>
+<% end %>

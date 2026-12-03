@@ -1,0 +1,8 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('manage_blf')) %>
+<%= form_for :blf_group, url: {action: :update, id: @blf_group.id} do |f| %>
+      <%= render 'form', f: f, blf_group: @blf_group %>
+      <br/>
+      <% if can_write %>
+      	<%= submit_tag _('Save_changes'), data: {disable_with: _('Processing..')} %>
+      <% end %>
+<% end %>

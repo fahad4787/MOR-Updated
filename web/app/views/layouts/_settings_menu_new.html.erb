@@ -1,0 +1,442 @@
+<script type="text/javascript">
+
+    <% si = 0
+    i = si %>
+
+//========================================= Settings =======================================//
+    settings_menu = new dTree('settings_menu');
+    settings_menu.config.inOrder = true;
+    settings_menu.add(<%= i %>, -1, 'MOR');
+        <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= si %>, '<%= _('Settings') %>');
+        <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Global_Settings') %>', '<%= Web_Dir %>/functions/settings');
+        <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Backups') %>', '<%= Web_Dir %>/backups/backup_manager');
+        <% i += 1 %>
+    <% if admin? %>
+      settings_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Background_tasks') %>', '<%= Web_Dir %>/functions/background_tasks');
+	  <% end %>
+        <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-4 %>, '<%= _('Callback') %>', '<%= Web_Dir %>/functions/callback_settings');
+      <% i += 1 %>
+
+    <% if admin? %>
+      settings_menu.add(<%= i %>, <%= i-5 %>, '<%= _('Calling_Cards') %>', '<%= Web_Dir %>/functions/calling_cards_settings');
+    <% end %>
+    <% i += 1 %>
+    <% if ccl_active? && admin? %>
+      settings_menu.add(<%= i %>, <%= i-6 %>, '<%= _('CCL_Active') %>', '<%= Web_Dir %>/functions/ccl_settings');
+    <% end %>
+      <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-7 %>, '<%= _('Currencies') %>', '<%= Web_Dir %>/currencies/currencies');
+        <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-8 %>, '<%= _('Cron_actions') %>', '<%= Web_Dir %>/cron_actions');
+        <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-9 %>, '<%= _('Default_user') %>', '<%= Web_Dir %>/users/default_user');
+        <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-10 %>, '<%= _('Default_device') %>', '<%= Web_Dir %>/devices/default_device');
+        <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-11 %>, '<%= _('Emails') %>', '<%= Web_Dir %>/emails/list');
+        <% i += 1 %>
+    <% if admin? %>
+    settings_menu.add(<%= i %>, <%= i-12 %>, '<%= _('Generate_hash') %>', '<%= Web_Dir %>/functions/generate_hash');
+    <% end %>
+        <% i += 1 %>
+//     settings_menu.add(<%= i %>, <%= i-12 %>, '<%= _('Integrity_Check') %>', '<%= Web_Dir %>/functions/integrity_check');
+    settings_menu.add(<%= i %>, <%= i-13 %>, '<%= _('Translations') %>', '<%= Web_Dir %>/functions/translations');
+        <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-14 %>, '<%= _('Permissions') %>');
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Accountant') %>', '<%= Web_Dir %>/permissions/list?group_type=accountant');
+        <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Reseller') %>', '<%= Web_Dir %>/permissions/list?group_type=reseller');
+		<% i += 1 %>
+	settings_menu.add(<%= i %>, <%= i-3 %>, '<%= _('User') %>', '<%= Web_Dir %>/simple_user_groups/list');
+		<% i += 1 %>
+	    <% if gateways_enabled_for(current_user) or admin? %>
+    settings_menu.add(<%= i %>, <%= i-18 %>, '<%= _('Payment_Gateways') %>', '<%= Web_Dir %>/payment_gateways/configuration');
+      <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-19 %>, '<%= _('Payments_Settings') %>', '<%= Web_Dir %>/functions/settings_payments');
+      <% i += 1 %>
+	     <% else %>
+    settings_menu.add(<%= i %>, <%= i-18 %>, '<%= _('Payment_Gateways') %>', 'http://wiki.kolmisoft.com/index.php/Payment_Gateway_Addon','','_blank');
+      <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-19 %>, '<%= _('Payments_Settings') %>', 'http://wiki.kolmisoft.com/index.php/Payment_Gateway_Addon','','_blank');
+      <% i += 1 %>
+
+    <% end %>
+
+	 <% if admin? && rec_active? %>
+	settings_menu.add(<%= i %>, <%= i-20 %>, '<%= _('Recording') %>', '<%= Web_Dir %>/functions/recordings_settings');
+	 <% i += 1 %>
+	     <% else %>
+	settings_menu.add(<%= i %>, <%= i-20 %>, '<%= _('Recording') %>','http://wiki.kolmisoft.com/index.php/Recordings_Addon','','_blank');
+	  <% i += 1 %>
+	<% end %>
+	settings_menu.add(<%= i %>, <%= i-21 %>, '<%= _('Reseller') %>', '<%= Web_Dir %>/resellers/settings');
+    <% i += 1 %>
+
+    settings_menu.add(<%= i %>, <%= i-22 %>, '<%= _('Servers') %>', '<%= Web_Dir %>/servers/list');
+    <% i += 1 %>
+
+    <% if pbx_servers_enabled? %>
+        settings_menu.add(<%= i %>, <%= i-23 %>, '<%= _('PBX_Servers') %>','<%= Web_Dir %>/cloud_pbx/pbx_servers_list');
+        <% i += 1 %>
+    <% end %>
+
+	    <% if admin? && sms_active? %>
+
+    settings_menu.add(<%= i %>, <%= i-24 %>, '<%= _('SMS') %>', '<%= Web_Dir %>/functions/sms_settings');
+      <% end %>
+        <% i += 1 -%>
+	  settings_menu.add(<%= i %>, <%= i-25 %>, '<%= _('Voices') %>', '<%= Web_Dir %>/ivrvoices');
+        <% i += 1 %>
+
+
+//========================================= Management ======================================//
+    settings_menu.add(<%= i %>, <%= si %>, '<%= _('Management_Billing') %>');
+		<% i += 1 %>
+//==========================================Termination======================================//
+		settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Termination') %>');
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Providers') %>', '<%= Web_Dir %>/providers/list');
+		<% i += 1 %>
+            <% if provider_billing_active? %>
+    settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Provider_billing') %>', '<%= Web_Dir %>/providers/billing');
+            <% else %>
+    settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Provider_billing') %>', 'http://wiki.kolmisoft.com/index.php/Provider_Billing_Addon','','_blank');
+        <% end %>
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Terminators') %>', '<%= Web_Dir %>/terminators/list');
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-4 %>, '<%= _('Quick_Changes') %>', '<%= Web_Dir %>/providers/quick_changes');
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-5 %>, '<%= _('Hidden') %>', '<%= Web_Dir %>/providers/list?s_hidden=1');
+		<% i += 1 %>
+
+//==========================================Origination======================================//
+    settings_menu.add(<%= i %>, <%= i-7 %>, '<%= _('Origination') %>');
+		<% i += 1 %>
+	settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('DIDs') %>');
+		<% i += 1 %>
+	settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Numbers') %>', '<%= Web_Dir %>/dids/list');
+		<% i += 1 %>
+	settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Dial_Plans') %>', '<%= Web_Dir %>/dialplans/dialplans');
+		<% i += 1 %>
+	settings_menu.add(<%= i %>, <%= i-3 %>,'<%= _('Quickforwards') %>');
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-1 %>,'<%= _('Settings') %>','<%= Web_Dir %>/quickforwards_rules/settings');
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-2 %>,'<%= _('Rules') %>','<%= Web_Dir %>/quickforwards_rules/list');
+		<% i += 1 %>
+//==//==========================================Calling Cards======================================//
+    settings_menu.add(<%= i %>, <%= i-7 %>, '<%= _('Calling_Cards') %>');
+		<% i += 1 %>
+	settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Card_Groups') %>', '<%= Web_Dir %>/cardgroups/list');
+		<% i += 1 %>
+//==//==========================================CallShop======================================//
+	settings_menu.add(<%= i %>, <%= i-9 %>, '<%= _('Call_Shop') %>');
+		<% i += 1 %>
+	settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Call_shop') %>', '<%= Web_Dir %>/groups/list');
+    <% i += 1 %>
+//==//===========================================Reselllers===========================================//
+    settings_menu.add(<%= i %>, <%= i-11 %>, '<%= _('Resellers') %>');
+        <% i += 1 %>
+	settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Resellers') %>', '<%= Web_Dir %>/stats/resellers');
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Common_use_providers') %>', '<%= Web_Dir %>/common_use_providers');
+		<% i += 1 %>
+//===========================================Users/Devices===========================================//
+	settings_menu.add(<%= i %>, <%= i-21 %>, '<%= _('Users_Devices') %>');
+        <% i += 1 %>
+	settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Users') %>', '<%= Web_Dir %>/users/list');
+		<% i += 1 %>
+	settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Hidden_Users') %>', '<%= Web_Dir %>/users/hidden');
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Devices') %>', '<%= Web_Dir %>/devices/devices_all');
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-4 %>, '<%= _('CLIs') %>', '<%= Web_Dir %>/devices/clis');
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-5 %>, '<%= _('Blocked_Devices') %>', '<%= Web_Dir %>/devices/hidden_devices');
+		<% i += 1 %>
+    <% if admin? || session[:acc_device_manage].to_i > 0 %>
+    settings_menu.add(<%= i %>, <%= i-6 %>, '<%= _('Device_Rule_Groups') %>', '<%= Web_Dir %>/device_rule_groups/list');
+    <% end %>
+        <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-7 %>, '<%= _('Import') %>', '<%= Web_Dir %>/functions/import_user_data');
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-8 %>, '<%= _('Login_as') %>', '<%= Web_Dir %>/functions/login_as');
+		<% i += 1 %>
+//===========================================Rates===========================================//
+    settings_menu.add(<%= i %>, <%= i-30 %>, '<%= _('Rates') %>');
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Tariffs') %>', '<%= Web_Dir %>/tariffs/list');
+    <% if admin? %>
+    settings_menu.add(1000, <%= i-1 %>, '<%= _('Tariff_Conversion') %>', '<%= Web_Dir %>/tariffs/conversion');
+    <% end %>
+        <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Day_setup') %>', '<%= Web_Dir %>/tariffs/day_setup');
+		<% i += 1 %>
+
+//===========================================Areas===========================================//
+
+    settings_menu.add(<%= i %>, <%= i-33 %>, '<%= _('Areas') %>')
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Areas') %>', '<%= Web_Dir %>/directions/list');
+		<% i += 1 %>
+    // settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Destinations') %>', '<%= Web_Dir %>/destinations/list/1');
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Destination_Groups') %>', '<%= Web_Dir %>/destination_groups/list');
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-4 %>, '<%= _('Unassigned_Destinations') %>', '<%= Web_Dir %>/destination_groups/destinations_to_dg');
+        <% i += 1 %>
+//===========================================Routing===========================================//
+
+    settings_menu.add(<%= i %>, <%= i-38 %>, '<%= _('Routing') %>');
+		<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('LCR/Route_rule') %>', '<%= Web_Dir %>/lcrs/list');
+		<% i += 1 %>
+    <% if admin? and reseller_pro_active? %>
+    settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Reseller_LCR_Clone') %>', '<%= Web_Dir %>/lcrs/clone_options');
+    <% end %>
+		<% i += 1 %>
+	    <% if admin? && ar_active? %>
+    settings_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Advanced_Routing') %>');
+    <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Quality_Routing') %>', '<%= Web_Dir %>/quality_routings/list');
+    <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Stats') %>', '<%= Web_Dir %>/quality_routings/stats');
+	<% else %>
+    <% i += 2 %>
+  <% end %>
+    <% i += 1 %>
+	settings_menu.add(<%= i %>, <%= i-6 %>, '<%= _('Localization') %>', '<%= Web_Dir %>/locations/localization');
+    settings_menu.add(2000, <%= i-6 %>, '<%= _('Location_groups') %>', '<%= Web_Dir %>/locationgroups/list');
+	<% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-7 %>, '<%= _('Number_Pools') %>', '<%= Web_Dir %>/number_pools/pool_list');
+	<% i += 1 %>
+//===========================================SMS===========================================//
+
+    <% if sms_active?%>
+	    settings_menu.add(<%= i %>, <%= i-46 %>, '<%= _('SMS') %>');
+	    <% i += 1 -%>
+      settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Users') %>', '<%= Web_Dir %>/sms/users');
+      <% i += 1 -%>
+      settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Providers') %>', '<%= Web_Dir %>/sms/providers');
+      <% i += 1 -%>
+      settings_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Lcr') %>', '<%= Web_Dir %>/sms/lcrs');
+      <% i += 1 -%>
+      settings_menu.add(<%= i %>, <%= i-4 %>, '<%= _('Mass_SMS') %>', '<%= Web_Dir %>/smsautodialer/user_campaigns');
+      <% i += 1 -%>
+	  <% else %>
+	    <% i += 5 -%>
+    <% end %>
+//===========================================CDR===========================================//
+
+
+
+
+    settings_menu.add(<%= i %>, <%= si %>, '<%= _('CDR') %>');
+    <% i += 1 -%>
+      <% if !accountant? || (accountant? && (session[:acc_statistics].to_i > 0 || session[:acc_provider].to_i > 0 || session[:acc_manage_provider].to_i > 0)) %>
+        <% if !accountant? || (accountant? && session[:acc_statistics].to_i > 0) %>
+          settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Active_calls') %>', '<%= Web_Dir %>/stats/active_calls');
+        <% end %>
+	      <% i += 1 -%>
+        <% if admin? %>
+          settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('graph') %>', '<%= Web_Dir %>/stats/active_calls_graph');
+        <% end %>
+        <% i += 1 -%>
+        <% if admin? || (accountant? && session[:acc_provider].to_i == 1) %>
+          settings_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Provider_Active_Calls') %>', '<%= Web_Dir %>/stats/provider_active_calls');
+        <% end %>
+        <% i += 1 -%>
+	    <% end %>
+      <% if !accountant? || (accountant? && session[:acc_statistics].to_i > 0) %>
+        settings_menu.add(<%= i %>, <%= i-4 %>, '<%= _('Last_calls') %>', '<%= Web_Dir %>/stats/last_calls_stats');
+      <% i += 1 -%>
+        settings_menu.add(<%= i %>, <%= i-5 %>, '<%= _('Local_Calls') %>', '<%= Web_Dir %>/stats/local_calls');
+        <% i += 1 -%>
+	    <% else %>
+        <% i += 2 -%>
+      <% end %>
+      <% if admin? %>
+        settings_menu.add(<%= i %>, <%= i-6 %>, '<%= _('Export_Import') %>');
+        <% i += 1 -%>
+        settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Export_Templates') %>', '<%= Web_Dir %>/cdr/export_templates');
+        <% i += 1 -%>
+        settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Auto_Export') %>', '<%= Web_Dir %>/cdr/automatic_export_list');
+        <% i += 1 -%>
+        settings_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Import_csv') %>', '<%= Web_Dir %>/cdr/import_csv');
+        <% i += 1 -%>
+        settings_menu.add(<%= i %>, <%= i-4 %>, '<%= _('Import_Templates') %>', '<%= Web_Dir %>/cdr/import_templates');
+        <% i += 1 -%>
+        settings_menu.add(<%= i %>, <%= i-5 %>, '<%= _('Disputes') %>', '<%= Web_Dir %>/cdr_disputes/list');
+        <% i += 1 -%>
+        settings_menu.add(<%= i %>, <%= i-6 %>, '<%= _('Rerating') %>', '<%= Web_Dir %>/cdr/rerating');
+        <% i += 1 -%>
+    	<% else %>
+        <% i += 7 -%>
+      <% end %>
+      <% if admin? || (accountant? && session[:acc_statistics].to_i > 0) %>
+        settings_menu.add(<%= i %>, <%= i-13 %>, '<%= _('Old_Calls') %>', '<%= Web_Dir %>/stats/old_calls_stats');
+        <% i += 1 -%>
+        <% if admin? %>
+          settings_menu.add(<%= i %>, <%= i-14 %>, '<%= _('Unloaded_Files') %>', '<%= Web_Dir %>/stats/files');
+          <% i += 1 -%>
+ 	       <% else %>
+           <% i += 2 -%>
+         <% end %>
+        <% end %>
+//===========================================Debugging===========================================//
+    settings_menu.add(<%= i %>, <%= si %>, '<%= _('Debugging') %>');
+      <% i += 1 -%>
+      settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Call_Tracing') %>', '<%= Web_Dir %>/functions/call_tracing');
+      <% i += 1 -%>
+      settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Integrity_Check') %>', '<%= Web_Dir %>/functions/integrity_check');
+      <% i += 1 %>
+      <% if !accountant? || (accountant? && (session[:acc_statistics].to_i > 0 || session[:acc_manage_dids_opt_1].to_i > 0 || (session[:fax_device_enabled] && session[:acc_statistics].to_i > 0))) %>
+        <% if admin? || session[:acc_action_log].to_i > 0 %>
+          settings_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Action_log') %>', '<%= Web_Dir %>/stats/action_log');
+        <% end %>
+        <% i += 1 %>
+        <% if !accountant? || (accountant? && session[:acc_statistics].to_i > 0) %>
+          settings_menu.add(<%= i %>, <%= i-4 %>, '<%= _('Search') %>', '<%= Web_Dir %>/stats/search');
+        <% end %>
+        <% i += 1 %>
+      <% end %>
+      settings_menu.add(<%= i %>, <%= i-5 %>, '<%= _('Monitorings') %>');
+      <% i += 1 %>
+      settings_menu.add(<%= i %>, <%= i-1  %>, '<%= _('Notification_Settings') %>');
+      <% i += 1 %>
+      settings_menu.add(<%= i %>, <%= i-1  %>, '<%= _('Alerts') %>', '<%= Web_Dir %>/alerts');
+      <% i += 1 %>
+      settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Contacts') %>', '<%= Web_Dir %>/alerts/contacts');
+      <% i += 1 %>
+      settings_menu.add(<%= i %>, <%= i-3 %>, '<%= _('schedules') %>', '<%= Web_Dir %>/alerts/schedules');
+      <% i += 1 %>
+      settings_menu.add(<%= i %>, <%= i-4 %>, '<%= _('Groups') %>', '<%= Web_Dir %>/alerts/groups');
+      <% i += 1 %>
+      <% if admin? %>
+        settings_menu.add(<%= i %>, <%= i-6 %>, '<%= _('Blocked_IPs') %>', '<%= Web_Dir %>/monitorings/blocked_ips');
+      <% end %>
+      <% i += 1 %>
+      settings_menu.add(<%= i %>, <%= i-7 %>, '<%= _('Blocked_Countries') %>', '<%= Web_Dir %>/monitorings/blocked_countries');
+      <% i += 1 %>
+      settings_menu.add(<%= i %>, <%= i-8 %>, '<%= _('Blocked_Numbers') %>', '<%= Web_Dir %>/monitorings/blocked_numbers');
+      <% i += 1 %>
+      <% if monitorings_addon_active? %>
+        <% if admin? %>
+          settings_menu.add(<%= i %>, <%= i-9 %>, '<%= _('Provider_Deviations') %>', '<%= Web_Dir %>/provider_deviations/list');
+        <% end %>
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-10 %>, '<%= _('Dynamic_Blacklisting') %>');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Settings') %>', '<%= Web_Dir %>/monitorings/settings');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('CallerIDs_src') %>', '<%= Web_Dir %>/caller_blacklistings/source_number_list');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-3 %>, '<%= _('SRC_Prefix_scores') %>', '<%= Web_Dir %>/caller_blacklistings/source_prefix_list');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-4 %>, '<%= _('Destination_dst') %>', '<%= Web_Dir %>/destination_blacklistings/destination_number_list');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-5  %>, '<%= _('DST_Prefix_scores') %>', '<%= Web_Dir %>/destination_blacklistings/destination_prefix_list');
+        <% i += 1 %>
+      <% end %>
+//===========================================PBX===========================================//
+    <% if ad_active_and_user_permissions || pbx_active? || rec_active? %>
+      settings_menu.add(<%= i %>, <%= si %>, '<%= _('PBX') %>');
+    <% end %>
+      <% i += 1 %>
+      <% if ad_active_and_user_permissions %>
+        settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Auto_Dialer') %>');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Auto_Dialer') %>', '<%= Web_Dir %>/autodialer/campaigns');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Campaign_Stats') %>', '<%= Web_Dir %>/autodialer/campaign_statistics');
+        <% i += 1 %>
+      <% else %>
+        <% i += 3 %>
+      <% end %>
+      <% if pbx_active? %>
+        settings_menu.add(<%= i %>, <%= i-4 %>, '<%= _('Pbx_functions') %>');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Pbx_functions') %>', '<%= Web_Dir %>/pbx_functions/list');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('External_DIDs') %>', '<%= Web_Dir %>/functions/pbx_functions');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Ring_Groups') %>', '<%= Web_Dir %>/ringgroups');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-4 %>, '<%= _('VoiceMail') %>', '<%= Web_Dir %>/functions/settings_vm');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-5 %>, '<%= _('PhoneBook') %>', '<%= Web_Dir %>/phonebooks/list');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-6 %>, '<%= _('Music_On_Hold') %>', '<%= Web_Dir %>/functions/mohs');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-7 %>, '<%= _('Queues') %>', '<%= Web_Dir %>/ast_queues/list');
+        <% i += 1 %>
+        <% if admin? %>
+          settings_menu.add(<%= 1000 %>, <%= i-1 %>, '<%= _('Log') %>', '<%= Web_Dir %>/ast_queues/log');
+        <% end %>
+        settings_menu.add(<%= i %>, <%= i-8 %>, '<%= _('Pbx_pools') %>', '<%= Web_Dir %>/pbx_functions/pbx_pools_list');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-9 %>, '<%= _('BLF') %>', '<%= Web_Dir %>/blf/list');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-10 %>, '<%= _('IVR') %>', '<%= Web_Dir %>/ivr');
+        <% i += 1 %>
+        settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Timeperiods') %>', '<%= Web_Dir %>/ivr_time_periods');
+        <% i += 1 %>
+      <% else %>
+  	    <% i += 12 %>
+      <% end %>
+    <% if rec_active? %>
+      <% if show_recordings? || admin? %>
+        settings_menu.add(<%= i %>, <%= i-16 %>, '<%= _('Recordings') %>', '<%= Web_Dir %>/recordings/recordings', '', '', '<%= Web_Dir %>/images/dtree/musicfolder.gif', '<%= Web_Dir %>/images/dtree/musicfolder.gif');
+        <% i += 1 %>
+          <% i += 1 %>
+          settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('users') %>', '<%= Web_Dir %>/recordings/list_users');
+          <% i += 1 %>
+          <% if admin? %>
+            settings_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Quality_Test') %>', '<%= Web_Dir %>/recordings/quality_test');
+            <% i += 1 %>
+          <% end %>
+      <% end %>
+    <% end %>
+        <% i += 1 %>
+//===========================================>FInance===========================================//
+
+
+
+    settings_menu.add(<%= i %>, <%= si %>, '<%= _('Finances') %>');
+      <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Credit_notes') %>', '<%= Web_Dir %>/credit_note/list');
+      <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Financial_statements') %>', '<%= Web_Dir %>/accounting/financial_statements');
+      <% i += 1 %>
+      <% if can_see_finances? %>
+    settings_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Finances') %>', '<%= Web_Dir %>/stats/users_finances');
+      <% i += 1 %>
+    <% end  %>
+
+    settings_menu.add(<%= i %>, <%= i-4 %>, '<%= _('First_activity') %>', '<%= Web_Dir %>/stats/first_activity');
+      <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-5 %>, '<%= _('Invoices') %>', '<%= Web_Dir %>/accounting/invoices');
+      <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-6 %>, '<%= _('Services') %>', '<%= Web_Dir %>/services/list');
+      <% i += 1 %>
+    settings_menu.add(<%= i %>, <%= i-7 %>, '<%= _('Payments') %>', '<%= Web_Dir %>/payments/list');
+      <% i += 1 %>
+      <% if can_see_finances? %>
+    settings_menu.add(<%= i %>, <%= i-8 %>, '<%= _('Profit') %>', '<%= Web_Dir %>/stats/profit');
+      <% i += 1 %>
+    <% end  %>
+
+    settings_menu.add(<%= i %>, <%= i-9 %>, '<%= _('Subscriptions') %>', '<%= Web_Dir %>/services/subscriptions');
+      <% i += 1 %>
+    <% if gateways_enabled_for(current_user) or admin? %>
+    settings_menu.add(<%= i %>, <%= i-10 %>, '<%= _('Vouchers') %>', '<%= Web_Dir %>/vouchers/vouchers');
+      <% i += 1 %>
+    <% end %>
+    $("settings_menu_div").innerHTML = settings_menu.toString();
+</script>

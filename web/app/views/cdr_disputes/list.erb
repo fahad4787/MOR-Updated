@@ -1,0 +1,66 @@
+<%= link_to b_add + _('New_CDR_Dispute'), action: :new if admin? || accountant_can_write?('manage_disputes') %>
+<br/><br/>
+
+<table class="maintable" width="75%">
+  <thead>
+    <tr>
+      <th style="min-width:30px;"><%= _('ID') %></th>
+      <th align="left"><%= "#{_('User')}/#{_('Provider')}" %></th>
+      <th><%= _('Period_start') %></th>
+      <th><%= _('Period_end') %></th>
+      <th><%= _('External_Time_Zone') %></th>
+      <th><%= _('External_Time_Shift') %></th>
+      <th align="right"><%= _('Total_Local_Calls') %></th>
+      <th align="right"><%= _('Total_External_Calls') %></th>
+      <th></th>
+      <% if admin? || accountant_can_write?('manage_disputes') %>
+      <th></th>
+      <% end %>
+    </tr>
+  </thead>
+  <tbody>
+    <% @disputes.each_with_index do |dispute, index| %>
+      <tr <%= tooltip(_('Dispute_information'), dispute.info) %> class="row<%= (index % 2 + 1) %>">
+        <td id="<%= dispute.id%>-id" align="center"><%= dispute.id %></td>
+        <td id="<%= dispute.id%>-user" align="left">
+          <%= dispute.direction.to_i.zero? ? nice_user(dispute.client_provider) : dispute.client_provider.try(:name) %>
+        </td>
+        <td id="<%= dispute.id%>-start" align="center"><%= nice_date_time(dispute.period_start, 0) %></td>
+        <td id="<%= dispute.id%>-end" align="center"><%= nice_date_time(dispute.period_end, 0) %></td>
+        <td id="<%= dispute.id%>-tz" align="center">
+          <% if dispute.done? %>
+            <%= "#{_('gmt')}#{dispute.time_zone >= 0 ? '+' : ''}" %>
+            <%= nice_time(dispute.time_zone, show_zero: true, time_format: '%H:%M:%S') %>
+          <% else %>
+            -
+          <% end %>
+        </td>
+        <td id="<%= dispute.id%>-time-shift" align="center">
+          <% if dispute.done? %>
+            <%= nice_time(dispute.time_shift, show_zero: true, time_format: @formatting[:time_format]) if dispute.completed? %>
+          <% else %>
+            -
+          <% end %>
+        </td>
+        <td id="<%= dispute.id%>-total-local" align="right"><%= dispute.completed? ? dispute.total_local : '-' %></td>
+        <td id="<%= dispute.id%>-total-external" align="right"><%= dispute.completed? ? dispute.total_external : '-' %></td>
+        <td id="<%= dispute.id%>-details" align="center">
+          <% if dispute.completed? %>
+            <%= link_to b_chart_bar, action: :report, id: dispute.id %>
+          <% else %>
+            <% if dispute.waiting? && (admin? || accountant_can_write?('manage_disputes')) %>
+              <%= link_to b_edit, action: :edit, id: dispute.id %>
+            <% else %>
+              <%= dispute.status.to_s.upcase %>
+            <% end %>
+          <% end %>
+        </td>
+        <% if admin? || accountant_can_write?('manage_disputes') %>
+          <td id="<%= dispute.id%>-delete" align="center">
+            <%= link_to b_delete, {action: :destroy, id: dispute.id}, {data: {confirm: _('are_you_sure')}, method: :post, id: "delete_link_#{dispute.id}"} %>
+          </td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

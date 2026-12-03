@@ -54,3 +54,26 @@ The old server was mostly idle. Its peaks came from Asterisk (calls), not from t
 |---|---|---|
 | 2026-12-03 | Import of `mordb.sql` (1.2 GB) into MySQL 8.4 in Docker | 2 min 47 s, 177 tables, 418 indexes, 3 triggers (all match the dump) |
 | 2026-12-03 | Peak-load analysis of 2.1 M calls | 29 s |
+| 2026-12-03 | Web pages, Rails 7.2, **production mode**, real data, logged in as admin (`scripts/smoke-pages.sh`, warm, 3 runs) | Login page 0.40 s; main 0.11 s; users list 0.65 s; devices (all) 0.61–0.78 s; tariffs 0.08 s; last calls 0.06 s. All under the 1 s target |
+| 2026-12-03 | Users list before/after removing per-row queries (Devices(N) count and PBX-user count now 1 query each) | 526 → 328 SQL queries; production 0.81–0.96 s → 0.65 s. Device counts checked identical against direct SQL for all 100 users on the page |
+| 2026-12-03 | Same pages in development mode (for reference only: per-query logging and code reloading make it 2–4× slower) | users 2.0 s, devices 1.5 s, others 0.3–0.5 s |
+| 2026-12-03 | Call statistics from MySQL instead of Elasticsearch (`web/lib/elasticsearch/es_mysql.rb`): 37 report queries, **one day** (2024-10-15, about 23,000 calls), no cache | All 35 date-limited reports 4–240 ms, the busiest (aggregates by destination group, user and provider) 534 ms |
+| 2026-12-03 | Same 37 reports, **20 days** (2024-10-01 to 20, 413,298 calls), no cache | Most 1.1–3.5 s; aggregates 8 s. Each pass over 400,000 calls costs about 1 s on this Mac |
+| 2026-12-03 | Index hint for date-range statistics (`FORCE INDEX` on the selective indexes: date, caller, unique id, DID) | Admin quick stats, 20 days: 4.7 s → 1.3 s; loss-making calls 3.5 s → 1.2 s; same totals. Without it MySQL merged two near-useless indexes (hang-up cause + reseller) |
+| 2026-12-03 | All-time reports (no date): Statistics → Resellers (2.1 M calls grouped by reseller and user), System stats | 1.7–2.3 s and 0.7 s. A 2-column index was tried: 1.7 s → 0.8 s; not kept, because it slows every call insert for a rarely used page |
+| 2026-12-03 | Pages in Chrome (development mode), 2024-10-15 | Profit and Calls per day under 1 s; System stats 2.0 s (all time); Last calls 2.1 s, of which statistics 0.14 s and drawing the call rows 1.8 s (about 1,000 repeated settings lookups) |
+| 2026-12-03 | Last calls, one day (2024-10-15, 100 rows per page): rows now load their devices, DIDs, providers, users and destinations in one query each, and read page-wide settings (time format, full caller ID, hidden digits) once | 1,100 → 68 SQL queries per page; development 2.1 s → 0.63–0.85 s; production 0.25–0.47 s (users list unchanged at 0.77 s). Page HTML compared before/after for 3 pages (15 Oct pages 1 and 7, 20 Oct): identical except the random security tokens. Chrome: 100 rows, no console errors |
+
+Notes on the web timings:
+- The old server's page times were never recorded, so there is no old number to compare yet. Remaining
+  cost on users/devices is page rendering (about 0.5 s of Ruby for 100 rows); database time is 20–70 ms.
+- Devices (all) still runs about 330 queries (provider and blocked-IP lookups per row); most hit the
+  per-request cache. Next candidate if it gets slower with more rows.
+
+Notes on the statistics timings:
+- Totals were checked equal to plain SQL: profit (calls, answered, revenue, provider cost, distinct
+  users), hang-up causes, Last calls totals and Calls per day, for one day and for 20 days.
+- The old server read these from Elasticsearch, which keeps its own pre-built copy of the calls. Its
+  times were not recorded. Ranges up to a few days are well under 1 s; month-long ranges take
+  1–8 s. If month-long statistics are used often, the fix is a small daily summary table kept up to
+  date as calls are written (same totals, read in milliseconds).

@@ -1,0 +1,108 @@
+<% acc_manage_tariffs = !accountant? || session[:acc_tariff_manage].to_i > 0 %>
+<b><%= _('DID') %>: <%= @did.did %></b>
+<br/>
+<br/>
+<b><%= _('Current_status') %>: <%= @did.status.capitalize %></b><br/>
+<br/>
+
+<% if did_not_free(@did) %>
+    <%= b_user + _('Assigned_to_user') %>: <%= @did.user.first_name + " " + @did.user.last_name %><br />
+<% end %>
+
+<% if @did.status != "free" and @did.dialplan %>
+    <%= _('Assigned_to_dial_plan') %>: <%= @did.dialplan.name %><br />
+<% end %>
+
+<% if @did.device %>
+    <%= b_device + _('Assigned_to_device') %>: <%= @did.device.device_type + "/" + @did.device.name %><br />
+<% end %>
+
+<% if @did.status == "closed" %>
+    <br/><%= _('Reserved_for_user_till') %>: <%= nice_date_time @did.closed_till %><br />
+<% end %>
+
+<br/> <br/>
+
+<br/> <br/> <br/>
+<b><%= _('DID_Provider_rate') %></b>. <%= _('DID_Provider_rate_explained') %>
+<hr/><br>
+<%= form_tag(action: :provider_rate_save, id: @did.id) do %>
+  <fieldset <%= 'disabled=disabled' unless acc_manage_tariffs %> style="border:none;">
+    <%= _('Tariff_by_CallerID') %>:
+    <%= select_tag('did[provider_tariff_id]', options_for_select([[_('None'), '0']] +
+        @tariffs.map { |tf| ["#{tf.name} (#{_(tf.purpose == 'provider' ? 'Provider' : 'Wholesale')})", tf.id] },
+        @dids.provider_tariff_id.to_i),
+        id: 'provider_tariff_id') %>
+    <%= submit_tag(_('Save_changes'), data: {disable_with: _('Processing..')}) %>
+    <br><br>
+    <%= radio_button_tag(:allow_call_reject_provider, 1, @did.allow_call_reject_provider.to_i == 1,
+        id: 'reject_if_not_in_tariff_provider', onclick: 'changeProviderRateSettings()') %>
+    <%= _('Reject_Call_If_Rate_is_not_found_in_the_Tariff') %><br>
+    <%= radio_button_tag(:allow_call_reject_provider, 0, @did.allow_call_reject_provider.to_i == 0,
+        id: 'apply_if_not_in_tariff_provider', onclick: 'changeProviderRateSettings()') %>
+    <%= _('Apply_Rates_below_If_Rate_is_not_found_in_the_Tariff') %>
+  </fieldset>
+<% end %>
+
+<%= render 'rate_details', :rate_list => @did_prov_rates_c, :rtype => '', :allow_edit => @allow_edit if @did_prov_rates_c and @did_prov_rates_c.size.to_i > 0 %>
+<%= render 'rate_details', :rate_list => @did_prov_rates_w, :rtype => 'WD', :allow_edit => @allow_edit if @did_prov_rates_w and @did_prov_rates_w.size.to_i > 0 %>
+<%= render 'rate_details', :rate_list => @did_prov_rates_f, :rtype => 'FD', :allow_edit => @allow_edit if @did_prov_rates_f and @did_prov_rates_f.size.to_i > 0 %>
+
+<br/> <br/> <br/>
+<b><%= _('DID_incoming_rate') %></b>. <%= _('DID_incoming_rate_explained') %>
+<hr/>
+
+<%= render 'rate_details', :rate_list => @did_incoming_rates_c, :rtype => '', :allow_edit => @allow_edit if @did_incoming_rates_c and @did_incoming_rates_c.size.to_i > 0 %>
+<%= render 'rate_details', :rate_list => @did_incoming_rates_w, :rtype => 'WD', :allow_edit => @allow_edit if @did_incoming_rates_w and @did_incoming_rates_w.size.to_i > 0 %>
+<%= render 'rate_details', :rate_list => @did_incoming_rates_f, :rtype => 'FD', :allow_edit => @allow_edit if @did_incoming_rates_f and @did_incoming_rates_f.size.to_i > 0 %>
+
+<br/> <br/> <br/>
+<b><%= _('DID_owner_rate') %></b>. <%= _('DID_owner_rate_explained') %>
+<hr/>
+
+<br/>
+
+<%= form_tag(action: :owner_rate_save, id: @did.id) do %>
+  <fieldset <%= 'disabled=disabled' unless acc_manage_tariffs %> style="border:none;">
+    <%= _('Tariff_by_CallerID') %>:
+    <%= select_tag('did[owner_tariff_id]', options_for_select([[_('None'), '0']] +
+        @tariffs.map { |tf| ["#{tf.name} (#{_(tf.purpose == 'provider' ? 'Provider' : 'Wholesale')})", tf.id] },
+        @dids.owner_tariff_id.to_i),
+        id: 'owner_tariff_id') %>
+    <%= submit_tag(_('Save_changes'), data: {disable_with: _('Processing..')}) %>
+    <br><br>
+    <%= radio_button_tag(:allow_call_reject, 1, @did.allow_call_reject.to_i == 1,
+        id: 'reject_if_not_in_tariff', onclick: 'changeDidRateSettings()') %>
+    <%= _('Reject_Call_If_Rate_is_not_found_in_the_Tariff') %><br>
+    <%= radio_button_tag(:allow_call_reject, 0, @did.allow_call_reject.to_i == 0,
+        id: 'apply_if_not_in_tariff', onclick: 'changeDidRateSettings()') %>
+    <%= _('Apply_Rates_below_If_Rate_is_not_found_in_the_Tariff') %>
+  </fieldset>
+<% end %>
+<br/>
+
+<%= render 'rate_details', :rate_list => @did_owner_rates_c, :rtype => '', :allow_edit => @allow_edit if @did_owner_rates_c and @did_owner_rates_c.size.to_i > 0 %>
+<%= render 'rate_details', :rate_list => @did_owner_rates_w, :rtype => 'WD', :allow_edit => @allow_edit if @did_owner_rates_w and @did_owner_rates_w.size.to_i > 0 %>
+<%= render 'rate_details', :rate_list => @did_owner_rates_f, :rtype => 'FD', :allow_edit => @allow_edit if @did_owner_rates_f and @did_owner_rates_f.size.to_i > 0 %>
+<br/><br/><br/><br/><br/><br/><br/><br/>
+<script type="text/javascript">
+  function changeDidRateSettings() {
+      var allow_call_reject = jQuery( "input[name=allow_call_reject]:checked" ).val();
+      var params = { 'id': "<%= @did.id %>", 'allow_call_reject': allow_call_reject };
+      jQuery.ajax({
+        type: "GET",
+        data: params,
+        dataType: 'json',
+        url: '<%= "#{Web_Dir}/did_rates/update_allow_call_reject" %>'
+      }).done(function() {
+
+      });
+  }
+  function changeProviderRateSettings() {
+    var allow_call_reject = jQuery("input[name=allow_call_reject_provider]:checked").val();
+    jQuery.get(
+      "<%= url_for(action: :update_allow_call_reject_provider, id: @did.id) %>" +
+      "?allow_call_reject_provider=" + encodeURIComponent(allow_call_reject)
+    );
+  }
+</script>

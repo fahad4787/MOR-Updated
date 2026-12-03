@@ -1,0 +1,77 @@
+<div align="left" class="nb">
+  <%= form_tag action: :faxes do %>
+      <table id="search_details" class="simple bordered" style="padding: 0 3px;">
+        <tr>
+          <td><%= _('From') %>:</td>
+          <td><%= select_date(Time.mktime(session[:year_from], session[:month_from], session[:day_from], session[:hour_from], session[:minute_from]), :end_year => Date.today.year+1, :prefix => "date_from", :use_month_numbers => false) %></td>
+            <td>
+              <%= (link_to b_cross + _('Clear_search'), action: 'faxes', clear: 1) if @options[:show_clear] %>
+            </td>
+        </tr>
+        <tr>
+          <td><%= _('Till') %>:</td>
+          <td><%= select_date(Time.mktime(session[:year_till], session[:month_till], session[:day_till], session[:hour_till], session[:minute_till]), :end_year => Date.today.year+1, :prefix => "date_till", :use_month_numbers => false) %></td>
+        </tr>
+        <tr>
+          <td><%= _('User') %>:</td>
+          <td>
+            <%= render('shared/live_search_field',
+               object: nice_user(@search_user),
+               object_id: @search_user ? @search_user.id : -1,
+               object_name: 'User',
+               action_url: {
+                controller: :users, action: :get_users_map,
+                options: {
+                  show_users_only: true,
+                  show_reseller_users: true,
+                  responsible_accountant_id:  accountant? && current_user.show_only_assigned_users == 1 ? current_user_id : nil
+                }
+            })%>
+          </td>
+        </tr>
+         <tr>
+          <td colspan="9">
+            <br/>
+            <%= submit_tag _('Search'), data: {disable_with: _('Processing..')} %>
+          </td>
+        </tr>
+      </table>
+  <% end %>
+</div>
+<br>
+<% unless @users.empty? %>
+    <table width="100%" class="maintable">
+      <tr>
+        <th align="left" width="25%"><%= nice_list_order('name', _('Name'), @options) %></th>
+        <th align="right" width="15%"><%= nice_list_order('received', _('Received'), @options) %></th>
+        <th align="right" width="15%"><%= nice_list_order('corrupted', _('Corrupted'), @options) %></th>
+        <th align="right" width="15%"><%= nice_list_order('mistaken', _('Mistaken'), @options) %></th>
+        <th align="right" width="15%"><%= nice_list_order('total', _('Total'), @options) %></th>
+        <th align="right" width="15%"><%= nice_list_order('size', _('Size_on_HDD'), @options) %></th>
+      </tr>
+      <% i = 0 %>
+      <% @users.each do |user| %>
+          <tr class="row<%= (i % 2 + 1).to_s %>">
+            <td id="name_<%= user.id %>" align="left">         <%= link_nice_user user %> </td>
+            <td id="received_<%= user.id %>" align="right">        <%= link_to user.good.to_i, action: :faxes_list, id: user.id, fstatus: "good" %> </td>
+            <td id="corrupted_<%= user.id %>" align="right">        <%= link_to user.pdf_size.to_i, action: :faxes_list, id: user.id, fstatus: "pdf_size_0" %> </td>
+            <td id="failed_<%= user.id %>" align="right">        <%= link_to user.no_tif.to_i, action: :faxes_list, id: user.id, fstatus: "no_tif" %> </td>
+            <td id="total_<%= user.id %>" align="right">        <%= link_to user.totals.to_i, action: :faxes_list, id: user.id %> </td>
+            <td id="size_on_hdd_<%= user.id %>" align="right">        <%= nice_number user.total_size.to_d / (1024 * 1024) %> </td>
+          </tr>
+          <% i += 1 %>
+      <% end %>
+      <tr>
+        <th align="left"><%= _('Total') %>:</th>
+        <th id="total_received" align="right"><%= @t_received %></th>
+        <th id="total_corrupted" align="right"><%= @t_corrupted %></th>
+        <th id="total_mistaken" align="right"><%= @t_mistaken %></th>
+        <th id="total_total" align="right"><%= @t_total %></th>
+        <th id="total_size_on_hdd" align="right"><%= nice_number @t_size_on_hdd %></th>
+      </tr>
+    </table>
+<% else %>
+    <%= _('No_data') %>
+<% end %>
+<br />
+<%= page_select_header(@options[:page], @total_pages, nil, @options) %>

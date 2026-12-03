@@ -1,0 +1,91 @@
+<table class="simple" width="450px">
+  <tr><td colspan="2" class="bottom_border"><b><%= _('General') %></b></td></tr>
+  <tr><td height="10"></td></tr>
+  <tr>
+    <td><%= _('LCR') %>:</div>
+    <td><%= f.select :lcr_id, options_for_select(lcrs, provider_deviation.lcr_id), {}, {style: 'width:180px'} %></td>
+  </tr>
+  <tr>
+    <td><%= _('Main_Provider') %>:</div>
+    <td id="provider-col"><%= f.select :provider_id, options_for_select(providers, provider_deviation.provider_id), {}, {style: 'width:180px', disabled: providers.empty?} %></td>
+  </tr>
+
+  <tr><td height="10"></td></tr>
+  <tr><td colspan="2" class="bottom_border"><b><%= _('Tolerated_Deviation') %></b></td></tr>
+  <tr><td height="10"></td></tr>
+  <tr>
+    <td><%= _('ASR') %>:</td>
+    <td>
+      <%= f.text_field :asr_deviation, class: 'input', maxlength: 20, style: 'width:70px' %>
+      &nbsp;%
+    </td>
+  </tr>
+  <tr>
+    <td><%= _('ACD') %>:</td>
+    <td>
+      <%= f.text_field :acd_deviation, class: 'input', maxlength: 20, style: 'width:70px' %>
+      &nbsp;%
+    </td>
+  </tr>
+
+  <tr><td height="10"></td></tr>
+  <tr><td colspan="2" class="bottom_border"><b><%= _('periodic_check') %></b></td></tr>
+  <tr><td height="10"></td></tr>
+
+  <tr>
+    <td><%= _('Check_every') %>:</td>
+    <td>
+      <%= f.text_field :check_period, class: 'input', maxlength: 20, style: 'width:70px' %>
+      &nbsp;<%= _('min') %>
+    </td>
+  </tr>
+  <tr>
+    <td><%= _('Check_last') %>:</td>
+    <td>
+      <%= f.text_field :check_since, class: 'input', maxlength: 20, style: 'width:70px' %>
+      &nbsp;<%= _('min') %>
+    </td>
+  </tr>
+
+  <tr><td height="10"></td></tr>
+  <tr><td colspan="2" class="bottom_border"><b><%= _('Reporting') %></b></td></tr>
+  <tr><td height="10"></td></tr>
+
+  <tr id="user-row">
+    <td><%= _('Report_to') %>:</div>
+    <td>
+      <%= render 'shared/live_search_field',
+            object: nice_user(provider_deviation.user),
+            object_id: provider_deviation.user_id,
+            object_name: 'User',
+            action_url: {
+              controller: :users, action: :get_users_map,
+              options: {
+                show_admin: true,
+                responsible_accountant_id: accountant_show_assigned_users? ? current_user_id : ''
+              }
+            },
+            style: {
+              class: 'input',
+              css: 'width:176px'
+            }
+      %>
+    </td>
+  </tr>
+  <tr>
+    <td><%= _('Email') %>:</div>
+    <td><%= f.select :email_id, options_for_select(emails, provider_deviation.email_id), {}, {style: 'width:180px'} %></td>
+  </tr>
+</table>
+
+<script type="text/javascript">
+  jQuery(document).ready(function ($) {
+    // Handles an LCR change and populates with active providers
+    $("#provider_deviation_lcr_id").on("change", function() {
+      $.get( "<%= Web_Dir %>/lcrs/active_providers/" + $(this).val() + "?select_name=provider_deviation[provider_id]",
+      function(data) {
+        $("#provider-col").html(data);
+      });
+    });
+  });
+</script>

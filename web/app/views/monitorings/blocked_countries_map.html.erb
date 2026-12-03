@@ -1,0 +1,43 @@
+<%= javascript_include_tag "jquery-1.8.3.min.js" %>
+
+<!-- GOOGLE CHARTS -->
+<%= javascript_include_tag 'google_charts/loader.js' %>
+<%= stylesheet_link_tag "application" %>
+
+<div id="blocked-countries-map"></div>
+
+<script type="text/javascript">
+  jQuery(document).ready(function ($) {
+    // Make the map resonsive (redraw on resize)
+    $(window).on('resize', drawMap);
+
+    google.charts.load('current', {'packages':['geochart']});
+    google.charts.setOnLoadCallback(drawMap);
+
+    // Callback after the map load
+    function drawMap() {
+      var dataTable = new google.visualization.DataTable();
+      var map_data = <%= raw @map_data %>;
+
+      dataTable.addColumn('string', 'Country');
+      dataTable.addColumn('number', 'Blocked');
+      dataTable.addColumn({type: 'string', role: 'tooltip'});
+      dataTable.addRows(map_data);
+
+      // Do not color the empty map
+      for (var i = 0; i < map_data.length; i++) {
+        if (map_data[i][1] === 1) break;
+      }
+
+      var options = {
+        colorAxis: { colors: ['#F5F5F5', map_data.length !== i ? '#F08C82' : '#F5F5F5'] },
+        legend: 'none',
+        width: '100%',
+        tooltip : { showTitle: false }
+      };
+
+      var chart = new google.visualization.GeoChart(document.getElementById('blocked-countries-map'));
+      chart.draw(dataTable, options);
+    }
+  });
+</script>
