@@ -1,6 +1,6 @@
 -- Local test data for call tests (scripts/test-call.sh). Ids from 900001 up, never used by real data.
 -- Safe to run again: it removes and re-adds its own rows. The phone password comes in as @test_secret.
---   test_caller (user)  -> device test_phone (registers, context mor_local)
+--   test_caller (prepaid user, balance 1.00, pays 0.02 per minute to 370) -> device test_phone (registers, context mor_local)
 --   LCR "TEST LCR"      -> provider "TEST SIPp provider" (device prov_test = SIPp container 172.30.0.20)
 --   provider tariff: prefix 370 (Lithuania) only, so 37060000001 routes and 4930... gets "no provider" (204)
 
@@ -36,7 +36,7 @@ INSERT INTO lcrproviders (lcr_id, provider_id, active, priority) VALUES (900001,
 
 INSERT INTO users (id, username, password, first_name, last_name, usertype, lcr_id, tariff_id, owner_id,
                    balance, postpaid, blocked)
-VALUES (900001, 'test_caller', SHA1(RANDOM_BYTES(16)), 'Test', 'Caller', 'user', 900001, 900002, 0, 100, 1, 0);
+VALUES (900001, 'test_caller', SHA1(RANDOM_BYTES(16)), 'Test', 'Caller', 'user', 900001, 900002, 0, 1, 0, 0);
 INSERT INTO devices (id, name, host, secret, context, extension, username, device_type, user_id,
                      allow, nat, `qualify`, dtmfmode, location_id, description)
 VALUES (900001, 'test_phone', 'dynamic', @test_secret, 'mor_local', '900001', 'test_phone', 'SIP', 900001,

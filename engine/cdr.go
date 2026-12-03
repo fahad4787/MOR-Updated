@@ -1,8 +1,8 @@
 package main
 
 // "cdr": called from the dial plan's hangup handler. Writes one row into `calls` in the same
-// format as the old app_mor and removes the call from `activecalls`.
-// Day 3: times, status, provider and user. Prices are filled in by the billing step (day 4).
+// format as the old app_mor, charges the user and the provider, and removes the call from
+// `activecalls`, all in one database transaction.
 
 import (
 	"math"
@@ -45,6 +45,8 @@ func (e *engine) handleCDR(s *agiSession) error {
 		startEpoch, _ = strconv.ParseFloat(s.arg(10), 64)
 		morHGC        = atoi64(s.arg(11))
 		origIP        = s.arg(12)
+		userBill, _   = parseBillRate(s.arg(13))
+		provBill, _   = parseBillRate(s.arg(14))
 	)
 	clid, _ := s.get("${CALLERID(all)}")
 	src, _ := s.get("${CALLERID(num)}")
@@ -86,24 +88,58 @@ func (e *engine) handleCDR(s *agiSession) error {
 		resellerID = ownerID
 	}
 
-	_, err := e.db.Exec(`INSERT INTO calls (calldate, clid, src, dst, duration, billsec, disposition, accountcode,
+	// Prices: billed seconds rounded up to the increment, at least the minimal time (old rule,
+	// checked on 300,000 old calls); price = rate x billed seconds / 60 + connection fee.
+	var uBill, pBill int
+	var uPrice, pPrice, uRate, pRate float64
+	if dialStatus == "ANSWER" {
+		uBill = billable(billsec, userBill.Inc, userBill.Min)
+		pBill = billable(billsec, provBill.Inc, provBill.Min)
+		uPrice, pPrice = userBill.price(uBill), provBill.price(pBill)
+	}
+	if userBill.Exch > 0 {
+		uRate = userBill.RateDefault()
+	}
+	if provBill.Exch > 0 {
+		pRate = provBill.RateDefault()
+	}
+
+	tx, err := e.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	_, err = tx.Exec(`INSERT INTO calls (calldate, clid, src, dst, duration, billsec, disposition, accountcode,
 	        uniqueid, src_device_id, dst_device_id, provider_id, provider_rate, provider_billsec, provider_price,
 	        user_id, user_rate, user_billsec, user_price, reseller_id, reseller_rate, reseller_billsec, reseller_price,
 	        prefix, callertype, hangupcause, server_id, localized_dst, channel, originator_ip, terminator_ip,
 	        real_duration, real_billsec, did_billsec, dst_user_id)
-	        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 0, ?, 0, ?, 0, ?, 0, ?, 0, 0, 0, '', 'Outside', ?, ?, ?, ?, ?, ?, ?, ?, 0, 0)`,
+	        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?, 'Outside', ?, ?, ?, ?, ?, ?, ?, ?, 0, 0)`,
 		start.Format("2006-01-02 15:04:05"), clid, src, dst, duration, billsec, disposition(dialStatus), strconv.FormatInt(deviceID, 10),
-		uniqueid, deviceID, providerID, billsec, userID, billsec, resellerID,
-		hgc, e.serverID, localized, channel, origIP, termIP, realDuration, realBillsec)
+		uniqueid, deviceID, providerID, pRate, pBill, pPrice, userID, uRate, uBill, uPrice, resellerID,
+		userBill.Prefix, hgc, e.serverID, localized, channel, origIP, termIP, realDuration, realBillsec)
 	if err != nil {
 		return err
 	}
-	if activeID > 0 {
-		if _, err := e.db.Exec("DELETE FROM activecalls WHERE id = ?", activeID); err != nil {
+	if uPrice != 0 && userID > 0 {
+		if _, err := tx.Exec("UPDATE users SET balance = balance - ? WHERE id = ?", uPrice, userID); err != nil {
 			return err
 		}
 	}
-	e.logf("cdr %s dev=%d dst=%s %s hgc=%d duration=%.3fs billsec=%.3fs provider=%d",
-		uniqueid, deviceID, dst, disposition(dialStatus), hgc, realDuration, realBillsec, providerID)
+	if pPrice != 0 && providerID > 0 {
+		if _, err := tx.Exec("UPDATE providers SET balance = balance + ? WHERE id = ?", pPrice, providerID); err != nil {
+			return err
+		}
+	}
+	if activeID > 0 {
+		if _, err := tx.Exec("DELETE FROM activecalls WHERE id = ?", activeID); err != nil {
+			return err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	e.logf("cdr %s dev=%d dst=%s %s hgc=%d duration=%.3fs billsec=%.3fs provider=%d user_price=%.6f (%ds) provider_price=%.6f (%ds)",
+		uniqueid, deviceID, dst, disposition(dialStatus), hgc, realDuration, realBillsec, providerID, uPrice, uBill, pPrice, pBill)
 	return nil
 }

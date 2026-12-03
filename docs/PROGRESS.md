@@ -18,19 +18,11 @@
 | 1 | Docker setup + MySQL 8 + import `mordb.sql` | ✅ Done | MySQL 8.4 on port 3307. Import takes 2 min 47 s; all 177 tables, 418 indexes and 3 triggers match |
 | 2 | Feature list from the database (`docs/FEATURES.md`) | ✅ Done | Also old peak load in `docs/PERFORMANCE.md`: 274 calls at once, 26 new calls per second |
 | 3 | Rails app copied to `web/` and upgraded to Rails 7.2 | 🟡 Needs your check | Starts on Ruby 3.3 + Rails 7.2; login, main, users, devices, tariffs, last calls load with real data in under 1 s. Please log in at http://localhost:3000 and click around (password: `MOR_TEST_ADMIN_PASSWORD` in `.env`, local copy only) |
-| 4 | Asterisk + PJSIP, softphone call works | 🟡 Needs your check | Asterisk 24.0 LTS + PJSIP in Docker, new call engine `engine/` routes calls. A test phone (SIPp) registered, called out through a pretend provider, and the call shows on Last calls. Please try a real softphone on this Mac (see Day 3 in the log) |
-| 5 | Simple call engine (balance, rate, limit, charge) | ⏳ Pending | |
+| 4 | Asterisk + PJSIP, softphone call works | ✅ Done | Asterisk 24.0 LTS + PJSIP in Docker, new call engine `engine/` routes calls. Owner's softphone on the Mac registered, called out through the pretend provider (33 s), and the call shows on Last calls |
+| 5 | Simple call engine (balance, rate, limit, charge) | ✅ Done | Calls are priced, charged and limited by balance; prices match 100,000 of 100,000 old calls; decision about 3 ms (target under 100 ms). Details in `docs/ENGINE.md` |
 
 ## Waiting on the owner
 
-- **Change the old server's database password.** While reading the old Asterisk config on Day 3, the
-  MySQL password from `etc/asterisk/res_config_mysql.conf` was shown once in the work session by
-  mistake. It was not saved in any project file, but please change it on the live server to be safe.
-- **Softphone test (Day 3).** Install any SIP softphone on this Mac (for example Zoiper or Linphone),
-  add an account: server `127.0.0.1`, port `5060`, UDP, username `test_phone`, password = the value of
-  `MOR_TEST_DEVICE_SECRET` in `.env`. Run `scripts/test-call.sh` once first (it loads the test
-  user and starts Asterisk). Dial `37060000001`: the pretend provider answers (silence), hang up after a
-  few seconds, then the call should appear on Last calls for today.
 - Which add-ons are still wanted? Calling cards, call shop, callback, resellers, SMS and recordings are
   switched on but have no data (see `docs/FEATURES.md`).
 - Optional: turn off automatic updates in Docker Desktop (Settings → Software updates). An update
@@ -110,3 +102,34 @@
   provider fail-over in a live call, caller hanging up while ringing, an unknown phone calling.
   New: `scripts/test-call.sh`, test data `db/fixtures/test_call_setup.sql` (ids 900001+), index script
   `db/migrations/001_engine_indexes.sql` (applied automatically by `scripts/import-dump.sh`).
+- 2026-12-03: Owner: no need to change the old server's database password (shown once by mistake on
+  Day 3). The old server and its database are only used for testing and will be deleted at the end.
+- 2026-12-03: Owner tested a real softphone on the Mac: registered as `test_phone`, called 37060000001,
+  talked 33 s. Checked in the database: `calls` row ANSWERED (16), 33 s, right user, device and
+  provider; no active call left behind; shown on Last calls. The caller name on Last calls is the name
+  set in the softphone, because the test device has no caller ID of its own.
+  The routing step took 65 ms on this first call after a quiet spell (2.5 ms median when warm); to be
+  looked at on Day 4.
+- 2026-12-04: Day 4. The call engine now does the money side, like the old one:
+  - finds the user's rate, works out how long the call may last from the balance, cuts the call off at
+    that time, and at hang-up takes the price off the user's balance and adds the provider's cost to
+    the provider (all in one database step, so a crash cannot charge half a call);
+  - refuses calls with the old codes: no money (211), money already used by the user's other calls
+    (212), too little for the minimum time (210), no rate (203), blocked destination (260), user or
+    phone call limit reached (220, 221), every provider dearer than the user's rate (224);
+  - every second, adds up what each user's running calls cost and hangs up all their calls when the
+    balance is used up (same as the old engine).
+  Found on the way: each customer dials their own code (for example `99666…`), and the old number
+  rule for that code also picks the tariff. That is why most customers paid 0.065 per minute (tariff
+  "MT PREMIUM") although their own tariff says 0.069. The new engine now does the same.
+  Checked: the last 100,000 real answered calls re-priced: rate, billed seconds and price the same as
+  the old system in all 100,000, for both the customer and the provider. 50,000 calls replayed through
+  routing: all the same. Live test calls: 4 s call charged 0.001333 at 0.02/min; balance 0.001 call cut
+  at 3 s and charged exactly 0.001; balance 0 refused (211); two calls at once on balance 0.002 both hung
+  up at 3.8 s by the balance check (balance ended at −0.0007, like the old server's slightly negative
+  balances); refused calls keep their user and number in call history. Decision time 3 ms median, 14 ms
+  for a whole call setup step right after a restart.
+  Not done (listed in `docs/ENGINE.md`): holding money while a call rings (the old "frozen balance";
+  the per-second check covers the same risk), retail tariffs (none in use), cleaning up active calls
+  after an Asterisk crash (needed before going live). Not checked: a real softphone call with the new
+  prices (the SIPp test phone was used).

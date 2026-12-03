@@ -27,9 +27,14 @@ type engine struct {
 	pjsipPath string
 	pjsipSum  [32]byte
 
-	stmtCaller   *sql.Stmt
-	stmtLocRules *sql.Stmt
-	stmtProvRule *sql.Stmt
+	stmtCaller     *sql.Stmt
+	stmtLocRules   *sql.Stmt
+	stmtProvRule   *sql.Stmt
+	stmtUserActive *sql.Stmt
+	stmtDevActive  *sql.Stmt
+	stmtTariff     *sql.Stmt
+
+	globalTimeout int // longest call in seconds (old mor.conf global_call_timeout)
 }
 
 func env(k, def string) string {
@@ -69,6 +74,8 @@ func openEngine() (*engine, error) {
 	}
 	e := &engine{db: db, serverID: 1, pjsipPath: env("PJSIP_CONF", "/etc/asterisk/generated/pjsip_mor.conf")}
 	fmt.Sscan(env("SERVER_ID", "1"), &e.serverID)
+	e.globalTimeout = 7200
+	fmt.Sscan(env("GLOBAL_CALL_TIMEOUT", "7200"), &e.globalTimeout)
 
 	prep := func(q string) *sql.Stmt {
 		if err != nil {
@@ -79,8 +86,17 @@ func openEngine() (*engine, error) {
 		return st
 	}
 	e.stmtCaller = prep(`SELECT d.user_id, IFNULL(u.owner_id,0), IFNULL(d.location_id,1), IFNULL(u.lcr_id,0),
-	        IFNULL(u.tariff_id,0), IFNULL(u.blocked,0)
-	      FROM devices d LEFT JOIN users u ON u.id = d.user_id WHERE d.id = ?`)
+	        IFNULL(u.tariff_id,0), IFNULL(u.blocked,0),
+	        IFNULL(u.balance,0), IFNULL(u.frozen_balance,0), IFNULL(u.credit,0), IFNULL(u.postpaid,0),
+	        IFNULL(u.allow_loss_calls,0), IFNULL(u.call_limit,0), IFNULL(d.call_limit,0), IFNULL(d.max_timeout,0),
+	        IFNULL(t.purpose,'')
+	      FROM devices d LEFT JOIN users u ON u.id = d.user_id LEFT JOIN tariffs t ON t.id = u.tariff_id
+	      WHERE d.id = ?`)
+	e.stmtUserActive = prep(`SELECT COUNT(*), IFNULL(SUM(IF(answer_time IS NULL, 0,
+	        user_rate * GREATEST(TIMESTAMPDIFF(SECOND, answer_time, UTC_TIMESTAMP()), 0) / 60)), 0)
+	      FROM activecalls WHERE user_id = ?`)
+	e.stmtDevActive = prep(`SELECT COUNT(*) FROM activecalls WHERE src_device_id = ?`)
+	e.stmtTariff = prep(`SELECT purpose FROM tariffs WHERE id = ?`)
 	e.stmtLocRules = prep(`SELECT location_id, IFNULL(cut,''), IFNULL(` + "`add`" + `,''), IFNULL(lcr_id,0), IFNULL(tariff_id,0)
 	      FROM locationrules
 	      WHERE enabled = 1 AND lr_type = 'dst' AND location_id IN (?, 1)
@@ -106,6 +122,8 @@ func (e *engine) serveConn(conn net.Conn) {
 		err = e.handleRoute(s)
 	case "cdr":
 		err = e.handleCDR(s)
+	case "answer":
+		err = e.handleAnswer(s)
 	default:
 		err = fmt.Errorf("unknown AGI script %q", s.script())
 	}
@@ -183,6 +201,11 @@ func main() {
 			log.Fatal(err)
 		}
 		go e.pjsipLoop()
+		period := 1.0
+		fmt.Sscan(env("BALANCE_CHECK_PERIOD", "1"), &period)
+		if period > 0 {
+			go e.balanceLoop(time.Duration(period * float64(time.Second)))
+		}
 		addr := env("AGI_LISTEN", ":4573")
 		ln, err := net.Listen("tcp", addr)
 		if err != nil {
@@ -212,8 +235,14 @@ func main() {
 			fmt.Sscan(os.Args[2], &n)
 		}
 		e.checkRoutes(n)
+	case "check-billing": // check-billing [n]: recompute old answered calls' billing, compare with stored values
+		n := 2000
+		if len(os.Args) > 2 {
+			fmt.Sscan(os.Args[2], &n)
+		}
+		e.checkBilling(n)
 	default:
-		log.Fatalf("unknown command %q (serve, gen-pjsip, bench-route, check-routes)", cmd)
+		log.Fatalf("unknown command %q (serve, gen-pjsip, bench-route, check-routes, check-billing)", cmd)
 	}
 }
 
@@ -223,7 +252,7 @@ func (e *engine) benchRoute(deviceID int64, dst string, times int) {
 	var err error
 	for i := 0; i < times; i++ {
 		t := time.Now()
-		if d, err = e.decide(deviceID, dst, time.Now().UTC()); err != nil {
+		if d, err = e.decide(deviceID, dst, time.Now().UTC(), false); err != nil {
 			log.Fatal(err)
 		}
 		all = append(all, time.Since(t))
@@ -233,7 +262,12 @@ func (e *engine) benchRoute(deviceID int64, dst string, times int) {
 	for _, r := range d.Routes {
 		names = append(names, fmt.Sprintf("%s (%s, rate %.5f)", r.ProviderName, r.DialString, r.Rate))
 	}
-	fmt.Printf("device %d dials %s -> %s, lcr %d, refused %d %s\nproviders: %s\n", deviceID, dst, d.Localized, d.LcrID, d.FailCode, d.FailWhy, strings.Join(names, "; "))
+	urate := "none"
+	if d.UserRate != nil {
+		urate = fmt.Sprintf("%.5f (prefix %s, increment %d s, minimum %d s)", d.UserRate.RateDefault(), d.UserRate.Prefix, d.UserRate.Inc, d.UserRate.Min)
+	}
+	fmt.Printf("device %d dials %s -> %s, lcr %d, refused %d %s\nuser rate: %s, call time limit %d s\nproviders: %s\n",
+		deviceID, dst, d.Localized, d.LcrID, d.FailCode, d.FailWhy, urate, d.Timeout, strings.Join(names, "; "))
 	fmt.Printf("%d runs: first %s, median %s, p95 %s, max %s\n", times, all[0], all[len(all)/2], all[len(all)*95/100], all[len(all)-1])
 }
 
@@ -267,7 +301,7 @@ func (e *engine) checkRoutes(n int) {
 	for _, r := range recs {
 		total++
 		t := time.Now()
-		d, err := e.decide(r.dev, strings.TrimPrefix(r.dst, "+"), r.when)
+		d, err := e.decide(r.dev, strings.TrimPrefix(r.dst, "+"), r.when, true)
 		times = append(times, time.Since(t))
 		if err != nil {
 			log.Fatal(err)

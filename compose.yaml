@@ -66,6 +66,8 @@ services:
       SERVER_ID: "1"
       AMI_HOST: asterisk:5038
       AMI_SECRET: ${AMI_SECRET:?set in .env}
+      GLOBAL_CALL_TIMEOUT: "7200"   # longest call in seconds (old mor.conf global_call_timeout)
+      BALANCE_CHECK_PERIOD: "1"     # seconds between balance checks of calls in progress (old balance_check_period)
     volumes:
       - asterisk-generated:/etc/asterisk/generated
     healthcheck:

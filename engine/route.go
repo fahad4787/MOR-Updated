@@ -16,9 +16,17 @@ import (
 
 // MOR's own hangup codes (table hangupcausecodes).
 const (
-	hgcUnknownCaller = 200
-	hgcUserBlocked   = 201
-	hgcNoProviders   = 204
+	hgcUnknownCaller   = 200
+	hgcUserBlocked     = 201
+	hgcNoUserRate      = 203 // no rate for this number in the user's tariff
+	hgcNoProviders     = 204
+	hgcBalanceTooShort = 210 // money left, but not enough for the shortest billable call
+	hgcLowBalance      = 211
+	hgcBalanceInUse    = 212 // the rest of the money is used by the user's other calls
+	hgcUserCallLimit   = 220
+	hgcDeviceCallLimit = 221
+	hgcLossCall        = 224 // every provider costs more than the user pays (loss calls not allowed)
+	hgcBlockedRate     = 260 // destination blocked in the user's tariff
 )
 
 type caller struct {
@@ -29,7 +37,17 @@ type caller struct {
 	LcrID      int64
 	TariffID   int64
 	Blocked    bool
+
+	Balance, Frozen, Credit float64
+	Postpaid, AllowLoss     bool
+	UserCallLimit           int
+	DevCallLimit            int
+	DevMaxTimeout           int
+	TariffPurpose           string
 }
+
+// unlimited: postpaid with credit -1 ("unlimited credit") has no balance check and no time limit.
+func (c *caller) unlimited() bool { return c.Postpaid && c.Credit == -1 }
 
 type locRule struct {
 	LocationID int64
@@ -44,18 +62,24 @@ type route struct {
 	Timeout      int
 	NextOn       string // DIALSTATUS values that move on to the next provider
 	Priority     int
-	Rate         float64
+	Rate         float64 // per minute, default currency
 	ProviderName string
+	Bill         billRate
+	MaxSecs      int // call time limit after answer (Dial S() option)
 }
 
 func (e *engine) lookupCaller(deviceID int64) (*caller, error) {
 	c := &caller{DeviceID: deviceID}
-	var blocked int
-	err := e.stmtCaller.QueryRow(deviceID).Scan(&c.UserID, &c.OwnerID, &c.LocationID, &c.LcrID, &c.TariffID, &blocked)
+	var blocked, postpaid, allowLoss int
+	err := e.stmtCaller.QueryRow(deviceID).Scan(&c.UserID, &c.OwnerID, &c.LocationID, &c.LcrID, &c.TariffID, &blocked,
+		&c.Balance, &c.Frozen, &c.Credit, &postpaid, &allowLoss, &c.UserCallLimit, &c.DevCallLimit, &c.DevMaxTimeout,
+		&c.TariffPurpose)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
 	c.Blocked = blocked == 1
+	c.Postpaid = postpaid == 1
+	c.AllowLoss = allowLoss == 1
 	return c, err
 }
 
@@ -126,19 +150,22 @@ func (e *engine) dayType(now time.Time) string {
 }
 
 // providers returns the LCR's providers that have a rate for this number, best first.
-func (e *engine) providers(lcrID int64, number string, now time.Time) ([]route, error) {
+// maxRate >= 0: skip providers dearer than the user's rate (old "loss calls not allowed");
+// skipped counts them.
+func (e *engine) providers(lcrID int64, number string, now time.Time, dayType string, maxRate float64) (out []route, skipped int, err error) {
 	var order string
 	var noFailover int
 	if err := e.db.QueryRow("SELECT `order`, no_failover FROM lcrs WHERE id = ?", lcrID).Scan(&order, &noFailover); err != nil {
 		if err == sql.ErrNoRows {
-			return nil, nil
+			return nil, 0, nil
 		}
-		return nil, err
+		return nil, 0, err
 	}
 	prefixes := prefixesOf(number)
 	q := `SELECT p.id, p.name, IFNULL(p.timeout,60), p.cut_a, IFNULL(p.add_a,''),
 	        IFNULL(p.interpret_noanswer_as_failed,0), IFNULL(p.interpret_busy_as_failed,0),
-	        lp.priority, IFNULL(d.name,''), r.prefix, rd.rate, IFNULL(rd.blocked,0), IFNULL(cur.exchange_rate,1)
+	        lp.priority, IFNULL(d.name,''), r.prefix, rd.rate, IFNULL(rd.blocked,0), IFNULL(cur.exchange_rate,1),
+	        IFNULL(rd.increment_s,1), IFNULL(rd.min_time,0), IFNULL(rd.connection_fee,0), IFNULL(d.max_timeout,0)
 	      FROM lcrproviders lp
 	      JOIN providers p ON p.id = lp.provider_id AND p.active = 1
 	      JOIN tariffs t ON t.id = p.tariff_id
@@ -150,15 +177,14 @@ func (e *engine) providers(lcrID int64, number string, now time.Time) ([]route, 
 	      LEFT JOIN currencies cur ON cur.name = t.currency
 	      WHERE lp.lcr_id = ? AND lp.active = 1
 	      ORDER BY LENGTH(r.prefix) DESC, r.effective_from DESC`
-	args := append(prefixes, e.dayType(now), now.Format("15:04:05"), lcrID)
+	args := append(prefixes, dayType, now.Format("15:04:05"), lcrID)
 	rows, err := e.db.Query(q, args...)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer rows.Close()
 
 	seen := map[int64]bool{}
-	var out []route
 	for rows.Next() {
 		var (
 			r              route
@@ -166,10 +192,11 @@ func (e *engine) providers(lcrID int64, number string, now time.Time) ([]route, 
 			addA, dev, pfx string
 			blocked        int
 			exch           float64
+			devMax         int
 		)
 		if err := rows.Scan(&r.ProviderID, &r.ProviderName, &r.Timeout, &cutA, &addA, &na, &busy,
-			&r.Priority, &dev, &pfx, &r.Rate, &blocked, &exch); err != nil {
-			return nil, err
+			&r.Priority, &dev, &pfx, &r.Rate, &blocked, &exch, &r.Bill.Inc, &r.Bill.Min, &r.Bill.CF, &devMax); err != nil {
+			return nil, 0, err
 		}
 		if seen[r.ProviderID] { // first row per provider = longest prefix (GROUP BY in the old query)
 			continue
@@ -178,12 +205,16 @@ func (e *engine) providers(lcrID int64, number string, now time.Time) ([]route, 
 		if blocked == 1 || dev == "" {
 			continue
 		}
-		if exch > 0 {
-			r.Rate /= exch
+		r.Bill.Prefix, r.Bill.Rate, r.Bill.Exch = pfx, r.Rate, exch
+		r.Rate = r.Bill.RateDefault()
+		r.MaxSecs = devMax
+		if maxRate >= 0 && r.Rate > maxRate {
+			skipped++
+			continue
 		}
 		num, err := e.providerNumber(r.ProviderID, number, cutA, addA)
 		if err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		r.DialString = fmt.Sprintf("PJSIP/%s@%s", num, dev)
 		next := []string{"CHANUNAVAIL", "CONGESTION"}
@@ -197,7 +228,7 @@ func (e *engine) providers(lcrID int64, number string, now time.Time) ([]route, 
 		out = append(out, r)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	switch order {
 	case "price":
@@ -208,7 +239,7 @@ func (e *engine) providers(lcrID int64, number string, now time.Time) ([]route, 
 	if noFailover == 1 && len(out) > 1 {
 		out = out[:1]
 	}
-	return out, nil
+	return out, skipped, nil
 }
 
 // providerNumber: provider's own number rewrite (cut_a/add_a) and its "dst" provider rules
@@ -240,13 +271,24 @@ type decision struct {
 	Caller    *caller
 	Localized string
 	LcrID     int64
+	TariffID  int64 // user tariff used for this call (a location rule can change it)
 	Routes    []route
-	FailCode  int // MOR hangup code when the call is refused, else 0
+	UserRate  *billRate
+	Timeout   int     // call time limit in seconds (before each provider's own limit)
+	Spent     float64 // cost so far of the user's other answered calls
+	FailCode  int     // MOR hangup code when the call is refused, else 0
 	FailWhy   string
 }
 
-// decide: who is calling, localisation, LCR and providers. Read-only (used by bench-route too).
-func (e *engine) decide(deviceID int64, dst string, now time.Time) (*decision, error) {
+func (d *decision) refuse(code int, why string) (*decision, error) {
+	d.FailCode, d.FailWhy = code, why
+	return d, nil
+}
+
+// decide: who is calling, limits, localisation, user rate, balance and time limit, LCR and
+// providers. Read-only (used by bench-route and check-routes too). With replay set (checking old
+// calls) the balance and call limits are skipped: today's balances say nothing about old calls.
+func (e *engine) decide(deviceID int64, dst string, now time.Time, replay bool) (*decision, error) {
 	d := &decision{Localized: dst}
 	c, err := e.lookupCaller(deviceID)
 	if err != nil {
@@ -254,13 +296,32 @@ func (e *engine) decide(deviceID int64, dst string, now time.Time) (*decision, e
 	}
 	d.Caller = c
 	if c == nil || c.UserID <= 0 {
-		d.FailCode, d.FailWhy = hgcUnknownCaller, "unknown caller"
-		return d, nil
+		return d.refuse(hgcUnknownCaller, "unknown caller")
 	}
 	if c.Blocked {
-		d.FailCode, d.FailWhy = hgcUserBlocked, "user blocked"
-		return d, nil
+		return d.refuse(hgcUserBlocked, "user blocked")
 	}
+
+	// The user's calls in progress: how many, and what the answered ones cost so far.
+	if !replay {
+		var active int
+		if err := e.stmtUserActive.QueryRow(c.UserID).Scan(&active, &d.Spent); err != nil {
+			return nil, err
+		}
+		if c.UserCallLimit > 0 && active >= c.UserCallLimit {
+			return d.refuse(hgcUserCallLimit, fmt.Sprintf("user call limit %d reached", c.UserCallLimit))
+		}
+		if c.DevCallLimit > 0 {
+			var devActive int
+			if err := e.stmtDevActive.QueryRow(c.DeviceID).Scan(&devActive); err != nil {
+				return nil, err
+			}
+			if devActive >= c.DevCallLimit {
+				return d.refuse(hgcDeviceCallLimit, fmt.Sprintf("device call limit %d reached", c.DevCallLimit))
+			}
+		}
+	}
+
 	localized, rule, err := e.localize(c, dst)
 	if err != nil {
 		return nil, err
@@ -270,8 +331,74 @@ func (e *engine) decide(deviceID int64, dst string, now time.Time) (*decision, e
 	if rule != nil && rule.LcrID > 0 {
 		d.LcrID = rule.LcrID
 	}
-	if d.Routes, err = e.providers(d.LcrID, localized, now); err != nil {
+	dt := e.dayType(now)
+
+	// User's tariff: a location rule can switch the call to another tariff (old engine: "Rereading
+	// user/device data based on tariff id"). This server uses that for per-customer dial codes.
+	d.TariffID = c.TariffID
+	purpose := c.TariffPurpose
+	if rule != nil && rule.TariffID > 0 && rule.TariffID != c.TariffID {
+		d.TariffID = rule.TariffID
+		if err := e.stmtTariff.QueryRow(d.TariffID).Scan(&purpose); err == sql.ErrNoRows {
+			return d.refuse(hgcNoUserRate, fmt.Sprintf("location rule tariff %d does not exist", d.TariffID))
+		} else if err != nil {
+			return nil, err
+		}
+	}
+	// Retail ("user") tariffs are not ported yet; wholesale and provider tariffs are both priced per minute.
+	if purpose == "user" {
+		return d.refuse(hgcNoUserRate, "user tariff is a retail tariff (not ported yet)")
+	}
+	if d.UserRate, err = e.userRate(d.TariffID, localized, now, dt); err != nil {
 		return nil, err
+	}
+	if d.UserRate == nil {
+		return d.refuse(hgcNoUserRate, "no rate for this number in the user's tariff")
+	}
+	if d.UserRate.Blocked {
+		return d.refuse(hgcBlockedRate, "destination blocked in the user's tariff")
+	}
+
+	// Balance and call time limit.
+	d.Timeout = e.globalTimeout
+	if !replay && !c.unlimited() {
+		avail := c.Balance - c.Frozen
+		if c.Postpaid {
+			avail += c.Credit
+		}
+		if avail <= 0 {
+			return d.refuse(hgcLowBalance, fmt.Sprintf("low balance (%.4f)", avail))
+		}
+		if avail-d.Spent <= 0 {
+			return d.refuse(hgcBalanceInUse, "balance used by the user's other calls")
+		}
+		if d.Timeout = callTimeLimit(avail-d.Spent, d.UserRate, e.globalTimeout); d.Timeout == 0 {
+			return d.refuse(hgcBalanceTooShort, "balance too low for the shortest billable call")
+		}
+	}
+	if c.DevMaxTimeout > 0 && c.DevMaxTimeout < d.Timeout {
+		d.Timeout = c.DevMaxTimeout
+	}
+
+	maxRate := -1.0
+	if !c.AllowLoss {
+		maxRate = d.UserRate.RateDefault()
+	}
+	routes, skipped, err := e.providers(d.LcrID, localized, now, dt, maxRate)
+	if err != nil {
+		return nil, err
+	}
+	for i := range routes {
+		if routes[i].MaxSecs <= 0 || routes[i].MaxSecs > d.Timeout {
+			routes[i].MaxSecs = d.Timeout
+		}
+	}
+	d.Routes = routes
+	if len(routes) == 0 && skipped > 0 {
+		return d.refuse(hgcLossCall, fmt.Sprintf("%d providers cost more than the user's rate", skipped))
+	}
+	if len(routes) == 0 {
+		return d.refuse(hgcNoProviders, "no provider for this number")
 	}
 	return d, nil
 }
@@ -281,31 +408,38 @@ func (e *engine) handleRoute(s *agiSession) error {
 	dst := strings.TrimPrefix(s.env["agi_extension"], "+")
 	deviceID, _ := strconv.ParseInt(s.env["agi_accountcode"], 10, 64)
 
-	d, err := e.decide(deviceID, dst, time.Now().UTC())
+	d, err := e.decide(deviceID, dst, time.Now().UTC(), false)
 	if err != nil {
 		return err
 	}
+	tDecide := time.Since(start)
 	if d.FailCode != 0 {
-		e.logf("route %s dev=%d dst=%s: %s (%d) in %s", s.env["agi_uniqueid"], deviceID, dst, d.FailWhy, d.FailCode, time.Since(start))
+		e.logf("route %s dev=%d dst=%s: %s (%d) in %s", s.env["agi_uniqueid"], deviceID, dst, d.FailWhy, d.FailCode, tDecide)
+		// Like the old engine, a refused call keeps its user, device and rewritten number in call history.
+		if c := d.Caller; c != nil {
+			_ = s.set("MOR_USER_ID", strconv.FormatInt(c.UserID, 10))
+			_ = s.set("MOR_OWNER_ID", strconv.FormatInt(c.OwnerID, 10))
+			_ = s.set("MOR_DEVICE_ID", strconv.FormatInt(c.DeviceID, 10))
+		}
+		if d.Localized != "" {
+			_ = s.set("MOR_LOCALIZED_DST", d.Localized)
+		}
 		_ = s.set("MOR_DIAL_COUNT", "0")
 		return s.set("MOR_HGC", strconv.Itoa(d.FailCode))
 	}
-	c, localized, lcrID, routes := d.Caller, d.Localized, d.LcrID, d.Routes
+	c, localized, lcrID, routes, ur := d.Caller, d.Localized, d.LcrID, d.Routes, d.UserRate
 
-	// Active calls screen: one row while the call is up, removed by "cdr".
-	firstProv := int64(0)
-	if len(routes) > 0 {
-		firstProv = routes[0].ProviderID
-	}
+	// Active calls screen and balance check: one row while the call is up, removed by "cdr".
 	res, err := e.db.Exec(`INSERT INTO activecalls (server_id, uniqueid, start_time, src, dst, src_device_id, channel,
-	        provider_id, user_id, owner_id, localized_dst, callerid_name)
-	        VALUES (?, ?, UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	        provider_id, user_id, owner_id, localized_dst, callerid_name, user_rate, prefix)
+	        VALUES (?, ?, UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		e.serverID, s.env["agi_uniqueid"], s.env["agi_callerid"], dst, c.DeviceID, s.env["agi_channel"],
-		firstProv, c.UserID, c.OwnerID, localized, s.env["agi_calleridname"])
+		routes[0].ProviderID, c.UserID, c.OwnerID, localized, s.env["agi_calleridname"], ur.RateDefault(), ur.Prefix)
 	if err != nil {
 		return err
 	}
 	activeID, _ := res.LastInsertId()
+	tInsert := time.Since(start)
 
 	vars := [][2]string{
 		{"MOR_USER_ID", strconv.FormatInt(c.UserID, 10)},
@@ -314,6 +448,7 @@ func (e *engine) handleRoute(s *agiSession) error {
 		{"MOR_DST", dst},
 		{"MOR_LOCALIZED_DST", localized},
 		{"MOR_ACTIVECALL_ID", strconv.FormatInt(activeID, 10)},
+		{"MOR_BILL", ur.encode()},
 		{"MOR_DIAL_COUNT", strconv.Itoa(len(routes))},
 	}
 	for i, r := range routes {
@@ -321,11 +456,10 @@ func (e *engine) handleRoute(s *agiSession) error {
 		vars = append(vars,
 			[2]string{"MOR_DIAL_" + n, r.DialString},
 			[2]string{"MOR_PROV_" + n, strconv.FormatInt(r.ProviderID, 10)},
+			[2]string{"MOR_PBILL_" + n, r.Bill.encode()},
 			[2]string{"MOR_TIMEOUT_" + n, strconv.Itoa(r.Timeout)},
+			[2]string{"MOR_MAXSEC_" + n, strconv.Itoa(r.MaxSecs)},
 			[2]string{"MOR_NEXT_ON_" + n, r.NextOn})
-	}
-	if len(routes) == 0 {
-		vars = append(vars, [2]string{"MOR_HGC", strconv.Itoa(hgcNoProviders)})
 	}
 	for _, v := range vars {
 		if err := s.set(v[0], v[1]); err != nil {
@@ -336,7 +470,8 @@ func (e *engine) handleRoute(s *agiSession) error {
 	for i, r := range routes {
 		names[i] = r.ProviderName
 	}
-	e.logf("route %s dev=%d user=%d dst=%s -> %s lcr=%d providers=[%s] in %s",
-		s.env["agi_uniqueid"], c.DeviceID, c.UserID, dst, localized, lcrID, strings.Join(names, ", "), time.Since(start))
+	e.logf("route %s dev=%d user=%d dst=%s -> %s lcr=%d rate=%g limit=%ds providers=[%s] in %s (decide %s, insert %s)",
+		s.env["agi_uniqueid"], c.DeviceID, c.UserID, dst, localized, lcrID, ur.RateDefault(), d.Timeout,
+		strings.Join(names, ", "), time.Since(start), tDecide, tInsert-tDecide)
 	return nil
 }

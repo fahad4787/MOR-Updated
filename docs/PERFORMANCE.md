@@ -66,6 +66,7 @@ The old server was mostly idle. Its peaks came from Asterisk (calls), not from t
 | 2026-12-03 | Call routing decision (engine `decide`: caller, location rules, LCR providers, rates), test call through Asterisk | Answered call 27 ms (first call, cold); refused call 7 ms |
 | 2026-12-03 | Replay of the last 50,000 real answered calls through the new routing (`mor-engine check-routes 50000`) | Same localised number, same first-choice provider and old provider in list: 50,000 / 50,000; 0 refused. Median 2.45 ms, p95 3.1 ms, max 147 ms (one outlier) |
 | 2026-12-03 | Same replay after the 4 new engine indexes (`db/migrations/001_engine_indexes.sql`: rates(tariff_id,prefix), locationrules, providerrules, days(date)) | 3,000 / 3,000 match, median 2.5 ms. EXPLAIN: every per-call query uses an index; `locationrules` still reads its 122 rows (nearly all are location 1), which is correct and under 1 ms |
+| 2026-12-03 | Real softphone call from the Mac (whole route step: decision + `activecalls` insert + AGI replies) | 65 ms on the first call after about 17 min idle; `bench-route` right after: median 2.5 ms, p95 6.2 ms, max 23 ms. Under 100 ms, but the cold first call is to be investigated on Day 4 |
 
 Notes on the web timings:
 - The old server's page times were never recorded, so there is no old number to compare yet. Remaining
@@ -87,3 +88,8 @@ Notes on the call timings:
   Day 4 load test.
 - Not measured yet: many calls at once (target 550 concurrent, 50 new calls per second). Planned with
   SIPp after Day 4, when balance checks and charging are in.
+| 2026-12-04 | Day 4 prices: re-price the last 100,000 real answered calls (`mor-engine check-billing 100000`), user rate found through the full routing decision | User and provider side: rate, billed seconds, price and prefix the same in 100,000 / 100,000 (first run without the location-rule tariff: rate the same in only 7,782 / 20,000) |
+| 2026-12-04 | Routing replay after Day 4 changes (balance, limits, loss check, rule tariff), `check-routes 50000` | 50,000 / 50,000 same number and first provider, 0 refused. Median 3.2 ms, p95 4.4 ms, max 111 ms (one outlier while the price check ran at the same time) |
+| 2026-12-04 | Whole route step in live test calls (decision incl. balance and call-limit queries + `activecalls` insert + AGI replies) | First call right after an engine restart 14 ms (decision 8.6 ms); warm 10–18 ms; refused for low balance 2.2 ms. The 65 ms seen on Day 3 did not come back; the engine's once-a-second balance check now keeps database connections warm |
+| 2026-12-04 | `bench-route` for a real customer code (device 75, location rule switches to tariff 5) | 500 runs: median 3 ms, p95 4 ms, max 7 ms |
+| 2026-12-04 | EXPLAIN of the new per-call queries: user's active calls and cost so far, device's active calls, rule tariff, user rate | All use an index (`activecalls.user_id_index`, new `src_device_id_index` from `db/migrations/002_billing_indexes.sql`, tariffs primary key, rates `tariff` index) |

@@ -14,6 +14,7 @@ web/config/master.key
 # Data
 *.sql
 !db/fixtures/*.sql
+!db/migrations/*.sql
 *.sql.gz
 db/data/
 recordings/
