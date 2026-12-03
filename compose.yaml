@@ -1,5 +1,6 @@
 # Local development stack for mor-next.
-# Day 1: MySQL 8.4 LTS. Rails (web) and Asterisk are added on days 2 and 3.
+# MySQL 8.4 LTS, memcached, Rails web (day 2), Asterisk 24 LTS + call engine (day 3).
+# Test-only SIPp containers start with: docker compose --profile test up -d
 name: mor-next
 
 services:
@@ -48,6 +49,86 @@ services:
       - ./web:/app
       - bundle:/bundle
 
+  # Call engine (engine/): routes and records calls for Asterisk (FastAGI) and writes the
+  # PJSIP config for phones and providers from the devices table.
+  engine:
+    build: ./engine
+    image: mor-next-engine
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_NAME: mor
+      DB_USER: mor
+      DB_PASSWORD: ${MYSQL_PASSWORD:?set in .env}
+      SERVER_ID: "1"
+      AMI_HOST: asterisk:5038
+      AMI_SECRET: ${AMI_SECRET:?set in .env}
+    volumes:
+      - asterisk-generated:/etc/asterisk/generated
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 4573 && test -f /etc/asterisk/generated/pjsip_mor.conf"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks:
+      default:
+      voip:
+        ipv4_address: 172.30.0.11
+
+  asterisk:
+    build:
+      context: ./docker/asterisk
+      args:
+        ASTERISK_VERSION: "24.0.0"
+    image: mor-next-asterisk:24.0.0
+    restart: unless-stopped
+    depends_on:
+      engine:
+        condition: service_healthy
+    volumes:
+      - ./asterisk:/etc/asterisk:ro
+      - asterisk-generated:/etc/asterisk/generated:ro
+    ports:
+      - "127.0.0.1:5060:5060/udp"                 # SIP, for a softphone on this Mac
+      - "127.0.0.1:10000-10099:10000-10099/udp"   # RTP (call audio)
+    networks:
+      voip:
+        ipv4_address: 172.30.0.10
+
+  # ---- test only (profile "test") ----
+  # Pretend provider: answers every call (no real provider account needed).
+  sipp-provider:
+    build: ./docker/sipp
+    image: mor-next-sipp
+    profiles: ["test"]
+    command: ["sipp", "-sn", "uas", "-i", "172.30.0.20", "-p", "5060", "-bg", "-trace_err"]
+    entrypoint: ["sh", "-c", "\"$$@\"; exec sleep infinity", "--"]  # sipp -bg exits 99 by design
+    networks:
+      voip:
+        ipv4_address: 172.30.0.20
+
+  # Test phone: scripts/test-call.sh runs SIPp scenarios from here.
+  sipp-phone:
+    image: mor-next-sipp
+    profiles: ["test"]
+    depends_on: [sipp-provider]
+    command: ["sleep", "infinity"]
+    volumes:
+      - ./docker/sipp/scenarios:/scenarios:ro
+    networks:
+      voip:
+        ipv4_address: 172.30.0.21
+
+networks:
+  voip:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
 volumes:
   mysql-data:
   bundle:
+  asterisk-generated:   # PJSIP and AMI config written by the engine (holds device passwords)

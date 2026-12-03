@@ -26,6 +26,12 @@ Needs from the owner: Docker Desktop running; `/usr` from the old server and `as
 4. Load test: simulate the old peak (and 2× that) with SIPp; call setup time and web page times must
    meet the targets in `docs/PERFORMANCE.md`.
 5. UX pass: every screen checked on desktop and phone, accessibility review, no console errors.
+   **Owner's request (2026-12-03): when everything else works, remind the owner and decide together
+   whether to update the frontend.** Today it is the old 2012-era interface: server-built Rails ERB pages
+   (933 templates), Prototype.js 1.7 + script.aculo.us, two jQuery versions (1.4.2 and 1.8.3), jQuery UI 1.8,
+   jqWidgets, one Flash chart (directions statistics, no longer works in browsers), plain CSS with table
+   layouts, not built for phones. Recommended: modernise in place with Hotwire and modern CSS, screen by
+   screen, same menus and fields. Alternative: a separate React frontend with an API (several times more work).
 6. Pilot with a few customers, then move over. The old server keeps running until then.
 
 ## Known changes from the old system

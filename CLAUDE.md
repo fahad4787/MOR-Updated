@@ -12,7 +12,8 @@ old code.
 | `reference/home/mor/` | Old web interface: Rails 4.1.5, about 164 controllers, 400 models, 2,000 views |
 | `reference/etc/asterisk/` | Old Asterisk 1.8.x config; dial plan in `extensions_mor*.conf` |
 | `reference/etc/mor/system.conf` | Old MOR core settings |
-| `reference/var/lib/asterisk/agi-bin/` | Old helper programs (16 of 18 are compiled binaries) |
+| `reference/var/lib/asterisk/agi-bin/` | Old helper programs (16 of 18 are compiled binaries; their C source is in `reference/mor2nd/usr/src/mor`) |
+| `reference/mor2nd/` | Old server's `/usr` (Asterisk 1.8.32.8, `app_mor.so`, `/usr/local/mor` programs, MOR install source) and `/root` |
 | `reference/mordb.sql` | 1.2 GB MySQL 5.6 dump, 177 tables (`calls` is about 1.2 GB of it) |
 | `web/` | New web interface (old Rails app, upgraded) |
 | `asterisk/` | New Asterisk 22 LTS + PJSIP config |
@@ -27,8 +28,11 @@ old code.
 | `docs/PLAN.md` | Roadmap and the 4-day prototype plan |
 | `docs/PROGRESS.md` | Status tracker: update it after every finished step |
 
-The old call engine (Asterisk module `app_mor.so`, called as `mor` in the dial plan) is **not** in
-the copy: `/usr` was not copied. The owner will provide `/usr` (and `asterisk -V`) later.
+`reference/mor2nd/` holds the old server's `/usr` and `/root` (added later). Asterisk is 1.8.32.8. The old
+call engine `usr/lib/asterisk/modules/app_mor.so` is there only as a compiled file: its source
+`app_mor.c` was never shipped (`usr/src/mor/mor_app/apps` says "APP NOT INCLUDED IN THIS TARBALL"). Source
+code for almost all other helpers is in `usr/src/mor` (AGI helpers, `x15/scripts/mor_invoices.c`, ...).
+`usr/local/rvm` is 1 GB and `usr/src` has old Asterisk builds: search narrowly.
 
 ## Target stack
 

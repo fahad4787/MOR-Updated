@@ -18,19 +18,25 @@
 | 1 | Docker setup + MySQL 8 + import `mordb.sql` | ✅ Done | MySQL 8.4 on port 3307. Import takes 2 min 47 s; all 177 tables, 418 indexes and 3 triggers match |
 | 2 | Feature list from the database (`docs/FEATURES.md`) | ✅ Done | Also old peak load in `docs/PERFORMANCE.md`: 274 calls at once, 26 new calls per second |
 | 3 | Rails app copied to `web/` and upgraded to Rails 7.2 | 🟡 Needs your check | Starts on Ruby 3.3 + Rails 7.2; login, main, users, devices, tariffs, last calls load with real data in under 1 s. Please log in at http://localhost:3000 and click around (password: `MOR_TEST_ADMIN_PASSWORD` in `.env`, local copy only) |
-| 4 | Asterisk 22 + PJSIP, softphone call works | ⏳ Pending | Needs `asterisk -V` and `/usr` from the old server |
+| 4 | Asterisk + PJSIP, softphone call works | 🟡 Needs your check | Asterisk 24.0 LTS + PJSIP in Docker, new call engine `engine/` routes calls. A test phone (SIPp) registered, called out through a pretend provider, and the call shows on Last calls. Please try a real softphone on this Mac (see Day 3 in the log) |
 | 5 | Simple call engine (balance, rate, limit, charge) | ⏳ Pending | |
 
 ## Waiting on the owner
 
+- **Change the old server's database password.** While reading the old Asterisk config on Day 3, the
+  MySQL password from `etc/asterisk/res_config_mysql.conf` was shown once in the work session by
+  mistake. It was not saved in any project file, but please change it on the live server to be safe.
+- **Softphone test (Day 3).** Install any SIP softphone on this Mac (for example Zoiper or Linphone),
+  add an account: server `127.0.0.1`, port `5060`, UDP, username `test_phone`, password = the value of
+  `MOR_TEST_DEVICE_SECRET` in `.env`. Run `scripts/test-call.sh` once first (it loads the test
+  user and starts Asterisk). Dial `37060000001`: the pretend provider answers (silence), hang up after a
+  few seconds, then the call should appear on Last calls for today.
 - Which add-ons are still wanted? Calling cards, call shop, callback, resellers, SMS and recordings are
   switched on but have no data (see `docs/FEATURES.md`).
 - Optional: turn off automatic updates in Docker Desktop (Settings → Software updates). An update
   restarted Docker in the middle of the first import.
 - Company logo: the setting `Logo_Picture` points to `logo/6060.jpeg`, but the file is `6060.jpg`
   (same on the old server, so the logo is missing there too). Fix the setting, or leave it?
-- Before day 3: `asterisk -V` and a copy of `/usr/lib/asterisk`, `/usr/lib64/asterisk`, `/usr/src`,
-  `/usr/local` from the old server.
 
 ## Log
 
@@ -78,3 +84,29 @@
   production mode (was over 2 s in development mode, now under 0.9 s). Checked: the page HTML is
   exactly the same as before on 3 test pages; Chrome shows 100 rows and no errors. Not checked: logged
   in as a reseller or accountant (only admin was tested; the code path is the same).
+- 2026-12-03: Received the old server's `/usr` and `/root` (`reference/mor2nd/`). Found: Asterisk 1.8.32.8;
+  the call engine `app_mor.so` (compiled only, no source; it contains 159 database queries we can read);
+  all 51 programs in `/usr/local/mor`, including `mor_invoices`; and C source code for the invoice
+  program and every AGI helper. Missing: the call engine's source `app_mor.c` (Kolmisoft never shipped it),
+  so the new call engine is written from its behaviour, its queries and the dial plan, as planned.
+- 2026-12-03: Owner: `root/mornew-db.sql` is not needed; the new system will start with its own new data.
+  The old `mordb.sql` copy stays only as test data, to check billing and speed against real calls.
+- 2026-12-03: Owner asked to be reminded about the frontend when everything else is done: decide then
+  whether to modernise the old 2012-era interface. Details and options in `docs/PLAN.md` (Part 2, step 5).
+- 2026-12-03: Day 3. Asterisk 24.0.0 LTS (built from source, PJSIP, `chan_sip` gone) and a new call
+  engine (`engine/`, a small Go program) run in Docker next to MySQL and the web app. The engine
+  replaces the closed `app_mor.so`: when a phone dials, it finds the caller, applies the location
+  rules (number rewriting), picks the providers from the user's LCR in price order with fail-over, and
+  writes the call into call history when it ends. It also builds Asterisk's phone and provider list
+  from the `devices` table every 10 seconds, so a device edited in the web interface works within
+  seconds, like before. Details and what is still missing: `docs/ENGINE.md`.
+  Checked: a test phone (SIPp) registered with username and password, called 37060000001 through a
+  pretend provider, talked 3 s and hung up: the `calls` row is ANSWERED with the right user, device,
+  provider and duration, the active call was cleared, and Chrome shows it on Last calls (no console
+  errors). A number with no route (4930123456) is refused with MOR's code 204 and also shows. Replayed
+  50,000 real answered calls from the old database through the new routing: same rewritten number,
+  same first-choice provider in 50,000 of 50,000. Routing decision: 2.5 ms median (target: well under
+  100 ms). Prices are still 0 (Day 4). Not checked yet: a real softphone (see "Waiting on the owner"),
+  provider fail-over in a live call, caller hanging up while ringing, an unknown phone calling.
+  New: `scripts/test-call.sh`, test data `db/fixtures/test_call_setup.sql` (ids 900001+), index script
+  `db/migrations/001_engine_indexes.sql` (applied automatically by `scripts/import-dump.sh`).

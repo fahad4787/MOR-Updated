@@ -13,6 +13,7 @@ web/config/master.key
 
 # Data
 *.sql
+!db/fixtures/*.sql
 *.sql.gz
 db/data/
 recordings/
@@ -32,3 +33,7 @@ node_modules/
 
 # Local analysis output
 db/analysis/
+
+# PJSIP/AMI config written by the call engine (holds device passwords)
+asterisk/generated/*
+!asterisk/generated/.gitkeep

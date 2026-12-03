@@ -63,6 +63,9 @@ The old server was mostly idle. Its peaks came from Asterisk (calls), not from t
 | 2026-12-03 | All-time reports (no date): Statistics → Resellers (2.1 M calls grouped by reseller and user), System stats | 1.7–2.3 s and 0.7 s. A 2-column index was tried: 1.7 s → 0.8 s; not kept, because it slows every call insert for a rarely used page |
 | 2026-12-03 | Pages in Chrome (development mode), 2024-10-15 | Profit and Calls per day under 1 s; System stats 2.0 s (all time); Last calls 2.1 s, of which statistics 0.14 s and drawing the call rows 1.8 s (about 1,000 repeated settings lookups) |
 | 2026-12-03 | Last calls, one day (2024-10-15, 100 rows per page): rows now load their devices, DIDs, providers, users and destinations in one query each, and read page-wide settings (time format, full caller ID, hidden digits) once | 1,100 → 68 SQL queries per page; development 2.1 s → 0.63–0.85 s; production 0.25–0.47 s (users list unchanged at 0.77 s). Page HTML compared before/after for 3 pages (15 Oct pages 1 and 7, 20 Oct): identical except the random security tokens. Chrome: 100 rows, no console errors |
+| 2026-12-03 | Call routing decision (engine `decide`: caller, location rules, LCR providers, rates), test call through Asterisk | Answered call 27 ms (first call, cold); refused call 7 ms |
+| 2026-12-03 | Replay of the last 50,000 real answered calls through the new routing (`mor-engine check-routes 50000`) | Same localised number, same first-choice provider and old provider in list: 50,000 / 50,000; 0 refused. Median 2.45 ms, p95 3.1 ms, max 147 ms (one outlier) |
+| 2026-12-03 | Same replay after the 4 new engine indexes (`db/migrations/001_engine_indexes.sql`: rates(tariff_id,prefix), locationrules, providerrules, days(date)) | 3,000 / 3,000 match, median 2.5 ms. EXPLAIN: every per-call query uses an index; `locationrules` still reads its 122 rows (nearly all are location 1), which is correct and under 1 ms |
 
 Notes on the web timings:
 - The old server's page times were never recorded, so there is no old number to compare yet. Remaining
@@ -77,3 +80,10 @@ Notes on the statistics timings:
   times were not recorded. Ranges up to a few days are well under 1 s; month-long ranges take
   1–8 s. If month-long statistics are used often, the fix is a small daily summary table kept up to
   date as calls are written (same totals, read in milliseconds).
+
+Notes on the call timings:
+- Target: call authorisation adds well under 100 ms. The routing decision takes about 2.5 ms; the
+  147 ms maximum was one query in 50,000 (likely MySQL flushing to disk on this Mac). Watch it in the
+  Day 4 load test.
+- Not measured yet: many calls at once (target 550 concurrent, 50 new calls per second). Planned with
+  SIPp after Day 4, when balance checks and charging are in.

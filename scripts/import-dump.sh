@@ -29,6 +29,12 @@ end=$(date +%s)
 sql -e "ALTER INSTANCE ENABLE INNODB REDO_LOG;"
 trap - EXIT
 
+# Changes on top of the old schema (new indexes, ...), in file-name order
+for m in db/migrations/*.sql; do
+  echo "$(date '+%F %T') applying $m" | tee -a "$LOG"
+  sql mor < "$m"
+done
+
 tables=$(sql -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='mor';")
 echo "$(date '+%F %T') done in $(( (end - start) / 60 )) min $(( (end - start) % 60 )) s; tables: $tables" | tee -a "$LOG"
 echo "IMPORT_FINISHED" >> "$LOG"
