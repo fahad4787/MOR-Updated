@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(docker ps:*)",
+      "Bash(docker compose ps:*)",
+      "Bash(docker compose logs:*)",
+      "Bash(docker images:*)",
+      "Bash(docker system df:*)",
+      "Bash(df -h:*)",
+      "Bash(ls:*)",
+      "Bash(wc:*)"
+    ],
+    "deny": [
+      "Edit(./reference/**)",
+      "Write(./reference/**)",
+      "Edit(//Applications/MAMP/htdocs/mor/**)",
+      "Write(//Applications/MAMP/htdocs/mor/**)",
+      "Read(./reference/etc/shadow*)",
+      "Read(./reference/etc/gshadow*)",
+      "Read(./reference/etc/ssh/*key*)",
+      "Read(./reference/etc/pki/**)",
+      "Read(//Applications/MAMP/htdocs/mor/etc/shadow*)",
+      "Read(//Applications/MAMP/htdocs/mor/etc/gshadow*)",
+      "Read(//Applications/MAMP/htdocs/mor/etc/ssh/*key*)",
+      "Read(//Applications/MAMP/htdocs/mor/etc/pki/**)"
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+[mysqld]
+# Same SQL behaviour as the old MySQL 5.6 server (it had no sql_mode set, so 5.6's default applied).
+# MOR's queries rely on it (loose GROUP BY, zero dates).
+sql_mode = NO_ENGINE_SUBSTITUTION
+
+# Old server settings that still apply
+skip-name-resolve
+innodb_file_per_table = 1
+max_allowed_packet = 512M
+
+# Memory: old server used 512M; Docker has about 8 GB here
+innodb_buffer_pool_size = 2G
+innodb_redo_log_capacity = 2G
+
+# Slow query log, tighter than the old 20 s so performance problems show up early
+slow_query_log = 1
+slow_query_log_file = /var/lib/mysql/slow.log
+long_query_time = 1
+
+# Local development only: faster bulk import.
+# Production must use innodb_flush_log_at_trx_commit = 1 and binary logging.
+innodb_flush_log_at_trx_commit = 2
+skip-log-bin
