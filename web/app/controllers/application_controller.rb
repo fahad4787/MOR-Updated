@@ -3266,6 +3266,12 @@ Variables: (Names marked with * are required)
   end
 
   def show_rec?
+    # asked once per row on user lists; the answer does not change during a request
+    return @show_rec if defined?(@show_rec)
+    @show_rec = show_rec_uncached?
+  end
+
+  def show_rec_uncached?
     return false unless (show_recordings? || admin?) && rec_active?
     if reseller?
       User.current.recording_enabled.to_i == 1

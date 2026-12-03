@@ -82,7 +82,7 @@ Run them with `docker compose exec engine mor-engine ...`. A full test call: `sc
 | Incoming calls from providers to DIDs | After the prototype |
 | PBX features: extensions between phones, feature codes (*52, *97 …), voicemail, IVR, queues | After the prototype |
 | LCR order by percent / priority (only price order is done), source-number provider rules | After the prototype |
-| Calls-per-second limits (per-user and per-phone call limits are done) | With the load test |
+| Calls-per-second limits (per-user and per-phone call limits are done) | Later; the load test (2026-12-04) showed the switch itself handles 100 calls/s |
 | G.729 codec (needs a licence-free codec module) | After the prototype |
 | Phone registration status written back to `devices` (web interface shows online/offline) | After the prototype |
 | NAT settings for a public server IP (now set for local Docker only) | Before going live |

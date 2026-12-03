@@ -1,0 +1,6 @@
+# Load test override: wider audio port range inside Docker (not published to the Mac; SIPp is on the
+# Docker network). Used by scripts/load-test.sh; a normal `docker compose up` keeps the small dev range.
+services:
+  asterisk:
+    volumes:
+      - ./docker/loadtest/rtp.conf:/etc/asterisk/rtp.conf:ro

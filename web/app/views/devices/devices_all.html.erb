@@ -83,7 +83,7 @@
     <% unless session[:usertype] == "accountant" && session[:acc_device_edit_opt_3] == 0 && session[:acc_device_edit_opt_4] == 0 %>
       <th id="calledid_header" align="left"> <%= ordered_list_header("devices.callerid", "cid", "CallerID", @options) %> </th>
     <% end %>
-    <% unless (session[:usertype] == 'accountant' && session[:acc_device_edit_opt_2] == 0) || Confline.get_value('Show_ip_in_device_list').to_i == 0 %>
+    <% unless (session[:usertype] == 'accountant' && session[:acc_device_edit_opt_2] == 0) || page_confline_value('Show_ip_in_device_list').to_i == 0 %>
       <th id="ip_header" align="left"> <%= ordered_list_header('devices.host', 'host', 'Hostanme/IP', @options) %> </th>
     <% end %>
     <% unless session[:usertype] == 'accountant' && session[:acc_device_manage].to_i == 0%>
@@ -114,7 +114,7 @@
         <td id="status_<%= device.id %>" align="center"> <%= device_reg_status(device.reg_status.to_s) %> </td>
         <td id="user_<%= device.id %>" class="<%= text_class %>"><%= link_nice_device_user(device) %></td>
         <td id="description_<%= device.id %>"class="<%= text_class %>">
-          <%= device.description %>&nbsp;<%= link_to(b_exclamation, {controller: :monitorings, action: :blocked_ips}, link_tooltip(_('Device_IP_is_blocked'), _('More_details_in_Monitorings_Blocked_IPs_page'))) if admin? && device.blocked_ip_status %>
+          <%= device.description %>&nbsp;<%= link_to(b_exclamation, {controller: :monitorings, action: :blocked_ips}, link_tooltip(_('Device_IP_is_blocked'), _('More_details_in_Monitorings_Blocked_IPs_page'))) if admin? && @blocked_device_ips.include?(device.ipaddr.to_s) %>
         </td>
 
         <% unless session[:usertype] == "accountant" && session[:acc_device_pin].to_i == 0 %>
@@ -145,7 +145,7 @@
         <% else %>
           <td id="calledid_<%= device.id %>" class="<%= text_class %>"><%= h device.callerid %></td>
         <% end %>
-        <% unless (session[:usertype] == 'accountant' && session[:acc_device_edit_opt_2] == 0) || Confline.get_value('Show_ip_in_device_list').to_i == 0 %>
+        <% unless (session[:usertype] == 'accountant' && session[:acc_device_edit_opt_2] == 0) || page_confline_value('Show_ip_in_device_list').to_i == 0 %>
            <td id="ip_<%= device.id %>" class="<%= text_class %>"><%= h device_ip_hostname(device) %></td>
         <% end %>
         <% unless session[:usertype] == 'accountant' && session[:acc_device_manage].to_i == 0%>

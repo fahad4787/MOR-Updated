@@ -1583,6 +1583,16 @@ class DevicesController < ApplicationController
                      .order(order_by)
                      .offset(session[:items_per_page] * (@options[:page] - 1))
                      .limit(session[:items_per_page])
+                     .preload(:provider, :user) # one query each instead of one per row
+
+    # blocked-IP warning icon: one query for the whole page instead of one per row
+    @blocked_device_ips = if admin?
+                            ips = @devices.map { |d| d.ipaddr.to_s }.uniq
+                            BlockedIP.joins('LEFT JOIN servers ON servers.id = blocked_ips.server_id')
+                                     .where(blocked_ip: ips, unblock: 0).distinct.pluck(:blocked_ip).map(&:to_s).to_set
+                          else
+                            Set.new
+                          end
 
     @options.delete(:order_by) if default && (!device_all_session || !device_all_session[:order_by])
     session[:devices_all_options] = @options

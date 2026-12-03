@@ -21,6 +21,12 @@
 | 4 | Asterisk + PJSIP, softphone call works | ✅ Done | Asterisk 24.0 LTS + PJSIP in Docker, new call engine `engine/` routes calls. Owner's softphone on the Mac registered, called out through the pretend provider (33 s), and the call shows on Last calls |
 | 5 | Simple call engine (balance, rate, limit, charge) | ✅ Done | Calls are priced, charged and limited by balance; prices match 100,000 of 100,000 old calls; decision about 3 ms (target under 100 ms). Details in `docs/ENGINE.md` |
 
+## After the prototype (Part 2 of `docs/PLAN.md`)
+
+| # | Step | Status | Notes |
+|---|---|---|---|
+| 4 | Load test | ✅ Done | Calls: 578 at once and 50 new calls per second with no failures (targets 550 and 50); also 4× the old peak. Web: users and devices lists now 0.3–0.75 s while 50 calls/s run (target 1 s; were 1.2–2.4 s) |
+
 ## Waiting on the owner
 
 - Which add-ons are still wanted? Calling cards, call shop, callback, resellers, SMS and recordings are
@@ -133,3 +139,29 @@
   the per-second check covers the same risk), retail tariffs (none in use), cleaning up active calls
   after an Asterisk crash (needed before going live). Not checked: a real softphone call with the new
   prices (the SIPp test phone was used).
+- 2026-12-04: Load test (`scripts/load-test.sh`). 50 test phones call through Asterisk and the new
+  engine to a pretend provider, with full password check, routing, balance check, call history and
+  charging on every call. Everything runs on this Mac.
+  - Old peak (26 new calls per second, 274 at once): 1,560 of 1,560 calls answered.
+  - Target (50 per second, 578 at once): 3,000 of 3,000. The engine's routing step took 13 ms
+    (median), 24 ms for the slowest 1 in 100 (target: well under 100 ms).
+  - Same, with all phones belonging to one customer: 3,000 of 3,000, balance correct.
+  - 4× the old peak (100 per second, 1,177 at once): 4,000 of 4,000. Setup gets slower (136 ms for
+    the slowest 1 in 20) because the laptop runs out of CPU.
+  - Every run: balances went down by exactly the sum of the call prices; no calls left hanging.
+  - Found: Asterisk only had 100 audio ports in the local setup (enough for about 25 calls). The load
+    test uses its own wider range (`docker/loadtest/`). The real server needs 10000–20000, as noted
+    in `asterisk/rtp.conf`.
+  - Found: while 50 calls per second run on the same laptop, the users list and devices list pages
+    take 1.2–2.4 s instead of 0.6–0.7 s (target 1 s). Other pages stay fast. Fixed, see next entry.
+  Not tested: audio (the pretend provider sends none), a real provider, and a separate server
+  (all numbers are from one laptop running everything at once). Details in `docs/PERFORMANCE.md`.
+- 2026-12-04: Users list and devices list made lighter. They rebuilt the same icons, words and
+  settings on each of their 100 rows, and the devices list asked the database 3 extra questions per row.
+  Now each is done once per page. The pages look exactly the same (the HTML is byte-for-byte equal).
+  - Users list: 370–550 ms → 180–225 ms to build; 327 → 29 database queries.
+  - Devices list: 380–520 ms → 140–265 ms; 391 → 23 queries.
+  - While 50 calls per second run: users 0.60–0.74 s (was 1.31–1.45 s), devices 0.31–0.50 s (was
+    1.22–2.40 s). Target 1 s: met. All 3,000 calls in that run went through.
+  - Checked in Chrome: both pages show 100 rows, no console errors.
+  - The icon and translation speed-ups apply to every page, not just these two.

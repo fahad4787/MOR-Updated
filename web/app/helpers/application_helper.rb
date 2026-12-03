@@ -7,6 +7,11 @@ module ApplicationHelper
   #      @nice_number_digits = nil
   #    end
 
+  # Confline value looked up once per page (lists call it on every row).
+  def page_confline_value(name)
+    (@_page_conflines ||= {}).fetch(name) { @_page_conflines[name] = Confline.get_value(name) }
+  end
+
   def tooltip(title, text)
     raw "onmouseover=\"Tip(\' #{text.to_s.gsub("'", '`').gsub('"', '&quot;')} \', WIDTH, -600, TITLE, '#{title}', TITLEBGCOLOR, '#494646', FADEIN, 200, FADEOUT, 200 )\" onmouseout = \"UnTip()\"".html_safe
   end
@@ -895,7 +900,7 @@ module ApplicationHelper
         credit = _('Unlimited')
       else
         exchange_rate = currency ? Currency.count_exchange_rate(user.currency.name, currency) : 1
-        credit = nice_number_n_digits(exchange_rate * user.credit, Confline.get_value('nice_number_digits').to_i)
+        credit = nice_number_n_digits(exchange_rate * user.credit, page_confline_value('nice_number_digits').to_i)
       end
     else
       credit = 0

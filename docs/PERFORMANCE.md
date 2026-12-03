@@ -86,10 +86,85 @@ Notes on the call timings:
 - Target: call authorisation adds well under 100 ms. The routing decision takes about 2.5 ms; the
   147 ms maximum was one query in 50,000 (likely MySQL flushing to disk on this Mac). Watch it in the
   Day 4 load test.
-- Not measured yet: many calls at once (target 550 concurrent, 50 new calls per second). Planned with
-  SIPp after Day 4, when balance checks and charging are in.
+- Many calls at once: measured in the load test below.
+### Day 4 measurements
+
+| Date | What | Result |
+|---|---|---|
 | 2026-12-04 | Day 4 prices: re-price the last 100,000 real answered calls (`mor-engine check-billing 100000`), user rate found through the full routing decision | User and provider side: rate, billed seconds, price and prefix the same in 100,000 / 100,000 (first run without the location-rule tariff: rate the same in only 7,782 / 20,000) |
 | 2026-12-04 | Routing replay after Day 4 changes (balance, limits, loss check, rule tariff), `check-routes 50000` | 50,000 / 50,000 same number and first provider, 0 refused. Median 3.2 ms, p95 4.4 ms, max 111 ms (one outlier while the price check ran at the same time) |
 | 2026-12-04 | Whole route step in live test calls (decision incl. balance and call-limit queries + `activecalls` insert + AGI replies) | First call right after an engine restart 14 ms (decision 8.6 ms); warm 10–18 ms; refused for low balance 2.2 ms. The 65 ms seen on Day 3 did not come back; the engine's once-a-second balance check now keeps database connections warm |
 | 2026-12-04 | `bench-route` for a real customer code (device 75, location rule switches to tariff 5) | 500 runs: median 3 ms, p95 4 ms, max 7 ms |
 | 2026-12-04 | EXPLAIN of the new per-call queries: user's active calls and cost so far, device's active calls, rule tariff, user rate | All use an index (`activecalls.user_id_index`, new `src_device_id_index` from `db/migrations/002_billing_indexes.sql`, tariffs primary key, rates `tariff` index) |
+
+## Load test (SIPp), 2026-12-04
+
+`scripts/load-test.sh RATE TALK_MS SECONDS`: 50 test phones (SIPp) call through Asterisk 24 and the
+engine to a pretend provider (SIPp) that answers every call. Each call is a full call: password
+challenge, routing decision, balance and call-limit checks, ringing, answer, talk, hang-up, call
+history row, and charging the user and the provider. Everything runs on this Mac (Docker: 12 CPUs,
+8 GB), so the phones, the provider, Asterisk and MySQL share one laptop.
+
+"Call setup" is what the phone sees: from sending the INVITE with its password to the 200 OK (it
+includes Asterisk, the engine and the provider answering). "Routing step" is the engine's whole AGI step
+(decision + `activecalls` row + replies to Asterisk). "Decision" is the engine's own work.
+
+| Test | Calls | Most at once | Failed | Call setup median / p95 / p99 / max | Routing step median / p95 / p99 | Decision median / p95 / max | Peak CPU (% of one core): Asterisk, engine, MySQL |
+|---|---|---|---|---|---|---|---|
+| Old peak: 26 calls/s, 10.5 s talk, 60 s | 1,560 | **274** | 0 | 23 / 37 / 50 / 152 ms | 8.7 / 15 / 22 ms | 4.6 / 7.7 / 20 ms | 136, 53, 61 |
+| **Target: 50 calls/s**, 11.5 s talk, 60 s | 3,000 | **578** | 0 | 32 / 45 / 54 / 76 ms | 13 / 20 / 24 ms | 6.9 / 10 / 22 ms | 262, 109, 126 |
+| Target, but all 50 phones belong to **one customer** (one balance) | 3,000 | 587 | 0 | 29 / 52 / 144 / 279 ms | 12 / 24 / 58 ms | 6.6 / 13 / 90 ms | 410, 173, 191 |
+| Stress: 100 calls/s (4× old peak), 40 s | 4,000 | **1,177** | 0 | 57 / 136 / 226 / 592 ms | 22 / 51 / 72 ms | 9.1 / 16 / 521 ms | 461, 151, 220 |
+
+Checked in every run: all calls ANSWERED in call history with the right length; the users' balances
+went down by exactly the sum of the call prices (difference below 0.0000001 over 3,000 calls); no
+active calls or Asterisk channels left afterwards; no engine errors.
+
+What it means:
+- **Targets met**: 578 calls at once (target 550), 50 new calls per second (target 50), engine routing
+  step 13 ms median and 24 ms p99 at 50 calls per second (target: well under 100 ms).
+- The new system handled 4× the old peak with no failed calls; setup time grows at that load (p95
+  136 ms) because the laptop runs out of CPU.
+- Slowest calls: they bunch in the same split-seconds, and MySQL's own timings show every per-call
+  query under 1 ms on average (slowest single one 16 ms). So the rare 100–500 ms calls are moments when
+  the whole Mac is busy, not a slow query. A real server runs only Asterisk + engine + MySQL.
+- Asterisk does most of the work (2.6 cores at 50 calls/s, about 0.5 GB memory). The old server's
+  Asterisk peaked at 1.6 cores (`server_loadstats`) at 274 calls; 1.4 cores here for the same load.
+- Web pages during the load (production mode, `scripts/smoke-pages.sh` on a second web server at port
+  3001 while 50 calls/s ran; 3 runs each). Main page 0.13–0.23 s, tariffs 0.13–0.22 s, last calls
+  0.11–0.14 s: fine. **Users list 1.31–1.45 s and devices list 1.22–2.40 s: over the 1 s target**
+  (0.59–0.74 s and 0.52–0.70 s with no calls). Their time is mostly Ruby building 100+ table rows,
+  which competes for CPU with Asterisk on this laptop. Calls were not affected (3,000 / 3,000, 585 at
+  once, routing step 17 ms median). Fixed the same day, see "Users and devices lists made lighter" below.
+- The pretend provider sends no audio, so this measures signalling, routing and billing, not audio
+  (each call does reserve audio ports; the test uses ports 10000–20000).
+
+## Users and devices lists made lighter, 2026-12-04
+
+Both pages built the same things again on every one of their 100 rows. Now each is built once per page.
+The HTML the browser gets is byte-for-byte the same as before (compared with the security tokens removed).
+
+| Change | Where |
+|---|---|
+| Each icon `<img>` tag (15 per user row, about 10 per device row) is built once per page. Building one meant an asset lookup plus a deprecation message with a stack trace, because the icons sit in `public/images` | `web/config/initializers/image_tag_page_cache.rb` |
+| Plain translations (`_('Edit')`) are kept in memory per language (not in development, where files change) | `web/config/initializers/i18n_wrap.rb` |
+| "Show recordings?" is worked out once per request, not once per row | `ApplicationController#show_rec?` |
+| Settings read on every row (`nice_number_digits`, `Show_ip_in_device_list`) are read once per page | `ApplicationHelper#page_confline_value` |
+| Users: tariff link uses the tariff already loaded with the user list, no per-row tariff query | `users/list.erb` |
+| Devices: users and providers are loaded in one query each (`preload`), and the blocked-IP warning uses one query for the page instead of one per device | `DevicesController#devices_all` |
+
+Measured in production mode (port 3001, 5 runs each from inside the app; `scripts/smoke-pages.sh` for
+the full request from outside):
+
+| Page | Before: page build | After: page build | Before: SQL queries | After: SQL queries | While 50 calls/s run (smoke-pages, 6 runs) |
+|---|---|---|---|---|---|
+| Users list (100 users) | 370–550 ms | **180–225 ms** | 327 | 29 | before 1.31–1.45 s → **after 0.60–0.74 s** |
+| Devices list (100 devices) | 380–520 ms | **140–265 ms** | 391 | 23 | before 1.22–2.40 s → **after 0.31–0.50 s** |
+
+Both now meet the 1 s target while 50 new calls per second run on the same laptop. The calls in that run:
+3,000 of 3,000 answered, 589 at once, call setup median 47 ms / p99 134 ms, routing step median 21 ms /
+p99 60 ms, balances correct, nothing left hanging.
+
+Checked: the blocked-IP warning gives the same answer as the old per-row check for all 100 devices (tested
+with a temporary blocked IP that was rolled back, because the data has none). Both pages opened in Chrome
+(development server, port 3000) with 100 rows each and no console errors.

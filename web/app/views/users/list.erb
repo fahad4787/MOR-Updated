@@ -70,13 +70,13 @@
           <% if !accountant? %>
             <td id="tariff_<%= user.id %>" align="left" class="<%= text_class %>">
             <% unless user.usertype == 'accountant' || user.own_providers == 1 %>
-              <%= link_to user.tariff_name.to_s, controller: :tariffs, action: :rates_list, id: user.tariff.try(:id).to_s %>
+              <%= link_to user.tariff_name.to_s, controller: :tariffs, action: :rates_list, id: (user.tariff_name.nil? ? '' : user.tariff_id.to_s) %>
             <% end %>
             </td>
           <% end %>
           <% if can_see_finances? %>
             <td id="balance_<%= user.id %>" align="right" class="<%= text_class %>">
-              <%= nice_number_n_digits(user.balance, Confline.get_value('nice_number_digits').to_i) unless user.usertype == 'accountant' %>
+              <%= nice_number_n_digits(user.balance, page_confline_value('nice_number_digits').to_i) unless user.usertype == 'accountant' %>
             </td>
           <% end %>
           <%= render '/layouts/user_buttons', user: user %>
