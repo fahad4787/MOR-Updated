@@ -96,6 +96,7 @@ The engine also rebuilds Asterisk's PJSIP config from the `devices` table every 
 | `mor-engine bench-route <device_id> <number> [n]` | Time the routing decision, no call made |
 | `mor-engine check-routes [n]` | Replay the last n answered old calls and compare with the old choices (totals only) |
 | `mor-engine check-billing [n]` | Re-price the last n answered old calls and compare rate, billed seconds and price with the old ones |
+| `mor-engine check-billing-all [workers]` | Re-price every old call (outgoing and DID) and write each difference to the local table `billing_check_results` (recreated each run) |
 | `mor-engine check-did [n]` | Re-price old answered DID calls, compare with the old prices, and dry-run every active DID |
 | `mor-engine cleanup` | Remove active calls that Asterisk no longer has (also runs every minute in `serve`) |
 
@@ -144,5 +145,4 @@ Provider failures and hang-ups: `scripts/test-failover.sh [failover|nofailover|n
 | LCR order by percent (load sharing; no LCR uses it), source-number provider rules | After the prototype |
 | Calls-per-second limits (per-user and per-phone call limits are done) | Later; the load test (2026-12-04) showed the switch itself handles 100 calls/s |
 | G.729 codec (needs a licence-free codec module) | After the prototype |
-| Phone registration status written back to `devices` (web interface shows online/offline) | After the prototype |
 | NAT settings for a public server IP (now set for local Docker only) | Before going live |

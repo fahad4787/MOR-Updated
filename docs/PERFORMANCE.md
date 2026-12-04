@@ -255,3 +255,11 @@ Development mode, copy of the real data (387 invoices). Times from the browser.
 | Statement of account PDF, 4 months | — | 0.27 s |
 | Invoices list CSV, 387 invoices | — | before fix 925 ms (400 queries); after 240 ms (one query for users) |
 | All invoices as XLSX ZIP, 387 invoices | — | first time 62 s (each file is made once, as before); after that 0.42 s |
+
+### Full billing check, 2026-12-04
+
+| What | Result |
+|---|---|
+| `mor-engine check-billing-all 32`: every old call (1,502,336 outgoing + 8,496 DID) re-priced through the full routing decision | 41 min 21 s, about 350–380 calls/s with 32 workers. Limited by MySQL CPU on this Mac (about 8 small indexed queries per call, each under 1 ms). With 8 workers: about 120 calls/s |
+| Results | Provider price 100% the same; customer price 99.36% the same; DID prices 89.6% the same. All differences explained by settings changed after the calls (see `docs/PROGRESS.md`, 2026-12-04) |
+

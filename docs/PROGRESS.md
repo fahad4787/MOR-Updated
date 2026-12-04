@@ -27,6 +27,7 @@
 |---|---|---|---|
 | 1 | Full call engine | ✅ Done | Outgoing calls, calls to our numbers (DIDs), provider fail-over, caller hang-up, LCR priority order and time periods, clean-up after a crash. Prices same as old on 2,000 + 1,636 calls. Reseller pricing not needed (no resellers here). Smaller items left for later are listed in `docs/ENGINE.md` |
 | 2 | All web screens and helper programs | 🔵 In progress | All 206 admin pages (3 clicks deep) open without errors, with real data; no JavaScript errors on the main screens. Scheduled jobs, firewall, backup restore and invoice downloads built and tested (`docs/JOBS.md`); open: the never-used period invoice program and "Invoice XLSX as PDF" (owner to decide) |
+| 3 | Billing check | ✅ Done | Every old call re-priced (1,502,336 outgoing + 8,496 DID calls). Provider price the same in 100%. Customer price the same in 99.36%; every difference comes from settings changed after the call (a number rule added on 2024-09-30, old dial codes moved, DID prices edited on 2024-09-27, DIDs given to other customers), not from the new engine |
 | 4 | Load test | ✅ Done | Calls: 578 at once and 50 new calls per second with no failures (targets 550 and 50); also 4× the old peak. Web: users and devices lists now 0.3–0.75 s while 50 calls/s run (target 1 s; were 1.2–2.4 s) |
 
 ## Waiting on the owner
@@ -268,3 +269,25 @@
   - Other never-used background tasks (CDR rerating, dispute import, CDR template export) show
     "Not available yet" and change nothing. Checked in the browser: no console errors.
   - Not checked yet: load graphs and phone status on the real Ubuntu server.
+- 2026-12-04: Full billing check (Part 2, step 3). New command `mor-engine check-billing-all 32`
+  re-prices every old call (1.5 million, up to 2024-10-20) with today's settings and compares with
+  the price the old system stored. Took 41 minutes.
+  - Provider cost: the same on all 1,502,336 outgoing calls (total 40,956.25 both).
+  - Customer price: the same on 1,492,655 calls (99.36%). Total old 41,341.13, new 41,326.01.
+    The 9,681 different calls all come from settings that were changed after those calls:
+    - 9,476 calls of one device (user 144, device 237), 2024-09-25 to 2024-09-30 18:06: the old system
+      charged 0.069, today's setup charges 0.065. The old records themselves switch to 0.065 at
+      18:07 on 2024-09-30, so a number rule was added then.
+    - 205 calls of two devices (19 and 41) on 2024-07-15 and 2024-08-01 used dial codes 996781 and
+      996911. Today no number rule for those devices knows those codes (the 99678 rule now belongs to
+      another device), so there is no price for them today.
+  - DID calls: 7,616 of 8,496 the same (89.6%). The 880 different calls all happened before
+    2024-09-27 22:00. On 2024-09-27 between 20:18 and 22:36 the DID prices were edited (229 changes);
+    63 of the 64 DIDs involved had a price change after their last different call, and the 64th is
+    no longer in use. 113 calls went to DIDs that today belong to another customer or a dial plan.
+    The earlier check on all DID calls since 2024-10-05 was already 100% the same.
+  - So: no pricing difference caused by the new engine. The old system priced each call with the
+    settings of that moment; a check against older calls needs those old settings, which the
+    database does not keep.
+  - Results stay in the local test table `billing_check_results` for review (can be dropped).
+

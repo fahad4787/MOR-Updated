@@ -350,6 +350,12 @@ func main() {
 			fmt.Sscan(os.Args[2], &n)
 		}
 		e.checkBilling(n)
+	case "check-billing-all": // check-billing-all [workers]: price every old answered call again, save differences
+		w := 8
+		if len(os.Args) > 2 {
+			fmt.Sscan(os.Args[2], &w)
+		}
+		e.checkBillingAll(w)
 	case "cleanup": // remove active calls that Asterisk no longer has (also runs every minute in serve)
 		n, err := e.cleanupActive()
 		if err != nil {
@@ -378,7 +384,7 @@ func main() {
 		}
 		fmt.Printf("%s: %d not answered calls older than %s (%v)\n", mode, n, cutoff.Format("2006-01-02 15:04"), time.Since(start).Round(time.Millisecond))
 	default:
-		log.Fatalf("unknown command %q (serve, gen-pjsip, bench-route, check-routes, check-billing, check-did, cleanup, active-calls-data, delete-old-calls, archive-once, drop-temp-tables, peers, loadstats, firewall, firewall-once)", cmd)
+		log.Fatalf("unknown command %q (serve, gen-pjsip, bench-route, check-routes, check-billing, check-billing-all, check-did, cleanup, active-calls-data, delete-old-calls, archive-once, drop-temp-tables, peers, loadstats, firewall, firewall-once)", cmd)
 	}
 }
 
