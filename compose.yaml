@@ -66,6 +66,13 @@ services:
       DB_USER: mor
       DB_PASSWORD: ${MYSQL_PASSWORD:?set in .env}
       SERVER_ID: "1"
+      # Network settings written to Asterisk's SIP transport and RTP config (engine/pjsip.go).
+      # Live server: SIP_PUBLIC_ADDRESS = its public IP when it sits behind NAT (cloud server with a
+      # private address, or Docker port publishing); empty when the server has the public IP itself.
+      # Here: containers reach Asterisk directly, the Mac reaches it through 127.0.0.1.
+      SIP_PUBLIC_ADDRESS: ${SIP_PUBLIC_ADDRESS:-127.0.0.1}
+      SIP_LOCAL_NETS: ${SIP_LOCAL_NETS:-172.30.0.0/24,127.0.0.0/8}
+      RTP_PORTS: ${RTP_PORTS:-10000-10099}   # must match the Asterisk ports published below
       AMI_HOST: asterisk:5038
       AMI_SECRET: ${AMI_SECRET:?set in .env}
       GLOBAL_CALL_TIMEOUT: "7200"   # longest call in seconds (old mor.conf global_call_timeout)

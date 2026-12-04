@@ -219,7 +219,7 @@ users with "Generate invoice" on). Each has one line "Manual Payment" for that d
 (Billing -> Invoices -> Generate / Recalculate) was **never used**: no tasks for it in
 `background_tasks`, and its log only says "Waiting_tasks = 0" every minute.
 
-**Marked "not available" (owner, 2026-12-04).** Until `mor_invoices` is rebuilt, the Generate and
+**Marked "not available" (owner, 2026-12-04); rebuild later, after everything else (owner, 2026-12-05).** Until `mor_invoices` is rebuilt, the Generate and
 Recalculate pages stay in the menu but show a plain notice and the button is greyed out. Before,
 they created a task nobody would run and said "successfully created". Now nothing is created:
 - Generate invoices, Recalculate invoices, and the recalculate button on one invoice: show the
@@ -250,3 +250,4 @@ The old server turned the Excel file into a PDF with LibreOffice; the new web im
 LibreOffice (it would add about 300-400 MB). The simplified invoice PDF works. Left off for now:
 the owner may move the web frontend to React or another current stack later, and the PDF / Excel
 libraries (and whether LibreOffice is needed) will be chosen again then (owner, 2026-12-04).
+Decided 2026-12-05: stays off until the frontend update.

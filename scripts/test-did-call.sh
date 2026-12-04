@@ -10,6 +10,12 @@
 #   scripts/test-did-call.sh lowbalance      DID owner balance 0     -> 213
 #   scripts/test-did-call.sh limit           DID call limit reached  -> 219 (a fake call in progress)
 #   scripts/test-did-call.sh customer        a customer (test_phone) dials the DID: connected inside the switch
+#   scripts/test-did-call.sh ringgroup      the DID rings a "linear" ring group (40 s): test_phone first (offline,
+#                                            fails at once), then test_did_dest (its own ring time 30 s) answers
+#   scripts/test-did-call.sh ringall         same group as "ringall": both phones ring at once for 40 s
+#   scripts/test-did-call.sh ownerspent      the owner's other running calls already used the balance -> 213
+#   scripts/test-did-call.sh ownercut 30000  the owner's money runs out during the call: the every-second
+#                                            balance check hangs the DID call up after about 10 s
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
@@ -21,7 +27,7 @@ mysql_root() { docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mor-next-mysql
 
 echo "== test data ($CASE)"
 { printf "SET @test_secret = '%s';\n" "$MOR_TEST_DEVICE_SECRET"; cat db/fixtures/test_call_setup.sql db/fixtures/test_did_setup.sql; } | mysql_root
-mysql_root -e "DELETE FROM activecalls WHERE did_id = 900001"
+mysql_root -e "DELETE FROM activecalls WHERE did_id = 900001 OR uniqueid = 'test-owner'"
 case "$CASE" in
   answer|customer) ;;
   free)       mysql_root -e "UPDATE dids SET status = 'free' WHERE id = 900001" ;;
@@ -30,6 +36,20 @@ case "$CASE" in
   lowbalance) mysql_root -e "UPDATE users SET balance = 0 WHERE id = 900002" ;;
   limit)      mysql_root -e "UPDATE dids SET call_limit = 1 WHERE id = 900001;
                 INSERT INTO activecalls (server_id, uniqueid, start_time, did_id) VALUES (1, 'test-limit', UTC_TIMESTAMP(), 900001)" ;;
+  ringgroup|ringall)
+              mysql_root -e "INSERT INTO ringgroups (id, name, timeout, strategy, did_id, user_id, created_at, updated_at)
+                VALUES (900001, 'TEST ring group', 40, '$([ "$CASE" = ringgroup ] && echo linear || echo ringall)', 0, 900002, NOW(), NOW());
+                INSERT INTO ringgroups_devices (ringgroup_id, device_id, priority, created_at, updated_at)
+                VALUES (900001, 900001, 1, NOW(), NOW()), (900001, 900003, 2, NOW(), NOW());
+                INSERT INTO dialplans (id, name, dptype, data1, user_id) VALUES (900001, 'TEST ring group', 'ringgroup', '900001', 900002);
+                UPDATE dids SET device_id = 0, dialplan_id = 900001 WHERE id = 900001" ;;
+  # a pretend call of the owner's in progress (no channel), answered 60 s ago at 1.2/min: 1.2 spent of 1
+  ownerspent) mysql_root -e "INSERT INTO activecalls (server_id, uniqueid, start_time, answer_time, user_id, user_rate)
+                VALUES (1, 'test-owner', UTC_TIMESTAMP(), UTC_TIMESTAMP() - INTERVAL 60 SECOND, 900002, 1.2)" ;;
+  # same at 6/min (0.1 a second), counting from 8 s from now (about when the DID call starts):
+  # the owner's balance of 1 is used up about 10 s into the DID call
+  ownercut)   mysql_root -e "INSERT INTO activecalls (server_id, uniqueid, start_time, answer_time, user_id, user_rate)
+                VALUES (1, 'test-owner', UTC_TIMESTAMP(), UTC_TIMESTAMP() + INTERVAL 8 SECOND, 900002, 6)" ;;
   *) echo "unknown case $CASE"; exit 1 ;;
 esac
 
@@ -66,6 +86,10 @@ echo "== DID owner balance after the call (was 1, or 0 for lowbalance)"
 mysql_root -N -e "SELECT balance FROM users WHERE id = 900002"
 echo "== active calls left for the DID (should be none; 1 for the limit test)"
 mysql_root -N -e "SELECT COUNT(*) FROM activecalls WHERE did_id = 900001"
-mysql_root -e "DELETE FROM activecalls WHERE uniqueid = 'test-limit'"
+mysql_root -e "DELETE FROM activecalls WHERE uniqueid IN ('test-limit', 'test-owner')"
 echo "== engine log"
-docker compose logs --no-log-prefix --since 90s engine | grep -E "route|cdr" | tail -2
+docker compose logs --no-log-prefix --since 90s engine | grep -E "route|cdr|balance check" | tail -3
+if [ "$CASE" = ringgroup ] || [ "$CASE" = ringall ]; then
+  echo "== phones rung (Asterisk)"
+  docker compose logs --no-log-prefix --since 90s asterisk | grep -oE "Dial\(\"[^\"]*\", \"PJSIP/[^,]*,[0-9]*|Called PJSIP/[a-z_]*|PJSIP/[a-z_]*-[0-9a-f]* (answered|is busy|is circuit-busy)|Everyone is busy/congested" | sed 's/\x1b\[[0-9;]*m//g' | tail -8
+fi

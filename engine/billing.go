@@ -194,11 +194,16 @@ type overCall struct {
 // activecalls holds only the calls in progress (a few hundred at most), so a full scan is cheap.
 func (e *engine) usersOverBalance() ([]overCall, error) {
 	rows, err := e.db.Query(`SELECT u.id, S.spent, u.balance - u.frozen_balance + IF(u.postpaid = 1, u.credit, 0)
-	      FROM (SELECT user_id, SUM(user_rate * GREATEST(TIMESTAMPDIFF(SECOND, answer_time, UTC_TIMESTAMP()), 0) / 60) AS spent
-	            FROM activecalls WHERE server_id = ? AND answer_time IS NOT NULL AND user_rate > 0 GROUP BY user_id) S
+	      FROM (SELECT user_id, SUM(cost) AS spent FROM (
+	              SELECT user_id, user_rate * GREATEST(TIMESTAMPDIFF(SECOND, answer_time, UTC_TIMESTAMP()), 0) / 60 AS cost
+	              FROM activecalls WHERE server_id = ? AND answer_time IS NOT NULL AND user_rate > 0
+	              UNION ALL -- the DID owner pays for calls to the owner's DIDs
+	              SELECT dst_user_id, did_owner_rate * GREATEST(TIMESTAMPDIFF(SECOND, answer_time, UTC_TIMESTAMP()), 0) / 60
+	              FROM activecalls WHERE server_id = ? AND answer_time IS NOT NULL AND did_owner_rate > 0) C
+	            GROUP BY user_id) S
 	      JOIN users u ON u.id = S.user_id
 	      WHERE NOT (u.postpaid = 1 AND u.credit = -1)
-	        AND S.spent >= u.balance - u.frozen_balance + IF(u.postpaid = 1, u.credit, 0)`, e.serverID)
+	        AND S.spent >= u.balance - u.frozen_balance + IF(u.postpaid = 1, u.credit, 0)`, e.serverID, e.serverID)
 	if err != nil {
 		return nil, err
 	}
@@ -218,7 +223,9 @@ func (e *engine) usersOverBalance() ([]overCall, error) {
 	rows.Close()
 	var out []overCall
 	for _, x := range users {
-		r, err := e.db.Query("SELECT IFNULL(channel,''), IFNULL(uniqueid,'') FROM activecalls WHERE user_id = ?", x.id)
+		// the user's own calls, and calls to the user's DIDs that the user pays for
+		r, err := e.db.Query(`SELECT IFNULL(channel,''), IFNULL(uniqueid,'') FROM activecalls WHERE user_id = ?
+		      UNION SELECT IFNULL(channel,''), IFNULL(uniqueid,'') FROM activecalls WHERE dst_user_id = ? AND did_owner_rate > 0`, x.id, x.id)
 		if err != nil {
 			return nil, err
 		}

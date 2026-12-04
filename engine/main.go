@@ -100,8 +100,12 @@ func openEngine() (*engine, error) {
 	        IFNULL(t.purpose,'')
 	      FROM devices d LEFT JOIN users u ON u.id = d.user_id LEFT JOIN tariffs t ON t.id = u.tariff_id
 	      WHERE d.id = ?`)
+	// The user's own calls (count and cost so far), plus what calls to DIDs the user owns cost the
+	// user so far (did_owner_rate, index dst_user_id_index).
 	e.stmtUserActive = prep(`SELECT COUNT(*), IFNULL(SUM(IF(answer_time IS NULL, 0,
 	        user_rate * GREATEST(TIMESTAMPDIFF(SECOND, answer_time, UTC_TIMESTAMP()), 0) / 60)), 0)
+	        + (SELECT IFNULL(SUM(did_owner_rate * GREATEST(TIMESTAMPDIFF(SECOND, answer_time, UTC_TIMESTAMP()), 0) / 60), 0)
+	           FROM activecalls WHERE dst_user_id = ? AND answer_time IS NOT NULL AND did_owner_rate > 0)
 	      FROM activecalls WHERE user_id = ?`)
 	e.stmtDevActive = prep(`SELECT COUNT(*) FROM activecalls WHERE src_device_id = ?`)
 	e.stmtTariff = prep(`SELECT purpose FROM tariffs WHERE id = ?`)
@@ -244,6 +248,9 @@ func main() {
 	}
 	switch cmd {
 	case "gen-pjsip":
+		if err := e.writeNetworkConf(); err != nil {
+			log.Fatal(err)
+		}
 		if err := e.writeManagerConf(); err != nil {
 			log.Fatal(err)
 		}
@@ -259,6 +266,9 @@ func main() {
 			log.Fatal(err)
 		}
 	case "serve":
+		if err := e.writeNetworkConf(); err != nil {
+			log.Fatal(err)
+		}
 		if err := e.writeManagerConf(); err != nil {
 			log.Fatal(err)
 		}

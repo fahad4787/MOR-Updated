@@ -109,6 +109,18 @@ Notes on the call timings:
 | Live DID test call (whole route step) | 9.6–11.7 ms (decision 4.0–4.5 ms); refusals 1.0–3.2 ms |
 | EXPLAIN of the new per-call queries | `dids` by `did_index`, `didrates` by `did_index`, `devices` by `name_index`; new indexes `activecalls.did_id_index` (DID call limit) and `ringgroups_devices.ringgroup_id_index` (`db/migrations/003_did_indexes.sql`) |
 
+### Before-go-live call engine items, 2026-12-05
+
+DID owner's running calls in the balance check, ring group timing, public address settings.
+
+| What | Result |
+|---|---|
+| `bench-route` (500 runs, twice, old build vs new build, same minute): outgoing device 75 | old median 1.93 / 1.98 ms, new 1.96 / 1.99 ms |
+| `bench-route` provider → DID to a phone | old 1.85 / 1.86 ms, new 2.13 / 2.13 ms (one extra indexed query: the owner's running calls, only when the owner pays a DID rate) |
+| `bench-route` provider → DID to a ring group | old 2.56 / 2.50 ms, new 2.80 / 2.54 ms |
+| EXPLAIN of the changed queries (owner's running calls, per-second balance check) | `activecalls.user_id_index` and new `activecalls.dst_user_id_index` (`db/migrations/006_activecalls_did_owner_rate.sql`); no table scans |
+| Per-second balance check | still one query for all users per second; adds the owner's DID calls by index |
+
 ## Load test (SIPp), 2026-12-04
 
 `scripts/load-test.sh RATE TALK_MS SECONDS`: 50 test phones (SIPp) call through Asterisk 24 and the

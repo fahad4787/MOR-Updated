@@ -54,8 +54,9 @@ user −1), or from a customer who dials it. The engine (`engine/did.go`):
   call goes to the DID only when the DID is active; otherwise it routes out as a normal call;
 - refuses with the old codes: 226 (DID is free), 229 (reserved: no phone and no dial plan),
   237 (owner blocked), 219 (DID call limit reached), 213 (owner has no money for the owner rate);
-- rings the DID's phone, or its ring group: "ring all" rings every phone at once, the other
-  strategies ring the phones one after another (by priority);
+- rings the DID's phone, or its ring group, the same way as the old server: "linear" rings the
+  phones one after another (by priority), each for the ring group's full time; every other
+  strategy rings all phones at once. A phone never rings longer than its own timeout;
 - limits the call to what the owner's balance pays for, like an outgoing call.
 
 Prices, the same as the old engine (checked on all 1,636 answered DID calls since 2024-10-05, when
@@ -101,7 +102,7 @@ The engine also rebuilds Asterisk's PJSIP config from the `devices` table every 
 | `mor-engine cleanup` | Remove active calls that Asterisk no longer has (also runs every minute in `serve`) |
 
 Run them with `docker compose exec engine mor-engine ...`. A full test call: `scripts/test-call.sh [number] [talk_ms] [balance]`.
-A DID test call: `scripts/test-did-call.sh [answer|free|reserved|blocked|lowbalance|limit|customer]`.
+A DID test call: `scripts/test-did-call.sh [answer|free|reserved|blocked|lowbalance|limit|customer|ownerspent|ownercut|ringgroup|ringall]`.
 Provider failures and hang-ups: `scripts/test-failover.sh [failover|nofailover|noanswer|cancel|unknown|timeperiod|all]`.
 
 ## Checked
@@ -120,6 +121,12 @@ Provider failures and hang-ups: `scripts/test-failover.sh [failover|nofailover|n
   → NO ANSWER, cause 241, no charge; a provider calling a number that is not ours → cause 200; a
   phone with no account → rejected by Asterisk before the engine. LCR time period active now → the
   other LCR is used; moved to another weekday → the normal one. No active calls left after any test.
+- Before-go-live items (2026-12-05): a DID owner who already has running calls is refused (213)
+  when those calls have used up the balance (`ownerspent`); a DID call is hung up by the
+  per-second balance check when the owner's money runs out during the call (`ownercut`, cut at
+  11.6 s, billed normally). Ring group "linear": the offline phone fails, the next phone rings
+  for its own 30 s and answers; "ring all": both phones rung at once (`ringgroup`, `ringall`).
+  Public address settings: Asterisk shows the same transport and RTP settings as before.
 - Crash (2026-12-04): Asterisk killed (`docker kill`) during a call → its active call was removed
   82 s later by the clean-up; a real call 69 s long and a fresh row were kept.
 
@@ -138,11 +145,9 @@ Provider failures and hang-ups: `scripts/test-failover.sh [failover|nofailover|n
 | Frozen balance while a call rings (old `min_frozen` / `frozen_time`); the per-second balance check covers the same risk | Before going live, if wanted |
 | Old "70 s for ringing" safety cut on the time limit (not needed: the new limit starts at answer) | — |
 | Connection fee in the loss-call check (only per-minute rates are compared) | After the prototype |
-| Ring groups that ring phones one after another: each phone rings for the ring group's full time (old timing per phone not confirmed; 5 DIDs use it) | Check with a real call |
-| A DID owner's running calls are not in the per-second balance check (each call is still cut at the owner's time limit) | Before going live |
-| DID call forwarding and voicemail when no answer (call flows), other DID dial plan types (IVR, …): none active today except 4 forwards | With the PBX features |
+| DID call forwarding and voicemail when no answer (call flows), voicemail after a ring group phone does not answer (old server: 7 messages this way, last Feb 2025), other DID dial plan types (IVR, …): none active today except 4 forwards | With the PBX features |
 | PBX features: extensions between phones, feature codes (*52, *97 …), voicemail, IVR, queues | After the prototype |
 | LCR order by percent (load sharing; no LCR uses it), source-number provider rules | After the prototype |
 | Calls-per-second limits (per-user and per-phone call limits are done) | Later; the load test (2026-12-04) showed the switch itself handles 100 calls/s |
 | G.729 codec (needs a licence-free codec module) | After the prototype |
-| NAT settings for a public server IP (now set for local Docker only) | Before going live |
+| Public server address: set `SIP_PUBLIC_ADDRESS` (the server's public IP or name), `SIP_LOCAL_NETS` (the server's own networks) and `RTP_PORTS` (e.g. `10000-20000`, open in the firewall) in the engine's settings; the engine writes them into Asterisk's config at start. A change needs an Asterisk restart. The old server had its public IP directly, so it needed none | At go-live (settings only) |

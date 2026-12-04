@@ -26,7 +26,7 @@
 | # | Step | Status | Notes |
 |---|---|---|---|
 | 1 | Full call engine | ✅ Done | Outgoing calls, calls to our numbers (DIDs), provider fail-over, caller hang-up, LCR priority order and time periods, clean-up after a crash. Prices same as old on 2,000 + 1,636 calls. Reseller pricing not needed (no resellers here). Smaller items left for later are listed in `docs/ENGINE.md` |
-| 2 | All web screens and helper programs | 🔵 In progress | All 206 admin pages (3 clicks deep) open without errors, with real data; all 201 admin forms and 14 customer forms saved once with their own values, failures fixed (`scripts/check-forms.py`); no JavaScript errors on the main screens; every measured page under 1 s. Scheduled jobs, firewall, backup restore and invoice downloads built and tested (`docs/JOBS.md`); open: the never-used period invoice program and "Invoice XLSX as PDF" (owner to decide) |
+| 2 | All web screens and helper programs | ✅ Done | All 206 admin pages (3 clicks deep) open without errors, with real data; all 201 admin forms and 14 customer forms saved once with their own values, failures fixed (`scripts/check-forms.py`); no JavaScript errors on the main screens; every measured page under 1 s. Scheduled jobs, firewall, backup restore and invoice downloads built and tested (`docs/JOBS.md`); left for later (owner, 2026-12-05): the never-used period invoice program (after everything else) and "Invoice XLSX as PDF" (with the frontend update) |
 | 3 | Billing check | ✅ Done | Every old call re-priced (1,502,336 outgoing + 8,496 DID calls). Provider price the same in 100%. Customer price the same in 99.36%; every difference comes from settings changed after the call (a number rule added on 2024-09-30, old dial codes moved, DID prices edited on 2024-09-27, DIDs given to other customers), not from the new engine |
 | 4 | Load test | ✅ Done | Calls: 578 at once and 50 new calls per second with no failures (targets 550 and 50); also 4× the old peak. Web: users and devices lists now 0.3–0.75 s while 50 calls/s run (target 1 s; were 1.2–2.4 s) |
 | 5 | UX pass (screens work, no browser errors) | 🔵 In progress | All 304 admin pages and 38 customer pages opened in a real browser (Chrome, `scripts/check-browser.mjs`): no JavaScript errors left on pages people use. Owner (2026-12-05): layout, phone size and accessibility wait for the planned new frontend; findings kept below. Frontend stays the same as the old one for now so the owner's boss can review it; modernising in place (plan A–E in `docs/PLAN.md`) comes after that |
@@ -371,3 +371,22 @@
   fields, current tools, screen by screen), not a separate React frontend. Plan A–E in `docs/PLAN.md`.
 - 2026-12-05: Owner: keep the frontend the same as the old one for now, so the boss (who knows the old
   MOR) can review the project. The modernising plan waits until after that review.
+- 2026-12-05: Owner decided the two open invoice items, so step 2 is done:
+  - Period invoices (Billing -> Invoices -> Generate / Recalculate, program `mor_invoices`): never
+    used on the old server; rebuild later, after everything else. The pages keep their plain
+    "not available yet" notice. Invoices made with manual payments work as before.
+  - "Invoice XLSX as PDF": stays off until the frontend update (it needs LibreOffice, 300-400 MB).
+    The normal invoice PDF works.
+- 2026-12-05: Call engine items marked "before going live" (`docs/ENGINE.md`):
+  - A DID owner's running calls now count in the every-second balance check: when the owner
+    pays for incoming DID calls, a new call is refused if running calls have used the money, and a
+    running call is hung up when the money runs out. Tested with live test calls.
+  - Public server address (NAT): now settings (`SIP_PUBLIC_ADDRESS`, `SIP_LOCAL_NETS`,
+    `RTP_PORTS` in `compose.yaml`), no config file editing at go-live. Local values unchanged.
+  - Ring groups: checked the old rules in the old code and real data. "Linear" rings one phone
+    after another, each for the group's full time (as we did); every other strategy rings all
+    at once (we did that only for "ring all"; fixed, but all 12 non-linear groups are "ring all"
+    today, so nothing changes for them). Tested live both ways.
+  - Speed: routing the same as before (about 2 ms; DID calls +0.25 ms for one extra indexed
+    query). Billing unchanged. Not done: frozen balance while ringing (optional, the balance
+    check covers it); voicemail after an unanswered ring group (with the PBX features).

@@ -102,8 +102,11 @@ func endpointName(name string) string {
 	return n
 }
 
-// didRoutes: what to ring. A device, or a ring group (dial plan of type "ringgroup"):
-// "ringall" strategies ring every phone at once, the others ring them one after another.
+// didRoutes: what to ring. A device, or a ring group (dial plan of type "ringgroup").
+// Ring groups as the old web app wrote them to the dial plan (models/ringgroup.rb, extlines rows):
+// "linear" rings the phones one after another (by priority), each for the group's full time;
+// every other strategy rings all phones at once. Each phone also stops at its own ring time
+// (old mor_local: Dial(SIP/<phone>,<device timeout>) inside each ring group leg).
 func (e *engine) didRoutes(di *didInfo) ([]route, string, error) {
 	if di.DeviceID > 0 {
 		var name string
@@ -144,20 +147,26 @@ func (e *engine) didRoutes(di *didInfo) ([]route, string, error) {
 	if timeout <= 0 {
 		timeout = 60
 	}
-	rows, err := e.db.Query(`SELECT dv.name FROM ringgroups_devices rd JOIN devices dv ON dv.id = rd.device_id
+	rows, err := e.db.Query(`SELECT dv.name, IFNULL(dv.timeout,60) FROM ringgroups_devices rd JOIN devices dv ON dv.id = rd.device_id
 	      WHERE rd.ringgroup_id = ? ORDER BY rd.priority, rd.id`, atoi64(data1))
 	if err != nil {
 		return nil, "", err
 	}
 	defer rows.Close()
 	var eps []string
+	var times []int
 	for rows.Next() {
 		var name string
-		if err := rows.Scan(&name); err != nil {
+		var devTimeout int
+		if err := rows.Scan(&name, &devTimeout); err != nil {
 			return nil, "", err
 		}
 		if ep := endpointName(name); ep != "" {
 			eps = append(eps, "PJSIP/"+ep)
+			if devTimeout <= 0 || devTimeout > timeout {
+				devTimeout = timeout
+			}
+			times = append(times, devTimeout)
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -166,12 +175,12 @@ func (e *engine) didRoutes(di *didInfo) ([]route, string, error) {
 	if len(eps) == 0 {
 		return nil, "ring group has no phones", nil
 	}
-	if strings.HasPrefix(strategy, "ringall") {
+	if strategy != "linear" {
 		return []route{{DialString: strings.Join(eps, "&"), Timeout: timeout}}, "", nil
 	}
 	out := make([]route, len(eps))
 	for i, ep := range eps {
-		out[i] = route{DialString: ep, Timeout: timeout, NextOn: "CHANUNAVAIL-CONGESTION-NOANSWER-BUSY"}
+		out[i] = route{DialString: ep, Timeout: times[i], NextOn: "CHANUNAVAIL-CONGESTION-NOANSWER-BUSY"}
 	}
 	return out, "", nil
 }
@@ -213,6 +222,13 @@ func (e *engine) decideDID(d *decision, c *caller, di *didInfo, now time.Time, r
 		}
 		// The owner pays: the call may last only as long as the owner's money.
 		if di.OwnerPays && (di.Owner.Rate > 0 || di.Owner.CF > 0) && !di.OwnerUnlimited {
+			// minus what the owner's calls in progress (own calls and DID calls) cost so far
+			var n int
+			var spent float64
+			if err := e.stmtUserActive.QueryRow(di.OwnerID, di.OwnerID).Scan(&n, &spent); err != nil {
+				return nil, err
+			}
+			di.OwnerAvail -= spent
 			if di.OwnerAvail <= 0 {
 				return d.refuse(hgcDIDOwnerLowBalance, "low balance for DID owner")
 			}

@@ -317,7 +317,7 @@ func (e *engine) decide(deviceID int64, dst string, now time.Time, replay bool) 
 	// The user's calls in progress: how many, and what the answered ones cost so far.
 	if !replay {
 		var active int
-		if err := e.stmtUserActive.QueryRow(c.UserID).Scan(&active, &d.Spent); err != nil {
+		if err := e.stmtUserActive.QueryRow(c.UserID, c.UserID).Scan(&active, &d.Spent); err != nil {
 			return nil, err
 		}
 		if c.UserCallLimit > 0 && active >= c.UserCallLimit {
@@ -459,15 +459,19 @@ func (e *engine) handleRoute(s *agiSession) error {
 
 	// Active calls screen and balance check: one row while the call is up, removed by "cdr".
 	var didID, dstUserID, dstDeviceID int64
+	var didOwnerRate any // NULL unless a DID owner pays for the call while it runs
 	if di := d.DID; di != nil {
 		didID, dstUserID, dstDeviceID = di.ID, di.OwnerID, di.DeviceID
+		if di.OwnerPays && di.Owner.Rate > 0 && !di.OwnerUnlimited {
+			didOwnerRate = di.Owner.RateDefault()
+		}
 	}
 	res, err := e.db.Exec(`INSERT INTO activecalls (server_id, uniqueid, start_time, src, dst, src_device_id, channel,
-	        provider_id, user_id, owner_id, localized_dst, callerid_name, user_rate, prefix, did_id, dst_user_id, dst_device_id)
-	        VALUES (?, ?, UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	        provider_id, user_id, owner_id, localized_dst, callerid_name, user_rate, prefix, did_id, dst_user_id, dst_device_id, did_owner_rate)
+	        VALUES (?, ?, UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		e.serverID, s.env["agi_uniqueid"], s.env["agi_callerid"], dst, c.DeviceID, s.env["agi_channel"],
 		routes[0].ProviderID, c.UserID, c.OwnerID, localized, s.env["agi_calleridname"], ur.RateDefault(), ur.Prefix,
-		didID, dstUserID, dstDeviceID)
+		didID, dstUserID, dstDeviceID, didOwnerRate)
 	if err != nil {
 		return err
 	}
