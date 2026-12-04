@@ -4,7 +4,8 @@ class Application
 
   def self.change_separators(options, separator)
     options.map do |key, value|
-      value = value.to_s.try(:sub!, /[\,\.\;]/, separator)
+      # Changes the option strings in place, as before; Ruby 3 freezes some strings (false.to_s), so copy those.
+      value = (value.is_a?(String) && !value.frozen? ? value : value.to_s.dup).sub!(/[\,\.\;]/, separator)
     end
   end
 

@@ -412,7 +412,9 @@ class StatsController < ApplicationController
         options[:cdr_template_id] = params[:cdr_template_id] if params[:cdr_template_id].present?
         options[:hide_caller_id] = hide_callerid
 
-        if options[:cdr_template_id].present?
+        if options[:cdr_template_id].present? && !BackgroundTask.available?(7)
+          render(json: { data: 'not_available', message: _('Background_task_not_available') }) && (return false)
+        elsif options[:cdr_template_id].present?
           cdr_export_emails = emails_for_cdr_export(params)
           options[:export_email] = cdr_export_emails
           cdr_export_emails.present? ? Call.last_calls_csv(options) : cdr_export_emails = 'failed'
@@ -954,7 +956,7 @@ in before filter : user (:find_user_from_id_or_session, :authorize_user)
 
     ###### Generate PDF ########
     pdf = Prawn::Document.new(size: 'A4', layout: :portrait)
-    pdf.font("#{Prawn::BASEDIR}/data/fonts/DejaVuSans.ttf")
+    pdf.font(MOR_PDF_FONT)
 
     pdf.text("#{_('CDR_Records')}: #{user.first_name} #{user.last_name}", {left: 40, size: 16})
     pdf.text(_('Period') + ": " + date_from + "  -  " + date_till, {left: 40, size: 10})
@@ -1452,10 +1454,10 @@ in before filter : user (:find_user_from_id_or_session, :authorize_user)
 
     pdf = Prawn::Document.new(size: 'A4', layout: :portrait)
     pdf.font_families.update('arial' => {
-        bold: "#{Prawn::BASEDIR}/data/fonts/Arialb.ttf",
-        italic: "#{Prawn::BASEDIR}/data/fonts/Ariali.ttf",
-        bold_italic: "#{Prawn::BASEDIR}/data/fonts/Arialbi.ttf",
-        normal: "#{Prawn::BASEDIR}/data/fonts/Arial.ttf"})
+        bold: "#{MOR_PDF_FONT_DIR}/Arialb.ttf",
+        italic: "#{MOR_PDF_FONT_DIR}/Ariali.ttf",
+        bold_italic: "#{MOR_PDF_FONT_DIR}/Arialbi.ttf",
+        normal: "#{MOR_PDF_FONT_DIR}/Arial.ttf"})
 
     pdf.text(_('PROFIT_REPORT'), {left: 40, size: 14, style: :bold})
     pdf.text(_('Time_period') + ': ' + session_from_date.to_s + ' - ' + session_till_date.to_s,

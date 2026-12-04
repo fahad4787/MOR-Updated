@@ -1668,10 +1668,10 @@ class DevicesController < ApplicationController
     @user = device_user if admin? || accountant?
 
     device_id = @device.id
-    @before_call_cfs = Callflow.where(cf_type: 'before_call', device_id: device_id).order(:priority)
-    @no_answer_cfs = Callflow.where(cf_type: 'no_answer', device_id: device_id).order(:priority)
-    @busy_cfs = Callflow.where(cf_type: 'busy', device_id: device_id).order(:priority)
-    @failed_cfs = Callflow.where(cf_type: 'failed', device_id: device_id).order(:priority)
+    @before_call_cfs = Callflow.where(cf_type: 'before_call', device_id: device_id).order(:priority).to_a
+    @no_answer_cfs = Callflow.where(cf_type: 'no_answer', device_id: device_id).order(:priority).to_a
+    @busy_cfs = Callflow.where(cf_type: 'busy', device_id: device_id).order(:priority).to_a
+    @failed_cfs = Callflow.where(cf_type: 'failed', device_id: device_id).order(:priority).to_a
 
     @before_call_cfs << create_empty_callflow(device_id, 'before_call') if @before_call_cfs.empty?
 

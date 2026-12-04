@@ -149,7 +149,7 @@
         <% if @directions_present %>
           <br/><br/>
           <%= link_to(b_add + _('Add_New_Rate'),
-            { controller: :tariffs, action: :directions_list, tariff_id: @tariff.id, directions_name_query: @directions_name_query, st: @st },
+            { controller: :tariffs, action: :directions_list, tariff_id: @tariff.id, st: @st },
             { remote: true } ) %>
           <div id='direction_list'></div>
         <% end %>

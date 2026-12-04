@@ -870,6 +870,9 @@ module ApplicationHelper
   # conf_name - name of confline that will be represented by checkbox.
 
   def setting_boolean(name, prop_name, conf_name, owner_id = 0, html_options = {}, checked = false)
+    # Old views pass the HTML options in the owner_id place (Ruby 2 accepted it; the setting was then
+    # never found). Treat them as HTML options and read the system setting (owner 0).
+    owner_id, html_options = 0, owner_id if owner_id.is_a?(Hash)
     if checked && Confline.where(name: conf_name.to_s, owner_id: owner_id).first.blank?
       Confline.new_confline(conf_name.to_s, 1, owner_id)
     end
@@ -879,6 +882,9 @@ module ApplicationHelper
   end
 
   def settings_field(type, name, owner_id = 0, html_options = {})
+    # Old views pass the HTML options in the owner_id place (Ruby 2 accepted it; the setting was then
+    # never found). Treat them as HTML options and read the system setting (owner 0).
+    owner_id, html_options = 0, owner_id if owner_id.is_a?(Hash)
     case type
       when :boolean then
         setting_boolean(_(name), name.downcase, name, owner_id, html_options)

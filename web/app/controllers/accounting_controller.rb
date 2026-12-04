@@ -26,6 +26,8 @@ class AccountingController < ApplicationController
     :generate_invoice_detailed_csv, :generate_invoice_destinations_csv, :generate_invoice_csv, :generate_invoice_pdf, :generate_invoice_detailed_pdf]
   before_action :number_separator
   before_action :check_es_sync_status, only: %w[generate_invoices_status]
+  # Invoice generation program is not rebuilt yet: no task is created (see Invoice.generation_available?)
+  before_action :invoice_generation_unavailable, only: %i[generate_invoices_status invoice_recalculate invoices_recalculation_status]
   before_action :check_hidden_invoice, only: %i[invoice_details_list user_invoice_details generate_invoice_by_cid_pdf
    generate_invoice_detailed_csv generate_invoice_destinations_csv generate_invoice_csv generate_invoice_pdf generate_invoice_detailed_pdf]
 
@@ -49,6 +51,8 @@ class AccountingController < ApplicationController
 
     @post = 1
     @pre = 0
+    @generation_available = Invoice.generation_available?
+    flash.now[:notice] = _('Invoice_generation_not_available') unless @generation_available
   end
 
   def generate_invoices_to_prepaid_users
@@ -462,7 +466,7 @@ class AccountingController < ApplicationController
         nice_number_hash = {change_decimal: session[:change_decimal], global_decimal: session[:global_decimal]}
 
         invoices = Invoice.joins(join_users_and_taxes).where([cond.join(' AND ')] + cond_param)
-                          .references([:user, :tax]).order(order_by)
+                          .references([:user, :tax]).preload(:user).order(order_by) # (one query for all users, not one per invoice)
 
         sep, dec = current_user.csv_params
         csv_line = "'#{_('ID')}'#{sep}'#{_('User')}'#{sep}'#{_('Amount')} (#{dc})'#{sep}'#{_('Tax')}'#{sep}'#{_('Amount_with_tax')} (#{dc})'#{sep}'#{_('Invoice_number')}'#{sep}'#{_('VAT_Reg_number')}'\n"
@@ -493,25 +497,23 @@ class AccountingController < ApplicationController
         f_type = as_pdf ? 'pdf' : 'xlsx'
 
         begin
-          invoices_to_zip_path = '/tmp/mor/invoices_to_zip'
-          zip_path = '/tmp/mor'
+          # (old: rm/mkdir/cp/zip shell commands, and `cd` run as a program, which only CentOS has;
+          # now the ZIP is built in memory with rubyzip, same file names inside)
+          require 'zip'
           name = as_pdf ? 'PDF-Invoices' : 'XLSX-Invoices'
+          zip_data = Zip::OutputStream.write_buffer do |zip|
+            invoices.each do |invoice|
+              file = "/tmp/mor/invoices/#{invoice.number}.#{f_type}"
+              Invoice.api_invoice_generate(invoice, as_pdf) unless File.exist?(file)
+              next unless File.exist?(file)
 
-          `rm -rf #{invoices_to_zip_path}`
-          `mkdir #{invoices_to_zip_path}`
-          `cd #{invoices_to_zip_path}`
+              zip.put_next_entry(File.basename(file))
+              zip.write(File.binread(file))
+            end
+          end.string
+          raise 'no invoice files were made' if zip_data.bytesize <= 22 # (an empty ZIP is 22 bytes)
 
-          invoices.each do |invoice|
-            Invoice.api_invoice_generate(invoice, as_pdf) unless File.exist?("/tmp/mor/invoices/#{invoice.number}.#{f_type}")
-            `cp /tmp/mor/invoices/#{invoice.number}.#{f_type} #{invoices_to_zip_path}`
-          end
-
-          `rm -rf #{zip_path}/#{name}.zip`
-          `cd #{zip_path}; zip -r -j #{name}.zip #{invoices_to_zip_path}`
-          `rm -rf #{invoices_to_zip_path}`
-
-          send_data(File.open("#{zip_path}/#{name}.zip").read, filename: "#{name}.zip", type: 'application/zip')
-          `rm -rf #{zip_path}/#{name}.zip`
+          send_data(zip_data, filename: "#{name}.zip", type: 'application/zip')
         rescue => err
           MorLog.my_debug("#{err.message}")
           flash[:notice] = _('File_does_not_exist_in_a_file_system')
@@ -906,7 +908,7 @@ class AccountingController < ApplicationController
 
   def generate_test_pdf
     pdf = Prawn::Document.new(size: 'A4', layout: :portrait)
-    pdf.font("#{Prawn::BASEDIR}/data/fonts/DejaVuSans.ttf")
+    pdf.font(MOR_PDF_FONT)
 
     # ---------- Company details ----------
 
@@ -1331,6 +1333,8 @@ class AccountingController < ApplicationController
     @type = params[:type] || 'postpaid'
     @post = 1
     @pre = 0
+    @generation_available = Invoice.generation_available?
+    flash.now[:notice] = _('Invoice_generation_not_available') unless @generation_available
   end
 
   def invoices_recalculation_status
@@ -1605,6 +1609,17 @@ class AccountingController < ApplicationController
   end
 
   private
+
+  def invoice_generation_unavailable
+    return if Invoice.generation_available?
+
+    flash[:notice] = _('Invoice_generation_not_available')
+    if params[:action] == 'invoice_recalculate' && @invoice
+      redirect_to(action: :invoice_details, id: @invoice.id)
+    else
+      redirect_to(action: :invoices)
+    end
+  end
 
   # Based on what params user selected or if they were not passed based on params saved in session
   # return user_id, that should be filtered for financial statements. if user passed clear as param

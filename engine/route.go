@@ -278,6 +278,7 @@ type decision struct {
 	Spent     float64 // cost so far of the user's other answered calls
 	FailCode  int     // MOR hangup code when the call is refused, else 0
 	FailWhy   string
+	DID       *didInfo // set when the call is for one of our DIDs
 }
 
 func (d *decision) refuse(code int, why string) (*decision, error) {
@@ -295,8 +296,19 @@ func (e *engine) decide(deviceID int64, dst string, now time.Time, replay bool) 
 		return nil, err
 	}
 	d.Caller = c
-	if c == nil || c.UserID <= 0 {
+	if c == nil {
 		return d.refuse(hgcUnknownCaller, "unknown caller")
+	}
+	// A provider's device (user id -1) may only call our DIDs.
+	if c.UserID <= 0 {
+		di, err := e.lookupDID(dst)
+		if err != nil {
+			return nil, err
+		}
+		if di == nil {
+			return d.refuse(hgcUnknownCaller, "unknown caller (provider call to a number that is not our DID)")
+		}
+		return e.decideDID(d, c, di, now, replay)
 	}
 	if c.Blocked {
 		return d.refuse(hgcUserBlocked, "user blocked")
@@ -327,10 +339,23 @@ func (e *engine) decide(deviceID int64, dst string, now time.Time, replay bool) 
 		return nil, err
 	}
 	d.Localized = localized
+	// A customer dialling one of our active DIDs is connected inside the switch.
+	if e.maybeDID(localized) {
+		if di, err := e.lookupDID(localized); err != nil {
+			return nil, err
+		} else if di != nil && di.Status == "active" {
+			return e.decideDID(d, c, di, now, replay)
+		}
+	}
 	d.LcrID = c.LcrID
 	if rule != nil && rule.LcrID > 0 {
 		d.LcrID = rule.LcrID
 	}
+	lid, err := e.lcrByTime(d.LcrID, now)
+	if err != nil {
+		return nil, err
+	}
+	d.LcrID = lid
 	dt := e.dayType(now)
 
 	// User's tariff: a location rule can switch the call to another tariff (old engine: "Rereading
@@ -424,17 +449,25 @@ func (e *engine) handleRoute(s *agiSession) error {
 		if d.Localized != "" {
 			_ = s.set("MOR_LOCALIZED_DST", d.Localized)
 		}
+		for _, v := range didVars(d.DID) {
+			_ = s.set(v[0], v[1])
+		}
 		_ = s.set("MOR_DIAL_COUNT", "0")
 		return s.set("MOR_HGC", strconv.Itoa(d.FailCode))
 	}
 	c, localized, lcrID, routes, ur := d.Caller, d.Localized, d.LcrID, d.Routes, d.UserRate
 
 	// Active calls screen and balance check: one row while the call is up, removed by "cdr".
+	var didID, dstUserID, dstDeviceID int64
+	if di := d.DID; di != nil {
+		didID, dstUserID, dstDeviceID = di.ID, di.OwnerID, di.DeviceID
+	}
 	res, err := e.db.Exec(`INSERT INTO activecalls (server_id, uniqueid, start_time, src, dst, src_device_id, channel,
-	        provider_id, user_id, owner_id, localized_dst, callerid_name, user_rate, prefix)
-	        VALUES (?, ?, UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	        provider_id, user_id, owner_id, localized_dst, callerid_name, user_rate, prefix, did_id, dst_user_id, dst_device_id)
+	        VALUES (?, ?, UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		e.serverID, s.env["agi_uniqueid"], s.env["agi_callerid"], dst, c.DeviceID, s.env["agi_channel"],
-		routes[0].ProviderID, c.UserID, c.OwnerID, localized, s.env["agi_calleridname"], ur.RateDefault(), ur.Prefix)
+		routes[0].ProviderID, c.UserID, c.OwnerID, localized, s.env["agi_calleridname"], ur.RateDefault(), ur.Prefix,
+		didID, dstUserID, dstDeviceID)
 	if err != nil {
 		return err
 	}
@@ -451,6 +484,7 @@ func (e *engine) handleRoute(s *agiSession) error {
 		{"MOR_BILL", ur.encode()},
 		{"MOR_DIAL_COUNT", strconv.Itoa(len(routes))},
 	}
+	vars = append(vars, didVars(d.DID)...)
 	for i, r := range routes {
 		n := strconv.Itoa(i + 1)
 		vars = append(vars,
@@ -469,6 +503,9 @@ func (e *engine) handleRoute(s *agiSession) error {
 	names := make([]string, len(routes))
 	for i, r := range routes {
 		names[i] = r.ProviderName
+		if d.DID != nil {
+			names[i] = r.DialString
+		}
 	}
 	e.logf("route %s dev=%d user=%d dst=%s -> %s lcr=%d rate=%g limit=%ds providers=[%s] in %s (decide %s, insert %s)",
 		s.env["agi_uniqueid"], c.DeviceID, c.UserID, dst, localized, lcrID, ur.RateDefault(), d.Timeout,

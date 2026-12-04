@@ -7,6 +7,23 @@ class BackgroundTask < ActiveRecord::Base
   belongs_to	:user
   belongs_to	:owner, class_name: 'User', foreign_key: 'owner_id'
 
+  # Which background tasks something in the new system will run. The old mor_background_tasks
+  # program ran all of them; the new engine runs the nightly call archive (task 2, engine/archive.go)
+  # and invoices need mor_invoices (Invoice.generation_available?). CDR rerate (1), CDR export (3, 7),
+  # CDR compare (4) and disputed CDR compare (8) were never used on the old server and are not
+  # built yet, so the pages refuse them instead of queuing a task that would wait forever.
+  def self.available?(task_id)
+    case task_id.to_i
+    when 2 then true
+    when 5, 6 then Invoice.generation_available?
+    else false
+    end
+  end
+
+  def self.not_available_message(task_id)
+    [5, 6].include?(task_id.to_i) ? _('Invoice_generation_not_available') : _('Background_task_not_available')
+  end
+
   def invoice_task?
     [3,4,5,6].include?(task_id.to_i)
   end

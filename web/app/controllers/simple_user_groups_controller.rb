@@ -39,7 +39,7 @@ class SimpleUserGroupsController < ApplicationController
       {name: pr.name, value: @rights.select { |right| right[:name].to_s == pr.name.to_s }.first.try(:value).to_i}
     end
 
-    @simple_user_group.assign_attributes(params[:simple_user_group])
+    @simple_user_group.assign_attributes(params[:simple_user_group]) if params[:simple_user_group]
   end
 
   def update

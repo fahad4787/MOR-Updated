@@ -47,6 +47,16 @@ func (e *engine) handleCDR(s *agiSession) error {
 		origIP        = s.arg(12)
 		userBill, _   = parseBillRate(s.arg(13))
 		provBill, _   = parseBillRate(s.arg(14))
+		// DID calls (args 15-22): DID, its owner, the device rung, the DID provider, and the DID
+		// owner / incoming / provider rates (owner rate empty when the owner made the call).
+		didID          = atoi64(s.arg(15))
+		dstUserID      = atoi64(s.arg(16))
+		dstDeviceID    = atoi64(s.arg(17))
+		didProvID      = atoi64(s.arg(18))
+		didOwnerStr    = s.arg(19)
+		didIncBill, _  = parseBillRate(s.arg(20))
+		didProvBill, _ = parseBillRate(s.arg(21))
+		dialedPeer     = s.arg(22)
 	)
 	clid, _ := s.get("${CALLERID(all)}")
 	src, _ := s.get("${CALLERID(num)}")
@@ -104,6 +114,32 @@ func (e *engine) handleCDR(s *agiSession) error {
 		pRate = provBill.RateDefault()
 	}
 
+	// DID call: the owner pays the owner rate (not when the owner is the caller), the caller pays the
+	// incoming rate, the provider rate is our cost and only recorded. user/provider prices stay 0.
+	// Unanswered calls, and the owner's own calls, keep NULL in the per-rate billed seconds (old data).
+	// Every old call (outgoing too) has did_billsec = billsec; outgoing calls have did_id 0 and NULL
+	// per-rate billed seconds (checked on 407,000 old calls, October 2024).
+	didBillsec := billsec
+	var didPrice, didIncPrice, didProvPrice float64
+	var didOwnerBS, didIncBS, didProvBS any // NULL
+	if didID > 0 {
+		uPrice, pPrice, uRate, pRate, uBill, pBill = 0, 0, 0, 0, billsec, billsec
+		userBill.Prefix = ""
+		if dstDeviceID == 0 && dialedPeer != "" {
+			dstDeviceID = e.deviceByPeer(dialedPeer)
+		}
+		if dialStatus == "ANSWER" {
+			b := billable(billsec, didProvBill.Inc, didProvBill.Min)
+			didProvBS, didProvPrice = b, round6(didProvBill.price(b))
+			if ownerBill, ok := parseBillRate(didOwnerStr); ok && didOwnerStr != "" {
+				b := billable(billsec, ownerBill.Inc, ownerBill.Min)
+				didOwnerBS, didPrice = b, round6(ownerBill.price(b))
+				didIncBS = billsec
+				didIncPrice = round6(didIncBill.price(billable(billsec, didIncBill.Inc, didIncBill.Min)))
+			}
+		}
+	}
+
 	tx, err := e.db.Begin()
 	if err != nil {
 		return err
@@ -113,16 +149,29 @@ func (e *engine) handleCDR(s *agiSession) error {
 	        uniqueid, src_device_id, dst_device_id, provider_id, provider_rate, provider_billsec, provider_price,
 	        user_id, user_rate, user_billsec, user_price, reseller_id, reseller_rate, reseller_billsec, reseller_price,
 	        prefix, callertype, hangupcause, server_id, localized_dst, channel, originator_ip, terminator_ip,
-	        real_duration, real_billsec, did_billsec, dst_user_id)
-	        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?, 'Outside', ?, ?, ?, ?, ?, ?, ?, ?, 0, 0)`,
+	        real_duration, real_billsec, did_billsec, dst_user_id,
+	        did_id, did_provider_id, did_price, did_inc_price, did_prov_price, did_owner_billsec, did_inc_billsec, did_prov_billsec)
+	        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?, 'Outside', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+	                ?, ?, ?, ?, ?, ?, ?, ?)`,
 		start.Format("2006-01-02 15:04:05"), clid, src, dst, duration, billsec, disposition(dialStatus), strconv.FormatInt(deviceID, 10),
-		uniqueid, deviceID, providerID, pRate, pBill, pPrice, userID, uRate, uBill, uPrice, resellerID,
-		userBill.Prefix, hgc, e.serverID, localized, channel, origIP, termIP, realDuration, realBillsec)
+		uniqueid, deviceID, dstDeviceID, providerID, pRate, pBill, pPrice, userID, uRate, uBill, uPrice, resellerID,
+		userBill.Prefix, hgc, e.serverID, localized, channel, origIP, termIP, realDuration, realBillsec, didBillsec, dstUserID,
+		didID, didProvID, didPrice, didIncPrice, didProvPrice, didOwnerBS, didIncBS, didProvBS)
 	if err != nil {
 		return err
 	}
 	if uPrice != 0 && userID > 0 {
 		if _, err := tx.Exec("UPDATE users SET balance = balance - ? WHERE id = ?", uPrice, userID); err != nil {
+			return err
+		}
+	}
+	if didPrice != 0 && dstUserID > 0 {
+		if _, err := tx.Exec("UPDATE users SET balance = balance - ? WHERE id = ?", didPrice, dstUserID); err != nil {
+			return err
+		}
+	}
+	if didIncPrice != 0 && userID > 0 {
+		if _, err := tx.Exec("UPDATE users SET balance = balance - ? WHERE id = ?", didIncPrice, userID); err != nil {
 			return err
 		}
 	}
@@ -139,7 +188,27 @@ func (e *engine) handleCDR(s *agiSession) error {
 	if err := tx.Commit(); err != nil {
 		return err
 	}
+	if didID > 0 {
+		e.logf("cdr %s dev=%d did=%d owner=%d to_dev=%d %s hgc=%d billsec=%.3fs did_price=%.6f did_inc_price=%.6f did_prov_price=%.6f",
+			uniqueid, deviceID, didID, dstUserID, dstDeviceID, disposition(dialStatus), hgc, realBillsec, didPrice, didIncPrice, didProvPrice)
+		return nil
+	}
 	e.logf("cdr %s dev=%d dst=%s %s hgc=%d duration=%.3fs billsec=%.3fs provider=%d user_price=%.6f (%ds) provider_price=%.6f (%ds)",
 		uniqueid, deviceID, dst, disposition(dialStatus), hgc, realDuration, realBillsec, providerID, uPrice, uBill, pPrice, pBill)
 	return nil
 }
+
+// deviceByPeer: the device that answered a ring group call, from Asterisk's DIALEDPEERNAME
+// ("PJSIP/<device name>-0000002a"). 0 when unknown.
+func (e *engine) deviceByPeer(peer string) int64 {
+	name := strings.TrimPrefix(peer, "PJSIP/")
+	if i := strings.LastIndex(name, "-"); i > 0 {
+		name = name[:i]
+	}
+	var id int64
+	_ = e.db.QueryRow("SELECT id FROM devices WHERE name = ? LIMIT 1", name).Scan(&id)
+	return id
+}
+
+// round6: the old engine stored DID prices rounded to 6 decimals (all 8,496 old answered DID calls).
+func round6(x float64) float64 { return math.Round(x*1e6) / 1e6 }

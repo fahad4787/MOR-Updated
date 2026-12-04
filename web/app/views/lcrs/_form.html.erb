@@ -64,7 +64,7 @@
         <th align='center'><%= _('Start_Time') %></th>
         <th align='center'><%= _('End_Time') %></th>
       </tr>
-      <% lcr.lcr_timeperiods(true).each_with_index do |period, i| %>
+      <% lcr.lcr_timeperiods.reload.each_with_index do |period, i| %>
           <%= fields_for 'periods[]', period do |p| %>
               <%
                  cache = options['periods']["#{period.id}"] if options['periods'] && options['periods']["#{period.id}"]

@@ -168,12 +168,14 @@ class Backup < ActiveRecord::Base
     space_available = backuptype == 'auto' ? true : space_available?
 
     if space_available
-      MorLog.my_debug("/usr/local/mor/make_backup.sh #{backuptime} #{backup_folder} #{exclude_calls_old}")
+      # bin/make_backup.sh replaces the old /usr/local/mor/make_backup.sh (same arguments and output)
+      backup_script = ENV.fetch('MOR_BACKUP_SCRIPT', Rails.root.join('bin/make_backup.sh').to_s)
+      MorLog.my_debug("#{backup_script} #{backuptime} #{backup_folder} #{exclude_calls_old}")
 
       begin
-        script = `/usr/local/mor/make_backup.sh #{backuptime} #{backup_folder} #{exclude_calls_old}`
-      rescue Errno::EPIPE
-        MorLog.my_debug('Errno::EPIPE - Connection broke!')
+        script = IO.popen([backup_script, backuptime, backup_folder.to_s, exclude_calls_old.to_s], &:read)
+      rescue Errno::EPIPE, Errno::ENOENT => e
+        MorLog.my_debug("Backup script failed: #{e.message}")
       end
 
 
@@ -224,7 +226,11 @@ class Backup < ActiveRecord::Base
 
     db_config = Rails.configuration.database_configuration[Rails.env]
     #Retrieves the space required to make a backup for the Database, in KB
-    required_disk_space_from_script = `/usr/bin/mysql -h "#{db_config['host']}" -u #{db_config['username']} --password=#{db_config['password']} "#{db_config['database']}" -e "SELECT ROUND(SUM(Data_length)/1024) AS SIZE FROM  INFORMATION_SCHEMA.PARTITIONS WHERE TABLE_SCHEMA = '#{db_config['database']}' AND   TABLE_NAME  != 'call_logs' AND   TABLE_NAME  != 'sessions'" | tail -n 1`
+    # Password in MYSQL_PWD, not on the command line; TLS kept without checking MySQL's self-signed certificate
+    size_sql = "SELECT ROUND(SUM(Data_length)/1024) AS SIZE FROM INFORMATION_SCHEMA.PARTITIONS WHERE TABLE_SCHEMA = '#{db_config['database']}' AND TABLE_NAME != 'call_logs' AND TABLE_NAME != 'sessions'"
+    required_disk_space_from_script = IO.popen({ 'MYSQL_PWD' => db_config['password'].to_s },
+                                               ['mysql', *ENV.fetch('MYSQLDUMP_SSL_OPTS', '--skip-ssl-verify-server-cert').split, '-h', db_config['host'].to_s,
+                                                '-u', db_config['username'].to_s, '-N', '-e', size_sql, db_config['database'].to_s], err: File::NULL, &:read).to_s.lines.last.to_s
     required_disk_space = required_disk_space_from_script.to_i * 0.2
 
     space = disk_space_usage(backup_folder).to_i

@@ -2425,11 +2425,15 @@ def update_rates
     require 'net/http'
     source = 'https://support.kolmisoft.com/api/tariff_templates'
 
-    3.times do
+    # mor-next: one try with short timeouts. The old 3 tries with default timeouts kept the page
+    # loading for over 90 s when Kolmisoft's server did not answer.
+    1.times do
       MorLog.my_debug('API to CRM tariff_templates', true)
       MorLog.my_debug("  Request URL: #{source}")
       begin
-        @result = JSON.parse(Net::HTTP.get_response(URI.parse(source)).body)
+        uri = URI.parse(source)
+        rsp = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 5, read_timeout: 10) { |h| h.get(uri.request_uri) }
+        @result = JSON.parse(rsp.body)
         MorLog.my_debug("  JSON Response: #{@result}")
         break if @result && ['ok', 'not authorized'].include?(@result['status'].to_s)
       rescue => exception

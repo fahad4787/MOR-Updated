@@ -121,7 +121,9 @@
           <tr class=<%= row_name %>>
             <th align="left"><%= _('Recalculate_invoice') %>:</th>
             <td id="recalculate" align="right">
-              <% if !invoice_paid and !@invoice.invoice_was_send? %>
+              <% if !Invoice.generation_available? %>
+                  <%= _('Invoice_recalculation_not_available') %>
+              <% elsif !invoice_paid and !@invoice.invoice_was_send? %>
                   <%= link_to b_refresh, {:action => "invoice_recalculate", :id => @invoice.id}, :method => :post, data: {confirm: _('are_you_sure')} %>
               <% else %>
                   <%= _('Invoice_already_paid_or_sent') %>

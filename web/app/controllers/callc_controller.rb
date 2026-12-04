@@ -769,7 +769,7 @@ class CallcController < ApplicationController
 
   def test_pdf_generation
     pdf = Prawn::Document.new(size: 'A4', layout: :portrait)
-    pdf.font("#{Prawn::BASEDIR}/data/fonts/DejaVuSans.ttf")
+    pdf.font(MOR_PDF_FONT)
 
     # ---------- Company details ----------
     pdf.text(session[:company], left: 40, size: 23)

@@ -64,8 +64,7 @@ Resellers (`RS_Active`, `RSPRO_Active`), SMS (`SMS_Active`).
 
 Switched on, but **no data**: calling cards, call shop, callback, resellers, SMS, recordings,
 alerts. Payment gateways are on, but PayPal, WebMoney and Cyberplat are all off, and every payment
-was entered by hand. Vouchers and the voicemail server are off. Ask the owner whether any of these
-are still wanted before spending time on them.
+was entered by hand. Vouchers and the voicemail server are off. The owner decided (2026-12-04) to skip most of these; see `docs/SKIPPED.md`.
 
 Old interface version setting: `Version = Mlk X14`, database version `mor_mapped_db_version = 150`.
 

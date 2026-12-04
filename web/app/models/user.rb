@@ -55,7 +55,7 @@ class User < ActiveRecord::Base
   belongs_to :currency
   belongs_to :quickforwards_rule
   has_many :quickforwards_rules, -> { order(:name) }
-  has_many :locations, -> { order('CASE WHEN id = 1 THEN 0 ELSE 1 END ASC, name ASC') }
+  has_many :locations, -> { order(Arel.sql('CASE WHEN id = 1 THEN 0 ELSE 1 END ASC, name ASC')) }
   # warning balance sound
   has_one :ivr_sound_file, foreign_key: 'warning_balance_sound_file_id'
   has_many :ivrs
@@ -4620,7 +4620,7 @@ GROUP BY terminators.id;").map { |t| t.id }
 
     if user
       device = Device.where(id: options[:s_device]).first if options[:s_device] != 'all' && options[:s_device].present?
-      devices = user.devices(conditions: "device_type != 'FAX'")
+      devices = user.devices.where("device_type != 'FAX'")
     else
       device, devices = [[], []]
     end

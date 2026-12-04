@@ -79,7 +79,7 @@ class AutomaticCdrExport < ActiveRecord::Base
 
   def search_options_devices
     user = User.where(id: s_user_id).first if s_user_id != -2
-    user.present? ? user.devices(conditions: "device_type != 'FAX'") : []
+    user.present? ? user.devices.where("device_type != 'FAX'") : []
   end
 
   def search_options_providers

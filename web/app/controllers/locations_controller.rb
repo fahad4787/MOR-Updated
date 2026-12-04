@@ -83,7 +83,7 @@ class LocationsController < ApplicationController
     @page_icon = 'page_white_gear.png'
     location_id = @location.id
 
-    @rules = @location.locationrules(include: [:device])
+    @rules = @location.locationrules.includes(:device)
     # find current users lcr with check what type reseller
     @lcrs = corrected_current_user.load_lcrs({order: 'name ASC'})
 

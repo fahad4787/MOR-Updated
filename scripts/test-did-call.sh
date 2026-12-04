@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Local test of an incoming call to one of our numbers (DID), no real provider needed:
+#   pretend provider (SIPp) calls DID 999000900001 -> Asterisk + engine -> rings the DID owner's
+#   device (the same SIPp container, which answers). Then shows the calls row and the owner's balance.
+#
+#   scripts/test-did-call.sh                 answered, 10 s talk: owner pays 0.03/min in 6 s steps
+#   scripts/test-did-call.sh free            DID not active          -> refused, hangup cause 226
+#   scripts/test-did-call.sh reserved        DID has no destination  -> 229
+#   scripts/test-did-call.sh blocked         DID owner blocked       -> 237
+#   scripts/test-did-call.sh lowbalance      DID owner balance 0     -> 213
+#   scripts/test-did-call.sh limit           DID call limit reached  -> 219 (a fake call in progress)
+#   scripts/test-did-call.sh customer        a customer (test_phone) dials the DID: connected inside the switch
+set -euo pipefail
+cd "$(dirname "$0")/.."
+set -a; . ./.env; set +a
+CASE="${1:-answer}"
+TALK_MS="${2:-10000}"
+DID=999000900001
+
+mysql_root() { docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mor-next-mysql-1 mysql -uroot mor "$@"; }
+
+echo "== test data ($CASE)"
+{ printf "SET @test_secret = '%s';\n" "$MOR_TEST_DEVICE_SECRET"; cat db/fixtures/test_call_setup.sql db/fixtures/test_did_setup.sql; } | mysql_root
+mysql_root -e "DELETE FROM activecalls WHERE did_id = 900001"
+case "$CASE" in
+  answer|customer) ;;
+  free)       mysql_root -e "UPDATE dids SET status = 'free' WHERE id = 900001" ;;
+  reserved)   mysql_root -e "UPDATE dids SET device_id = 0 WHERE id = 900001" ;;
+  blocked)    mysql_root -e "UPDATE users SET blocked = 1 WHERE id = 900002" ;;
+  lowbalance) mysql_root -e "UPDATE users SET balance = 0 WHERE id = 900002" ;;
+  limit)      mysql_root -e "UPDATE dids SET call_limit = 1 WHERE id = 900001;
+                INSERT INTO activecalls (server_id, uniqueid, start_time, did_id) VALUES (1, 'test-limit', UTC_TIMESTAMP(), 900001)" ;;
+  *) echo "unknown case $CASE"; exit 1 ;;
+esac
+
+echo "== services"
+docker compose --profile test up -d --wait engine asterisk sipp-provider sipp-phone >/dev/null 2>&1
+for i in $(seq 1 30); do
+  docker compose exec -T asterisk asterisk -rx "pjsip show endpoint test_did_dest" 2>/dev/null | grep -q "Endpoint:  test_did_dest" && break
+  sleep 1
+done
+docker compose exec -T asterisk asterisk -rx "dialplan reload" >/dev/null
+sleep 4   # the engine reloads its list of active DID numbers every 3 s
+
+before=$(mysql_root -N -e "SELECT IFNULL(MAX(id),0) FROM calls")
+if [ "$CASE" = customer ]; then
+  echo "== test_phone (customer) calls the DID"
+  docker compose exec -T sipp-phone sipp 172.30.0.10:5060 -sf /scenarios/phone_call.xml \
+    -s test_phone -au test_phone -ap "$MOR_TEST_DEVICE_SECRET" -key dst "$DID" -d "$TALK_MS" \
+    -i 172.30.0.21 -p 5070 -m 1 -timeout 60s -timeout_error -nostdin \
+    >/dev/null 2>&1 && echo "SIPp: scenario finished" || echo "SIPp: call not completed"
+else
+  echo "== provider calls the DID"
+  docker compose exec -T sipp-provider sipp 172.30.0.10:5060 -sn uac -s "$DID" -d "$TALK_MS" \
+    -i 172.30.0.20 -p 5062 -m 1 -timeout 60s -timeout_error -nostdin \
+    >/dev/null 2>&1 && echo "SIPp: call answered and finished" || echo "SIPp: call not answered (expected for refusals)"
+fi
+sleep 1
+
+echo "== new calls rows"
+mysql_root -t -e "SELECT id, disposition, hangupcause hgc, billsec, src_device_id src_dev, user_id, provider_id prov,
+    user_price, did_id, dst_user_id, dst_device_id dst_dev, did_provider_id did_prov, did_billsec,
+    did_owner_billsec own_bs, did_prov_billsec prov_bs, did_price, did_inc_price, did_prov_price
+  FROM calls WHERE id > $before ORDER BY id"
+echo "== DID owner balance after the call (was 1, or 0 for lowbalance)"
+mysql_root -N -e "SELECT balance FROM users WHERE id = 900002"
+echo "== active calls left for the DID (should be none; 1 for the limit test)"
+mysql_root -N -e "SELECT COUNT(*) FROM activecalls WHERE did_id = 900001"
+mysql_root -e "DELETE FROM activecalls WHERE uniqueid = 'test-limit'"
+echo "== engine log"
+docker compose logs --no-log-prefix --since 90s engine | grep -E "route|cdr" | tail -2

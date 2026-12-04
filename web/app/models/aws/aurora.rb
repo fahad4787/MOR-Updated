@@ -70,6 +70,10 @@ module AWS
         cfg = current_conf
         return cfg if cfg && active?(cfg)
 
+        # mor-next: the cloud call archive is a Kolmisoft-hosted service this server never used (no
+        # AWS_DB_* settings in the old data). Asking Kolmisoft's CRM for credentials made the Old calls
+        # page wait 60 s for a timeout, so only ask when AWS_DB_Host_read has been set by hand.
+        return if Confline.get_value('AWS_DB_Host_read').blank?
         return unless query_crm?
         Confline.set_value('AWS_DB_creds_last_check', Time.now.strftime('%Y-%m-%d %H:%M:%S'))
 

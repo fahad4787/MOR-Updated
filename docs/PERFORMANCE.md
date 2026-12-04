@@ -97,6 +97,18 @@ Notes on the call timings:
 | 2026-12-04 | `bench-route` for a real customer code (device 75, location rule switches to tariff 5) | 500 runs: median 3 ms, p95 4 ms, max 7 ms |
 | 2026-12-04 | EXPLAIN of the new per-call queries: user's active calls and cost so far, device's active calls, rule tariff, user rate | All use an index (`activecalls.user_id_index`, new `src_device_id_index` from `db/migrations/002_billing_indexes.sql`, tariffs primary key, rates `tariff` index) |
 
+### Incoming DID calls, 2026-12-04
+
+| What | Result |
+|---|---|
+| DID prices: `mor-engine check-did` on all 1,636 answered DID calls since 2024-10-05 | Owner, incoming and provider price and billed seconds the same in 1,636 / 1,636; DID owner the same in 1,635 (DID 99 lost its owner after that call) |
+| Outgoing calls after the DID change (`check-routes 2000`, `check-billing 2000`) | 2,000 / 2,000 the same (no change) |
+| `bench-route` outgoing, device 75 (500 runs), old engine build vs new, same minute | old median 3.55 ms, new 3.55 ms (no slower: active DID numbers kept in memory, no extra query). Day 4 measured 3.0 ms on a quieter machine |
+| `bench-route` provider → DID to a phone (500 runs) | median 1.8 ms, p95 2.2 ms |
+| `bench-route` provider → DID to a ring group (500 runs) | median 2.4 ms, p95 2.9 ms |
+| Live DID test call (whole route step) | 9.6–11.7 ms (decision 4.0–4.5 ms); refusals 1.0–3.2 ms |
+| EXPLAIN of the new per-call queries | `dids` by `did_index`, `didrates` by `did_index`, `devices` by `name_index`; new indexes `activecalls.did_id_index` (DID call limit) and `ringgroups_devices.ringgroup_id_index` (`db/migrations/003_did_indexes.sql`) |
+
 ## Load test (SIPp), 2026-12-04
 
 `scripts/load-test.sh RATE TALK_MS SECONDS`: 50 test phones (SIPp) call through Asterisk 24 and the
@@ -168,3 +180,78 @@ p99 60 ms, balances correct, nothing left hanging.
 Checked: the blocked-IP warning gives the same answer as the old per-row check for all 100 devices (tested
 with a temporary blocked IP that was rolled back, because the data has none). Both pages opened in Chrome
 (development server, port 3000) with 100 rows each and no console errors.
+
+## Call engine: fail-over, clean-up and LCR time periods, 2026-12-04
+
+LCR time periods (switch to another LCR at certain hours / weekdays) first read `lcr_timeperiods`
+on every call. A/B test, `mor-engine bench-route 75 <number> 500`, three alternating rounds each:
+
+| Version | Median per round |
+|---|---|
+| Without time periods | 5.23 / 5.09 / 5.12 ms |
+| One extra query per call | 6.17 / 5.90 / 5.55 ms (**0.5–0.8 ms slower**, not accepted) |
+| Without time periods (2nd run) | 4.90 / 5.05 / 4.86 ms |
+| Periods kept in memory, re-read every 3 s (final) | 4.85 / 5.07 / 4.96 ms (**no difference**) |
+
+(A first try at the final run, while other work on the Mac pushed the load average to 25–43, gave about
+50 ms for both versions; it was repeated once the load was back to about 10.)
+
+The active-calls clean-up runs once a minute, outside the call path: one indexed query on
+`activecalls` (by `server_id`) and one Asterisk channel list; nothing is added per call.
+
+After the changes: `check-routes 2000` 2,000 of 2,000 same (first choice, localised number), decision
+median 9.1 ms / p95 11.2 ms (replay includes reading each old call); `check-billing 2000` 2,000 of
+2,000 same for user and provider rate, billed seconds, price and prefix.
+
+## Web screens, 2026-12-04 (Part 2 step 2)
+
+Measured in the development server (one request at a time, not production mode):
+
+| Page | Before | After | Why |
+|---|---|---|---|
+| Old calls | 60 s | 0.29 s | Asked Kolmisoft's server for cloud-archive credentials; now only when set up |
+| Tariffs → Conversion | over 90 s | about 7 s | One try with a 10 s limit instead of three without a limit |
+| `/locations/location_devices/1` | 3.2 s | not changed yet | To look into |
+| `/dids/list` | 1.7 s | not changed yet | Development mode; to re-measure in production mode |
+| `/functions/settings` | 1.9 s | not changed yet | Development mode; to re-measure in production mode |
+
+## Scheduled jobs, 2026-12-04
+
+Real data copy (2.16 M calls before clean-up).
+
+| Job | Old | New |
+|---|---|---|
+| Delete not answered calls older than 45 days, first run (626,955 calls) | Old program re-read from the oldest call each batch (slower with a backlog) | 45.7 s |
+| Same job, hourly run after that | — | 3.5 s first check, about 0.2 s once it only looks at the last day |
+| `hourly_actions` | — | about 13 s (10 s is the old built-in random wait) |
+| `daily_actions` | — | about 4 s |
+| Monthly subscription charge, 147 users (1 Oct 2024 run) | about 8 s (from the old `actions` times) | 5 s |
+| Database backup, 176 tables, 55 MB file | — | about 1 min 40 s |
+| Database restore from that backup (includes saving the current database first) | — (old program also unpacked the file to disk first) | 3 min 46 s: save 77–84 s, load about 2 min 30 s |
+| Restore refused (missing or damaged file) | Old program found out while loading | Under 1 s, nothing changed |
+| Archive old calls (75,824 calls + details into `calls_old`, batches of 250, `calldate` index used per EXPLAIN) | — | 8.5–12 s (about 6–9k calls/s); live calls keep working, each batch is a short transaction |
+| Phone status + server info (`pjsip show contacts`, update only changed devices) | Every minute | Under 1 s each minute |
+| Server load sampling (`/proc` read every 2 s, one insert every 10 s) | Every 10 s | Small: one row insert per 10 s |
+
+## Firewall, 2026-12-04
+
+| What | Old | New |
+|---|---|---|
+| Block / unblock from the web page takes effect | Up to 1 minute (cron) | Up to 15 s |
+| One firewall round (DB read, firewall update, page rows) | 3 shell scripts, many `mysql` and `iptables` calls | About 0.14 s, one program start included |
+| Per-packet cost | iptables rule lists, string search in every SIP packet | nftables sets (hash look-up), fixed-offset INVITE check |
+| Call path | Not touched | Not touched (the engine does not wait for the firewall) |
+
+## Invoices, 2026-12-04
+
+Development mode, copy of the real data (387 invoices). Times from the browser.
+
+| What | Old | New |
+|---|---|---|
+| Invoice PDF (simplified) | — | 0.36-0.55 s |
+| Invoice Excel (XLSX) | — | 0.14-0.17 s |
+| Invoice CSV | — | 0.13-0.15 s |
+| Detailed / by Caller ID PDF (most calls) | — | 1.7 s / 2.1 s |
+| Statement of account PDF, 4 months | — | 0.27 s |
+| Invoices list CSV, 387 invoices | — | before fix 925 ms (400 queries); after 240 ms (one query for users) |
+| All invoices as XLSX ZIP, 387 invoices | — | first time 62 s (each file is made once, as before); after that 0.42 s |

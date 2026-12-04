@@ -2625,7 +2625,7 @@ Variables: (Names marked with * are required)
   end
 
   def nice_email_variables(email, assigns = {})
-    email_builder = ActionView::Base.new(nil, assigns)
+    email_builder = EmailsController.email_view(assigns)
     email_builder.render(
       inline: nice_email_body(email),
       locals: assigns
@@ -2704,15 +2704,18 @@ Variables: (Names marked with * are required)
       end
     end
 
-    cmd = "/usr/local/mor/sendEmail -s #{smtp} -f '#{from}' -t $'#{to.gsub("'", "\\\\'")}' -u '#{subject}' -o 'message-charset=UTF-8' -o 'message-content-type=text/#{message_type}'"
+    # The old server ran the Perl program /usr/local/mor/sendEmail; bin/sendEmail replaces it
+    # (MOR_SENDEMAIL can point elsewhere).
+    cmd = "#{ENV.fetch('MOR_SENDEMAIL', Rails.root.join('bin/sendEmail').to_s)} -s #{smtp} -f '#{from}' -t $'#{to.gsub("'", "\\\\'")}' -u '#{subject}' -o 'message-charset=UTF-8' -o 'message-content-type=text/#{message_type}'"
     cmd << " -m '#{message}'" if message != ""
     cmd << " #{files}" if files != ""
     MorLog.my_debug('Trying to send Email', true)
     MorLog.my_debug('++++++++++++++++++++++++++++++++++++++++++++++++++++++', false)
-    MorLog.my_debug(cmd, false)
+    MorLog.my_debug(cmd.sub(/-xp \$?'(?:[^'\\]|\\.)*'/, '-xp [hidden]'), false) # no SMTP password in the log
     MorLog.my_debug('', false)
     MorLog.my_debug('++++++++++++++++++++++++++++++++++++++++++++++++++++++', false)
-    cmd
+    # The command uses bash quoting ($'...'); Ruby's system() runs /bin/sh, which is not bash here.
+    "/bin/bash -c #{Shellwords.escape(cmd)}"
   end
 
   # Trims spaces around submitted values (one level of nesting), as before. Values are replaced,

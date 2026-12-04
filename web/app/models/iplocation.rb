@@ -54,7 +54,15 @@ class Iplocation < ActiveRecord::Base
     loc
   end
 
+  # The old code sent IP addresses (ip-adress.com) and destination names (Google Maps) to outside
+  # sites. Off unless MOR_IP_LOOKUP=on (owner to decide on a local GeoIP database instead).
+  def self.outside_lookup?
+    ENV['MOR_IP_LOOKUP'].to_s == 'on'
+  end
+
   def self.get_location_from_ip_address(ip, loc)
+    return loc unless outside_lookup?
+
     if check_ip(ip)
       loc.ip = ip
       begin
@@ -99,6 +107,7 @@ class Iplocation < ActiveRecord::Base
 
   def self.get_location_from_google_geo(dst, dir, loc, prefix)
     return loc if dst == '' && dir == ''
+    return loc unless outside_lookup?
 
     begin
       res = JSON.parse(

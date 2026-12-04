@@ -385,7 +385,10 @@
                 success: function(returnData) {
                     $j('#cdr_template_loading').hide();
                     $j('#cdr_template_button').show();
-                    if (returnData.data != 'failed'){
+                    if (returnData.data == 'not_available'){
+                      alert(returnData.message);
+                    }
+                    else if (returnData.data != 'failed'){
                     var emails = returnData.data;
                     alert('<%= _('Background_Task_for_CDR_Export_successfully_created') %>  \n' + '<%= _('CDRs_will_be_sent_to') %>: \n' +
                       (emails.trim().slice(-1) == ',' ? emails.trim().slice(0, -1) : emails));

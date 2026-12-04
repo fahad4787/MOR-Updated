@@ -21,7 +21,7 @@ class ResellersController < ApplicationController
     @help_link = 'http://wiki.kolmisoft.com/index.php/Reseller_Settings'
     @settings = @@settings
     corected_user = accountant? ? User.find_by_id(0) : current_user
-    @providers = corected_user.providers(conditions: ["hidden =?", 0], order: 'name ASC')
+    @providers = corected_user.providers.where(hidden: 0).order(:name)
     if current_user.show_only_assigned_providers?
       provider_id = Confline.get_value('DID_default_provider_to_resellers').presence || -1
       @providers = @providers.where("providers.responsible_accountant_id = #{current_user.id} OR providers.id = #{provider_id} ")

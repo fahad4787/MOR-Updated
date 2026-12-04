@@ -41,6 +41,10 @@ module Mor
 
     # The old app relied on the database schema, not on Rails' newer defaults
     config.active_record.belongs_to_required_by_default = false
+    # Rails 4 left unset columns out of INSERT, so MySQL filled them in (many old NOT NULL columns,
+    # e.g. payments.comments_for_user TEXT, have no default). Rails 7 sends NULL for them and
+    # the insert fails. Keep the old way.
+    config.active_record.partial_inserts = true
     config.action_controller.permit_all_parameters = true   # old app used attr_protected/attr_accessible instead
     config.action_view.default_enforce_utf8 = false
     config.active_support.cache_format_version = 7.1

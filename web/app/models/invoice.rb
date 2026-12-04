@@ -10,6 +10,15 @@ class Invoice < ActiveRecord::Base
 
   before_destroy :check_send
 
+  # Generate / Recalculate invoices ran the old compiled program /usr/local/mor/mor_invoices.
+  # It was never used on the old server and is not rebuilt yet (docs/JOBS.md), so those pages
+  # say "not available" instead of creating a task nothing would run.
+  INVOICE_PROGRAM = '/usr/local/mor/mor_invoices'.freeze
+
+  def self.generation_available?
+    File.executable?(INVOICE_PROGRAM)
+  end
+
   after_destroy :increase_user_balance, :cleanup_generated_files
 
   include SqlExport
@@ -274,7 +283,7 @@ class Invoice < ActiveRecord::Base
 
     ###### Generate PDF ########
     pdf = Prawn::Document.new(size: 'A4', layout: :portrait)
-    pdf.font("#{Prawn::BASEDIR}/data/fonts/DejaVuSans.ttf")
+    pdf.font(MOR_PDF_FONT)
     pdf = PdfGen::Generate.invoice_header_pdf(self, pdf, company, dc)
     items = []
     empty_row_fill = [' ', ' ', ' ']
@@ -435,7 +444,7 @@ class Invoice < ActiveRecord::Base
 
     ###### Generate PDF ########
     pdf = Prawn::Document.new(size: 'A4', layout: :portrait)
-    pdf.font("#{Prawn::BASEDIR}/data/fonts/DejaVuSans.ttf")
+    pdf.font(MOR_PDF_FONT)
     pdf = PdfGen::Generate.invoice_header_pdf(self, pdf, options[:company], current_user.currency.name)
     items = []
 
@@ -1100,7 +1109,7 @@ class Invoice < ActiveRecord::Base
 
     ###### Generate PDF ########
     pdf = Prawn::Document.new(size: 'A4', layout: :portrait)
-    pdf.font("#{Prawn::BASEDIR}/data/fonts/DejaVuSans.ttf")
+    pdf.font(MOR_PDF_FONT)
     pdf = PdfGen::Generate.invoice_header_pdf(self, pdf, options[:company], current_user.currency.name)
 
     items << [' ', '', '', '', '', ''] if items.size.to_i < 1

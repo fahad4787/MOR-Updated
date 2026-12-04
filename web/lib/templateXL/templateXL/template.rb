@@ -1,4 +1,5 @@
 require 'rubyXL'
+require 'rubyXL/convenience_methods' # change_contents etc. (built in before rubyXL 3.4)
 require 'xlsx_parser_patch'
 require 'legacy_worksheet_patch'
 require 'reference_patch'
@@ -45,7 +46,7 @@ module TemplateXL
       tax_amount = (price_with_vat - price_without_vat) * exrate
 
       if !@details.blank? or !@lines_details.blank?
-        worksheet = @workbook.first
+        worksheet = @workbook.worksheets.first # (old rubyXL: @workbook.first)
 
         if Confline.get_value('invoice_show_balance_line', @inv_user_owner_id).to_i == 1
           debt, debt_with_tax, total_amount_due = balance_line
@@ -62,7 +63,7 @@ module TemplateXL
             add_cell(x, y, value, worksheet)
           rescue NoMethodError => err
             #Somebody messed with Cell_x6_inv_line conflines
-            MorLog.my_debug("#{debug_id} Crash in user details: #{err.message}, key: #{key}")
+            MorLog.my_debug("#{debug_id} Crash in user details: #{err.message}") # (old line named a block variable here)
           end
         end
         begin
@@ -110,7 +111,7 @@ module TemplateXL
           end
         rescue NoMethodError => err
           #Somebody messed with Cell_x6_inv_line conflines
-          MorLog.my_debug("#{debug_id} Crash in details: #{err.message}, key: #{key}")
+          MorLog.my_debug("#{debug_id} Crash in details: #{err.message}") # (old line named a block variable here)
         end
         invoicedetails_lines = eval(@lines)
         invoicedetails_lines_size = invoicedetails_lines.size
@@ -142,7 +143,7 @@ module TemplateXL
               @lines_details[key] = [x, y]
             rescue NoMethodError => err
               #Somebody messed with Cell_x6_inv_line conflines
-              MorLog.my_debug("#{debug_id} Crash in line details: #{err.message}, key: #{key}")
+              MorLog.my_debug("#{debug_id} Crash in line details: #{err.message}") # (old line named a block variable here)
             end
           end
           worksheet.insert_row(ongoing_row) if ongoing_row > 0 && invoicedetails_lines_size != (invoicedetails_index + 1)
@@ -165,6 +166,8 @@ module TemplateXL
     end
 
     def save
+      # (/tmp/mor/invoices was made by the old installer; a fresh container does not have it)
+      FileUtils.mkdir_p(File.dirname(@save_path))
       @workbook.write(@save_path)
     end
 

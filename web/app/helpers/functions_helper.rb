@@ -221,6 +221,9 @@ module FunctionsHelper
  # prop_name - form variable name
  # conf_name - name of confline that will be represented by text field.
   def settings_string(name, prop_name, conf_name, owner_id = 0, html_options = {})
+    # Old views pass the HTML options in the owner_id place (Ruby 2 accepted it; the setting was then
+    # never found). Treat them as HTML options and read the system setting (owner 0).
+    owner_id, html_options = 0, owner_id if owner_id.is_a?(Hash)
     settings_group_line(name, html_options[:tip]) {
       text_field_tag(prop_name.to_s, Confline.get_value(conf_name.to_s, owner_id).to_s,
         {"class" => "input", :size => "35", :maxlength => "50"}.merge(html_options))

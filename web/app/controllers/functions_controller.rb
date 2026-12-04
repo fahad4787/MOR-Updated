@@ -3007,12 +3007,14 @@ class FunctionsController < ApplicationController
     @page_icon = 'cog.png'
     @help_link = 'http://wiki.kolmisoft.com/index.php/Background_Tasks'
 
-    clean_params = params.dup.symbolize_keys.reject { |key,_| [:controller, :action].member? key }
+    clean_params = params.to_unsafe_h.symbolize_keys.reject { |key,_| [:controller, :action].member? key }
     @options = Hash.new.merge(clean_params)
     @options[:page] = 1 if @options[:page].blank?
     @options[:order_by] = 'created_at' if @options[:order_by].blank? # #9683 "CASE status when 'IN PROGRESS' then 1 END"
     @options[:order_desc] = 1 if @options[:order_desc].blank?
 
+    # Only real column names (the old code put the parameter straight into SQL).
+    @options[:order_by] = 'created_at' unless BackgroundTask.column_names.include?(@options[:order_by].to_s)
     order_by = @options[:order_by] + ' ' + ['ASC','DESC'][@options[:order_desc].to_i]
     @tasks_all = BackgroundTask.order(order_by).all
 
@@ -3046,17 +3048,22 @@ class FunctionsController < ApplicationController
   def task_delete
     task = BackgroundTask.find(params[:id])
     task.destroy
-    new_params = params.dup.symbolize_keys.reject { |key,_| [:id, :controller, :action].member? key }
+    new_params = params.to_unsafe_h.symbolize_keys.reject { |key,_| [:id, :controller, :action].member? key }
     flash[:status] = _('task_deleted')
     redirect_to action: 'background_tasks', params: new_params
   end
 
   def task_restart
     task = BackgroundTask.find(params[:id])
+    unless BackgroundTask.available?(task.task_id)
+      flash[:notice] = BackgroundTask.not_available_message(task.task_id)
+      new_params = params.to_unsafe_h.symbolize_keys.reject { |key, _| [:id, :controller, :action].member? key }
+      redirect_to(action: 'background_tasks', params: new_params) && (return false)
+    end
     update_status = task.update(status: 'WAITING', percent_completed: 0,
       expected_to_finish_at: nil, finished_at: nil)
 
-    new_params = params.dup.symbolize_keys.reject { |key, _| [:id, :controller, :action].member? key }
+    new_params = params.to_unsafe_h.symbolize_keys.reject { |key, _| [:id, :controller, :action].member? key }
 
     if update_status
       # Execute script when restarting invoices task

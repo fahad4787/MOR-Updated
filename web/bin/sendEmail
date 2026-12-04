@@ -1,0 +1,139 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Replacement for the old server's /usr/local/mor/sendEmail (a Perl program), with the same
+# command-line options the web app uses:
+#   -f from  -t to[;to2]  -u subject  -m message  -s server[:port]  -xu user  -xp password
+#   -a file [file...]  -cc addr  -bcc addr
+#   -o message-charset=UTF-8 message-content-type=text/html tls=auto|yes|no message-file=path
+# Exit status 0 = sent, 1 = error (the web app checks it with system()).
+#
+# MOR_MAIL_MODE decides what happens to the email:
+#   file (default) - saved as a .eml file in MOR_MAIL_DIR (default tmp/mail), nothing is sent.
+#                    Used on development machines, whose database is a copy with real customers.
+#   smtp           - sent through the SMTP server given with -s (production).
+# Mail to Kolmisoft (the old vendor; the old code sends crash reports there) is never sent.
+
+ENV['BUNDLE_GEMFILE'] ||= File.expand_path('../Gemfile', __dir__)
+require 'bundler/setup'
+require 'mail'
+require 'fileutils'
+
+SINGLE = %w[-f -u -m -s -xu -xp].freeze
+MULTI = %w[-t -cc -bcc -a -o].freeze
+
+def parse(argv)
+  opts = Hash.new { |h, k| h[k] = [] }
+  i = 0
+  while i < argv.size
+    arg = argv[i]
+    if SINGLE.include?(arg)
+      opts[arg] = argv[i + 1].to_s
+      i += 2
+    elsif MULTI.include?(arg)
+      i += 1
+      while i < argv.size && !(SINGLE + MULTI).include?(argv[i])
+        opts[arg] << argv[i]
+        i += 1
+      end
+    else
+      i += 1 # unknown option: ignored, as sendEmail warns and goes on
+    end
+  end
+  opts
+end
+
+def addresses(list)
+  # "Name <a@b>; c@d, e@f" -> ["Name <a@b>", "c@d", "e@f"]
+  list.flat_map { |s| s.split(/[;,]/) }.map(&:strip).reject(&:empty?)
+end
+
+def log(line)
+  dir = File.expand_path('../log', __dir__)
+  File.open(File.join(dir, 'mail.log'), 'a') { |f| f.puts("#{Time.now.utc.strftime('%F %T')} #{line}") }
+rescue StandardError
+  nil
+end
+
+opts = parse(ARGV)
+o = opts['-o'].each_with_object({}) do |kv, h|
+  k, v = kv.split('=', 2)
+  h[k.to_s.downcase] = v.to_s
+end
+
+vendor = /@([a-z0-9-]+\.)*kolmisoft\.com\b/i
+to = addresses(opts['-t'])
+skipped = to.select { |a| a.match?(vendor) }
+to -= skipped
+cc = addresses(opts['-cc']).reject { |a| a.match?(vendor) }
+bcc = addresses(opts['-bcc']).reject { |a| a.match?(vendor) }
+subject = opts['-u'].is_a?(String) ? opts['-u'] : ''
+
+if to.empty? && cc.empty? && bcc.empty?
+  log("not sent (#{skipped.any? ? 'only to Kolmisoft' : 'no recipient'}): #{subject}")
+  puts skipped.any? ? 'Email to Kolmisoft not sent (vendor address)' : 'ERROR => No recipient given'
+  exit(skipped.any? ? 0 : 1)
+end
+
+body = opts['-m'].is_a?(String) ? opts['-m'] : ''
+body = File.read(o['message-file']) if o['message-file'].to_s != '' && File.exist?(o['message-file'])
+html = o['message-content-type'].to_s.downcase.include?('html')
+charset = o['message-charset'].to_s.empty? ? 'UTF-8' : o['message-charset']
+
+mail = Mail.new
+mail.from = opts['-f'].is_a?(String) && !opts['-f'].empty? ? opts['-f'] : 'root@localhost'
+mail.to = to unless to.empty?
+mail.cc = cc unless cc.empty?
+mail.bcc = bcc unless bcc.empty?
+mail.subject = subject
+mail.charset = charset
+if opts['-a'].empty?
+  mail.content_type = "text/#{html ? 'html' : 'plain'}; charset=#{charset}"
+  mail.body = body
+else
+  part = Mail::Part.new
+  part.content_type = "text/#{html ? 'html' : 'plain'}; charset=#{charset}"
+  part.body = body
+  mail.add_part(part)
+  opts['-a'].each do |file|
+    unless File.file?(file)
+      puts "ERROR => The attachment [#{file}] doesn't exist!"
+      exit 1
+    end
+    mail.add_file(file)
+  end
+end
+
+begin
+  if ENV.fetch('MOR_MAIL_MODE', 'file') == 'smtp'
+    server = opts['-s'].is_a?(String) && !opts['-s'].empty? ? opts['-s'] : 'localhost'
+    host, port = server.split(':', 2)
+    port = (port || 25).to_i
+    settings = { address: host, port: port, open_timeout: 15, read_timeout: 30 }
+    tls = o['tls'].to_s.downcase
+    if port == 465
+      settings[:tls] = true
+    else
+      settings[:enable_starttls_auto] = (tls != 'no')
+      settings[:enable_starttls] = true if tls == 'yes'
+    end
+    if opts['-xu'].is_a?(String) && !opts['-xu'].empty?
+      settings.merge!(user_name: opts['-xu'], password: opts['-xp'].to_s, authentication: :login)
+    end
+    mail.delivery_method(:smtp, settings)
+    mail.deliver!
+    log("sent to #{(to + cc + bcc).size} recipient(s): #{subject}")
+  else
+    dir = ENV.fetch('MOR_MAIL_DIR', File.expand_path('../tmp/mail', __dir__))
+    FileUtils.mkdir_p(dir)
+    file = File.join(dir, "#{Time.now.utc.strftime('%Y%m%d-%H%M%S')}-#{Process.pid}-#{rand(1000)}.eml")
+    File.write(file, mail.to_s)
+    log("saved (not sent, MOR_MAIL_MODE=file) #{File.basename(file)}: #{subject}")
+  end
+  puts 'Email was sent successfully!'
+  exit 0
+rescue StandardError => e
+  log("ERROR #{e.class}: #{e.message.lines.first.to_s.strip} (#{subject})")
+  puts "ERROR => #{e.class}: #{e.message}"
+  exit 1
+end

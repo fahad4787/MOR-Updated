@@ -217,7 +217,7 @@
 
                   <% if @available_trunks.size > 0 %>
                       <%= b_trunk %>
-                      <%= select_tag 'device_id', options_for_select(@available_trunks.map { |dev| description = ' - ' + dev.description.to_s if dev.description.to_s.length > 0; ["#{nice_user(dev.user)} - #{nice_device(dev, image: false)}" + description.to_s, dev.id]}, (@did.device_id.to_i > 0 && @did.device.is_trunk? ? @did.device_id : Confline.get_value('Default_trunk_for_did', session[:user_id])).to_i) %>
+                      <%= select_tag 'device_id', options_for_select(@available_trunks.map { |dev| description = ' - ' + dev.description.to_s if dev.description.to_s.length > 0; ["#{nice_user(dev.user)} - #{nice_device(dev, image: false)}" + description.to_s, dev.id]}, (@did.device_id.to_i > 0 && @did.device.try(:is_trunk?) ? @did.device_id : Confline.get_value('Default_trunk_for_did', session[:user_id])).to_i) %>
                       <br/><br/>
                       <%= submit_tag(_('Assign'), data: { disable_with: _('Processing..') }) %>
                       <br/>

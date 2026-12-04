@@ -33,12 +33,15 @@ legacy_libs = {
 # - extensions.rb: patches for the in_place_editor plugin, which the views no longer use
 # - model_helpers.rb, matrix.rb: never used (no caller anywhere)
 # - patches and scripts that are required by hand: pdf_gen/prawn.rb, templateXL/*_patch.rb, scripts/
-# - not application code: tasks, assets, cron, active_processor (payment gateways, ported later)
+# - not application code: tasks, assets, active_processor (payment gateways, ported later)
 ignored = %w[money.rb money bank support core-ext cyberplat.rb cyberplat linkpoint.rb linkpoint
              paypal.rb paypal web_money.rb webmoney pop.rb smtp_tls.rb clickatell.rb ruby_extensions.rb extensions.rb model_helpers.rb matrix.rb
-             ouroboros/ouroboros_payment.rb pdf_gen/prawn.rb templateXL/templateXL/legacy_worksheet_patch.rb
+             ouroboros/ouroboros_payment.rb pdf_gen/prawn.rb pdf_gen/legacy_table.rb templateXL/templateXL/legacy_worksheet_patch.rb
              templateXL/templateXL/reference_patch.rb templateXL/templateXL/xlsx_parser_patch.rb
-             scripts tasks assets cron active_processor]
+             scripts tasks assets active_processor]
 
 Rails.autoloaders.main.ignore(*ignored.map { |f| lib.join(f) })
+# Cron jobs called by hourly_actions (Cron.do_jobs): lib/cron/cron.rb is module Cron and the job
+# classes are top-level (AggregateExportJob), as in the old app, so these folders add no namespace.
+Rails.autoloaders.main.collapse(lib.join('cron'), lib.join('cron/cron_jobs'), lib.join('cron/cron_jobs/runs'))
 legacy_libs.each { |const, file| Object.autoload(const, lib.join(file).to_s) }

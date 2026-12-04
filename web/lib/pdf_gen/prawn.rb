@@ -16,7 +16,7 @@ class Prawn::Document
 
     save_font do
       process_text_options(options)
-      font.normalize_encoding!(data) unless @skip_encoding
+      data = font.normalize_encoding(data) unless @skip_encoding
       font_size(options[:size]) { draw_text!(data, options) }
     end
   end

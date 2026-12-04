@@ -47,12 +47,13 @@
     </table>
     <br/>
     <%= submit_tag _('Generate'), :onclick => "return confirm('#{_('Are_you_sure')}');new Ajax.Updater('', '#{Web_Dir}/accounting/change_session_flag', Element.toggle('spinner'), Element.toggle('spinner2'));",
-                   data: {confirm: _('are_you_sure')}, :method => :post, data: { disable_with: _('Processing..') }, id: 'submit' %>
+                   data: {confirm: _('are_you_sure')}, :method => :post, data: { disable_with: _('Processing..') }, id: 'submit', disabled: !@generation_available, title: (@generation_available ? nil : _('Invoice_generation_not_available')) %>
 <% end %>
 <script type="text/javascript">
   new Form.Element.EventObserver('s_user', hideSubmitButton);
 
   function hideSubmitButton(){
+    <% unless @generation_available %>return;<% end %>
     var user_id = $("s_user_id");
     if(user_id.value === '-2' && $('invoice_type_user').checked){
       $('submit').disabled = true;

@@ -53,7 +53,7 @@
               <b><%= _('Rename_did_owner_cost_label_in_detailed_pdf_invoice') %>:</b></td>
             <td><%= text_field_tag('inv_did_owner_cost_rename_postpaid', Confline.get_value('inv_did_owner_cost_rename_postpaid'), class: 'input', size: 35, maxlength: 50) %></td>
           </tr>
-          <%= raw setting_boolean(_('Hide_did_owner_cost_line_in_detailed_pdf_invoice'), 'inv_did_owner_cost_hide_postpaid', "inv_did_owner_cost_hide_postpaid", id: 'inv_did_owner_cost_hide_postpaid') %>
+          <%= raw setting_boolean(_('Hide_did_owner_cost_line_in_detailed_pdf_invoice'), 'inv_did_owner_cost_hide_postpaid', "inv_did_owner_cost_hide_postpaid", 0, id: 'inv_did_owner_cost_hide_postpaid') %>
           <%= raw setting_boolean(_('Show_Destination_with_Prefix_in_Detailed_Invoice'), 'show_destination_with_prefix', 'Show_Destination_with_Prefix', 0, id: 'show_destination_with_prefix') %>
         </table>
       </div>
@@ -206,9 +206,9 @@
               </select>
             </td>
           </tr>
-          <%= raw setting_boolean(_('Invoice_Show_Calls_In_Detailed'), 'prepaid_invoice_show_calls_in_detailed', "Prepaid_Invoice_Show_Calls_In_Detailed", :id => 'prep_inv_show_calls') %>
-          <%= raw setting_boolean(_("Round_finals_to_2_decimals"), 'prepaid_invoice_number_digits', "Prepaid_Round_finals_to_2_decimals", :id => 'prep_inv_num_digits') %>
-          <%= raw setting_boolean(_('Short_file_name'), 'prepaid_invoice_short_file_name', "Prepaid_Invoice_Short_File_Name", :id => 'prep_inv_short_file_name') %>
+          <%= raw setting_boolean(_('Invoice_Show_Calls_In_Detailed'), 'prepaid_invoice_show_calls_in_detailed', "Prepaid_Invoice_Show_Calls_In_Detailed", 0, :id => 'prep_inv_show_calls') %>
+          <%= raw setting_boolean(_("Round_finals_to_2_decimals"), 'prepaid_invoice_number_digits', "Prepaid_Round_finals_to_2_decimals", 0, :id => 'prep_inv_num_digits') %>
+          <%= raw setting_boolean(_('Short_file_name'), 'prepaid_invoice_short_file_name', "Prepaid_Invoice_Short_File_Name", 0, :id => 'prep_inv_short_file_name') %>
           <%= raw setting_boolean(_('Group_Simple_Invoice_Subscriptions'), 'prepaid_group_simple_invoice_subscriptions', "Prepaid_Group_Simple_Invoice_Subscriptions", 0, {:id => 'prepaid_group_simple_invoice_subscriptions'}) %>
           <%= raw setting_boolean(_('Group_Invoice_Quantity_Show'), 'prepaid_group_invoice_quantity_show', "Prepaid_Group_Invoice_Quantity_Show", 0, {:id => 'prepaid_group_invoice_quantity_show'}) %>
           <tr>
@@ -223,7 +223,7 @@
             </td>
             <td><%= text_field_tag('inv_did_owner_cost_rename_prepaid', Confline.get_value('inv_did_owner_cost_rename_prepaid'), class: 'input', size: 35, maxlength: 50) %></td>
           </tr>
-          <%= raw setting_boolean(_('Hide_did_owner_cost_line_in_detailed_pdf_invoice'), 'inv_did_owner_cost_hide_prepaid', "inv_did_owner_cost_hide_prepaid", id: 'inv_did_owner_cost_hide_prepaid') %>
+          <%= raw setting_boolean(_('Hide_did_owner_cost_line_in_detailed_pdf_invoice'), 'inv_did_owner_cost_hide_prepaid', "inv_did_owner_cost_hide_prepaid", 0, id: 'inv_did_owner_cost_hide_prepaid') %>
           <%= raw setting_boolean(_('Show_Destination_with_Prefix_in_Detailed_Invoice'), 'show_destination_with_prefix_prepaid', 'Prepaid_Show_Destination_with_Prefix', 0, id: 'show_destination_with_prefix_prepaid') %>
         </table>
       </div>

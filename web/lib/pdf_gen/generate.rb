@@ -182,7 +182,7 @@ module PdfGen
 
       ###### Generate PDF ########
       pdf = Prawn::Document.new(:size => 'A4', :layout => :portrait)
-      pdf.font("#{Prawn::BASEDIR}/data/fonts/DejaVuSans.ttf")
+      pdf.font(MOR_PDF_FONT)
 
       pdf.text(_('CDR_Records') + ": #{provider.name}", {:left => 40, :size => 10})
       pdf.text(_('Call_type') + ": " + options[:call_type], {:left => 40, :size => 10})
@@ -588,7 +588,7 @@ module PdfGen
 
   def Generate.soa_header_pdf(user, from, till)
     pdf = Prawn::Document.new(size: 'A4', layout: :portrait)
-    pdf.font("#{Prawn::BASEDIR}/data/fonts/DejaVuSans.ttf")
+    pdf.font(MOR_PDF_FONT)
 
     company = Confline.get_value('Company', user.owner_id)
     address = user.address
@@ -647,7 +647,7 @@ module PdfGen
 
   def Generate.generate_rates_header(options)
     pdf = Prawn::Document.new(:size => 'A4', :layout => :portrait)
-    pdf.font("#{Prawn::BASEDIR}/data/fonts/DejaVuSans.ttf")
+    pdf.font(MOR_PDF_FONT)
     pdf.text(options[:pdf_name], {:left => 40, :size => 23})
     pdf.text(_('Name') + ": #{options[:name]}", {:left => 40, :size => 12}) if !options[:hide_tariff]
     pdf.text(_('Currency') + ": " + options[:currency], {:left => 40, :size => 10})
@@ -777,7 +777,7 @@ module PdfGen
 
     ###### Generate PDF ########
     pdf = Prawn::Document.new(:size => 'A4', :layout => :portrait)
-    pdf.font("#{Prawn::BASEDIR}/data/fonts/DejaVuSans.ttf")
+    pdf.font(MOR_PDF_FONT)
 
     pdf.text(_('Period') + ": " + main_options[:date_from] + "  -  " + main_options[:date_till], {:left => 40, :size => 10})
     pdf.text(_('Currency') + ":#{main_options[:show_currency]}", {:left => 40, :size => 8})

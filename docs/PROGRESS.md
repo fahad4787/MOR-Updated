@@ -25,16 +25,14 @@
 
 | # | Step | Status | Notes |
 |---|---|---|---|
+| 1 | Full call engine | ✅ Done | Outgoing calls, calls to our numbers (DIDs), provider fail-over, caller hang-up, LCR priority order and time periods, clean-up after a crash. Prices same as old on 2,000 + 1,636 calls. Reseller pricing not needed (no resellers here). Smaller items left for later are listed in `docs/ENGINE.md` |
+| 2 | All web screens and helper programs | 🔵 In progress | All 206 admin pages (3 clicks deep) open without errors, with real data; no JavaScript errors on the main screens. Scheduled jobs, firewall, backup restore and invoice downloads built and tested (`docs/JOBS.md`); open: the never-used period invoice program and "Invoice XLSX as PDF" (owner to decide) |
 | 4 | Load test | ✅ Done | Calls: 578 at once and 50 new calls per second with no failures (targets 550 and 50); also 4× the old peak. Web: users and devices lists now 0.3–0.75 s while 50 calls/s run (target 1 s; were 1.2–2.4 s) |
 
 ## Waiting on the owner
 
-- Which add-ons are still wanted? Calling cards, call shop, callback, resellers, SMS and recordings are
-  switched on but have no data (see `docs/FEATURES.md`).
 - Optional: turn off automatic updates in Docker Desktop (Settings → Software updates). An update
   restarted Docker in the middle of the first import.
-- Company logo: the setting `Logo_Picture` points to `logo/6060.jpeg`, but the file is `6060.jpg`
-  (same on the old server, so the logo is missing there too). Fix the setting, or leave it?
 
 ## Log
 
@@ -165,3 +163,108 @@
     1.22–2.40 s). Target 1 s: met. All 3,000 calls in that run went through.
   - Checked in Chrome: both pages show 100 rows, no console errors.
   - The icon and translation speed-ups apply to every page, not just these two.
+- 2026-12-04: Skipped add-ons. You decided not to rebuild calling cards, vouchers, call shop,
+  callback, fax, old payment gateways, old phone types, conferences, map statistics, auto-dialer,
+  SMS and resellers. The list with a short reason for each is in `docs/SKIPPED.md`.
+- 2026-12-04: Calls to our numbers (DIDs). The new engine now takes calls that providers send to the
+  company's numbers (about 17,000 in the old data) and rings the customer's phone or ring group.
+  - Prices like before: the number's owner pays the owner rate (not for their own calls), the
+    provider's cost is recorded. Checked on all 1,636 answered DID calls since 2024-10-05: every price
+    is the same.
+  - Refused like before, with the same codes: number not in use, no phone set, owner blocked, owner out
+    of money, too many calls at once on the number.
+  - Tested with real test calls (pretend provider → test number → test phone), each refusal, and a
+    customer dialling one of our numbers. All 195 numbers in use today route correctly (dry run).
+  - Outgoing calls: unchanged and no slower (2,000 of 2,000 the same; routing 3.55 ms before and after).
+  - Not tested: a real provider and a real phone; ring groups only as a dry run (not a live call).
+    Still to do (in `docs/ENGINE.md`): forward / voicemail when nobody answers (with the PBX work).
+- 2026-12-04: You decided: on calls to our numbers the DID provider's balance stays untouched, as in
+  the old system (the provider's cost is only recorded on the call).
+- 2026-12-04: Call engine finished for now (Part 2, step 1).
+  - Provider fail-over tested with real test calls (`scripts/test-failover.sh all`): when the first
+    provider is down (503) the next one takes the call and is billed; a provider with "no fail-over"
+    ends the call; a provider that rings without answer is skipped when it is set to; a caller who
+    hangs up while it rings gets "NO ANSWER" and no charge (cause 241, as before).
+  - LCR order by priority works, and LCR time periods (another LCR at certain hours or days) are
+    supported. No LCR uses time periods today. Calls are no slower (A/B timing in `docs/PERFORMANCE.md`).
+  - After an Asterisk crash, calls left in the "active calls" list are removed within about a minute
+    (tested by killing Asterisk during a call). The old system had no automatic clean-up.
+  - Two small differences from the old data were fixed: outgoing calls now store DID number 0 (not
+    empty), and a call that tried several providers counts its length from when the caller dialled.
+  - Checked again: 2,000 of 2,000 old calls get the same route and the same prices.
+  - Not tested: real providers and real phones (only test phones in Docker).
+- 2026-12-04: You decided: calls from unknown internet addresses (mostly robots scanning for open
+  phone systems) stay refused at the door and are not written to call history. The old server logged
+  them as failed calls.
+- 2026-12-04: Company logo fixed. The setting pointed to `6060.jpeg`, but the file is `6060.jpg`, so
+  no logo showed (old server too). The setting now uses the existing Teleformgenie logo
+  (`db/migrations/004_logo_file.sql`, so a fresh import keeps it). Checked on the login page. The
+  file is only 60 × 60 pixels; send a larger version if you have one, for the new look later.
+- 2026-12-04: Part 2 step 2 started (all web screens).
+  - Opened every admin page up to 3 clicks from the main menu (206 pages) with the real data. About
+    40 pages crashed on the new Rails/Ruby; all are fixed (old code that the new versions no longer
+    accept: sort orders, linked lists, show/hide on forms, text that cannot be changed).
+  - Fixed while doing it: places where a web address could change the database query (SQL injection)
+    on the tariff letter filter and the providers quick-change list.
+  - Old calls page was 60 s, now 0.29 s: it asked Kolmisoft's servers for an archive we do not use.
+    Tariff conversion hung over 90 s, now gives its own message after about 7 s.
+  - No JavaScript errors in the browser on: main, users, devices, tariffs, rates, LCRs, LCR edit,
+    providers, DIDs, last calls, settings, invoices, payments, call flow, services (type switch tested).
+  - The crawler opened two links that change data (hide invoice, split DID rate); both were put back.
+  - Scheduled jobs and helper programs of the old server: `docs/JOBS.md` (needed / maybe / not needed).
+  - Not done yet: the jobs themselves, a check of every form by saving it, pages as a customer
+    (not admin), `/locations/location_devices/1` (3.2 s), SMS sort page (SMS is skipped).
+- 2026-12-04: Scheduled jobs built and tested on the copy of the real data (details in `docs/JOBS.md`).
+  - Engine now also does: active calls graph data every minute, deleting not answered calls older
+    than 45 days (hourly), and calling the web app's hourly, daily and monthly jobs on the old times.
+  - Hourly, daily and monthly jobs all run without errors. Four old-code problems found and fixed
+    on the way (one meant payments could not be saved at all on Rails 7).
+  - Subscription charges match the old server: 273 of 274 charges of 1 Oct 2024 are the same to the
+    cent; the other differences come from changes made after that day.
+  - Automatic database backup works again (new backup program; 55 MB, about 1 min 40 s).
+  - Safety on this Mac: emails are saved as files, never sent; nothing is sent to Kolmisoft;
+    IP addresses are no longer sent to ip-adress.com / Google; currency rates are not asked from
+    Kolmisoft. The test monthly run charged this month's subscriptions in the local copy only.
+  - Not done yet: backup restore, invoice program, the "maybe" jobs (owner to decide).
+- 2026-12-04: Firewall built and tested (details in `docs/JOBS.md`, "Firewall").
+  - Same rules as the old server: at most 20 call attempts per second per address, device
+    addresses never blocked, addresses from Settings -> Blocked IPs dropped. The 3 old blocked
+    addresses are blocked again.
+  - Blocked IPs page: Block and Unblock work again (Block gave an error page before the fix) and
+    take effect within 15 seconds. Tested with real network packets on this Mac.
+  - Not checked yet: on the real Ubuntu server (needs the live machine).
+- 2026-12-04: Backup restore built and tested (details in `docs/JOBS.md`, "Backup restore").
+  - Settings -> Backups -> Restore works again, same steps as before: the current database is
+    saved first, then the backup is loaded. Takes about 4 minutes with the real data.
+  - Safer than before: a missing or damaged file changes nothing, a restore that stops half-way is
+    undone automatically, and two restores cannot run at once. Tested each case.
+  - The page now asks a clear question before restoring, shows a "Restoring ..." note while it
+    works, and says plainly when a restore did not happen (the old page said "Backup was not found").
+  - Not done yet: invoice program, the "maybe" jobs (owner to decide).
+- 2026-12-04: Invoices checked (details in `docs/JOBS.md`, "Invoices").
+  - The old server only made invoices from manual payments; the period invoice program was never
+    used. Manual payment invoices work exactly as before (tested: same number format and lines).
+  - Invoice downloads were broken and now work: PDF, Excel, CSV, detailed and Caller ID PDFs,
+    statement of account, and "all invoices as ZIP". PDFs keep the old layout (checked by eye).
+  - Invoices list CSV is faster: 925 ms -> 240 ms, same file.
+  - Not working yet: "Invoice XLSX as PDF" needs LibreOffice in the web image (about 300-400 MB).
+    Left off for now: you may move the frontend to React or a newer stack later, and the PDF and
+    Excel libraries will be chosen again then. The never-used period invoice program is still open.
+- 2026-12-04: Billing -> Invoices -> Generate and Recalculate marked "not available" (owner's request).
+  - The pages are still in the menu but show a plain notice and a greyed-out button. Before, they
+    claimed a task was created that nothing would ever run. Now nothing is created or changed.
+  - Same for the recalculate button on one invoice, restarting an old invoice task, and the
+    scheduled "Generate invoice" action. Checked in the browser: no new tasks, no new console errors.
+- 2026-12-04: The "maybe" jobs done (details in `docs/JOBS.md`, "How the jobs run now").
+  - Archive old calls works again, same settings page as before: calls older than 365 days move
+    to Archived Calls each night. Tested by archiving 75,824 calls (8.5-12 s) and moving them back
+    unchanged. Switched **off on this Mac** so the test copy keeps its calls; turn on when live.
+  - Fixed on the way: the archive tables lacked 8 columns, so the old archive lost some call data
+    (DID billing seconds, forwarded DID). Added them; the engine now warns if they differ again.
+  - Phone status (OK / UNREACHABLE / Unmonitored) and Asterisk version and uptime on the Servers
+    page update every minute. Server load graphs fill every 10 s (checked on the Load stats page).
+  - Leftover import tables are cleaned at 04:30. "Monthly balance log" is not needed: that page
+    never existed in the old app.
+  - Other never-used background tasks (CDR rerating, dispute import, CDR template export) show
+    "Not available yet" and change nothing. Checked in the browser: no console errors.
+  - Not checked yet: load graphs and phone status on the real Ubuntu server.

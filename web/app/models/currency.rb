@@ -115,6 +115,13 @@ class Currency < ActiveRecord::Base
     default_currency = Currency.get_default.name
     currencies = Currency.where(update_currency_id.to_i > 0 ? {id: update_currency_id} : 'curr_update = 1 AND id != 1').all.pluck(:name).join(',')
 
+    # The rates came from Kolmisoft's support server, which only answers licensed MOR servers.
+    # Not called unless MOR_KOLMISOFT_CURRENCY=on (owner to choose another rate source).
+    unless ENV['MOR_KOLMISOFT_CURRENCY'].to_s == 'on'
+      MorLog.my_debug('Currency rates not updated: Kolmisoft rate source is turned off (MOR_KOLMISOFT_CURRENCY)')
+      return currencies.present? ? false : notice
+    end
+
     if currencies.present?
       require 'net/http'
       source = "https://support.kolmisoft.com/api/currency_exchange_rate?base_currency=#{default_currency}&currencies=#{currencies}"

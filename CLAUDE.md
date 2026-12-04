@@ -27,6 +27,8 @@ old code.
 | `docs/PERFORMANCE.md` | Old peak load, targets, and every timing we measure |
 | `docs/PLAN.md` | Roadmap and the 4-day prototype plan |
 | `docs/PROGRESS.md` | Status tracker: update it after every finished step |
+| `docs/JOBS.md` | Old scheduled jobs and helper programs: which are needed, and calls to Kolmisoft's servers |
+| `docs/SKIPPED.md` | Old features we decided not to rebuild, with the reason (reminder list) |
 
 `reference/mor2nd/` holds the old server's `/usr` and `/root` (added later). Asterisk is 1.8.32.8. The old
 call engine `usr/lib/asterisk/modules/app_mor.so` is there only as a compiled file: its source

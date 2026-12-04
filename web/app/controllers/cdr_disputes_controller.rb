@@ -12,6 +12,7 @@ class CdrDisputesController < ApplicationController
   before_action :allow_completed, only: %i[report detailed_report]
   before_action :check_xhr, only: %i[compute_exchange_rate template_data]
   before_action :check_post_method, only: %i[create update]
+  before_action :disputes_available, only: %i[new create proceed_to_import]
   before_action -> { accountant_access_check(%w[list], '', 'manage_disputes') }, only: :list
   before_action -> { accountant_access_check('', %w[new edit destroy], 'manage_disputes') }, only: [:new, :edit, :destroy]
 
@@ -139,6 +140,14 @@ class CdrDisputesController < ApplicationController
   end
 
   # Redirects to CDR import
+  # A dispute compares imported provider CDRs with ours in a background task (task 8), which
+  # the new system does not run yet: refuse before anything is created.
+  def disputes_available
+    return if BackgroundTask.available?(8)
+    flash[:notice] = _('Background_task_not_available')
+    redirect_to(action: :list) && (return false)
+  end
+
   def to_import
     flash[:dispute_id_cdr_import] = @dispute.id
     redirect_to(controller: :cdr, action: :import_csv, step: 0, dispute: 1) && (return false)

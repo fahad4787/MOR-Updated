@@ -111,7 +111,8 @@ class BackupsController < ApplicationController
     MorLog.my_debug(res)
     if res.to_i == 1
       my_debug('Backup restore failed')
-      flash[:notice] = backup_not_found
+      # (old: "Backup was not found", which was wrong when the file was there but did not load)
+      flash[:notice] = _('Backup_restore_failed')
     else
       my_debug('Backup restored')
       flash[:status] = _('Backup_restored')
@@ -132,8 +133,14 @@ class BackupsController < ApplicationController
     backup = Backup.find(backup) unless backup.class == Backup
     backup_folder = Confline.get_value('Backup_Folder')
 
-    command = "/usr/local/mor/make_restore.sh #{backup.backuptime} #{backup_folder} -c"
-    script = %x[#{command}]
+    # (old: /usr/local/mor/make_restore.sh through a shell; arguments are now passed without a shell)
+    command = ENV.fetch('MOR_RESTORE_SCRIPT', Rails.root.join('bin/make_restore.sh').to_s)
+    script = begin
+      IO.popen([command, backup.backuptime.to_s, backup_folder.to_s, '-c'], &:read)
+    rescue Errno::ENOENT, Errno::EACCES, Errno::EPIPE => e
+      MorLog.my_debug("Backup restore could not start: #{e.message}")
+      '1'
+    end
 
     return_code = script.to_s.scan(/\d+/).last.to_i
 

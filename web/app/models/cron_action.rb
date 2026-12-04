@@ -201,7 +201,10 @@ class CronAction < ActiveRecord::Base
               till: date_till
             }
 
-            if EsQuickStatsTechnicalInfo.get_data_for_invoice(inv_options)
+            if !Invoice.generation_available?
+              # old program not rebuilt yet (docs/JOBS.md): log it instead of queuing a task nothing runs
+              Action.add_error(act.cron_setting.user_id, 'Invoice was not generated', {data2: 'Invoice generation is not available yet in the new system'})
+            elsif EsQuickStatsTechnicalInfo.get_data_for_invoice(inv_options)
               BackgroundTask.generate_invoice(act)
               system("/usr/local/mor/mor_invoices elasticsearch")
               act.cron_action_run_successful(act, 'CronAction successful generate Invoice')

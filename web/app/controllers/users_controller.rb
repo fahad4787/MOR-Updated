@@ -920,7 +920,7 @@ class UsersController < ApplicationController
       @groups = AccGroup.where(group_type: 'accountant')
       @groups_resellers = AccGroup.where(group_type: 'reseller')
       @groups_simple_user = SimpleUserGroup.where("id = 0 OR owner_id = #{corrected_user_id}")
-      @devices = @user.devices(conditions: "device_type != 'FAX'")
+      @devices = @user.devices.where("device_type != 'FAX'")
       @bl_global_setting = Confline.get_value('blacklist_enabled', 0).to_i.equal?(1) ? 'Yes' : 'No'
       @pbx_pools = PbxPool.where(owner_id: current_user.id).order('name ASC').all.map { |pool| [pool.name, pool.id] }
 
@@ -1228,7 +1228,7 @@ class UsersController < ApplicationController
       redirect_to :root
     else
       @devices =  if user? || accountant?
-                    current_user.devices(conditions: "device_type != 'FAX'")
+                    current_user.devices.where("device_type != 'FAX'")
                   else
                     Device.find_all_for_select(corrected_user_id)
                   end

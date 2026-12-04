@@ -19,9 +19,27 @@
         <td id="type_<%= back.id %>" align="left"><%= back.backuptype %></td>
         <td id="comment_<%= back.id %>" align="left"><%= back.comment %></td>
         <td id="download_<%= back.id %>" align="center"><%= link_to b_download, {:action => 'backup_download', :id => back.id}, :id => "back_downl_#{back.id}" %></td>
-        <td id="restore_<%= back.id %>" align="center"><%= link_to b_restore, {:action => 'backup_restore', :id => back.id}, :id => "back_restore_#{back.id}", data: {confirm: _('are_you_sure')}, :method => "post" %></td>
+        <td id="restore_<%= back.id %>" align="center"><%= link_to b_restore, {:action => 'backup_restore', :id => back.id}, :id => "back_restore_#{back.id}", class: 'backup_restore_link', data: {restore_confirm: _('Backup_restore_confirm', nice_date_time(back.backuptime, 0))}, :method => "post" %></td>
         <td id="destroy_<%= back.id %>" align="center"><%= link_to b_delete, {:action => 'backup_destroy', :id => back.id}, :id => "back_delete_#{back.id}", data: {confirm: _('are_you_sure')}, :method => "post" %></td>
       </tr>
       <% i+=1 %>
   <% end %>
 </table>
+<p id="backup_restore_wait" role="status" aria-live="polite" style="display:none; margin-top:12px; font-weight:bold;">
+  <%= _('Backup_restore_in_progress') %>
+</p>
+<script>
+  // Restore takes minutes: ask first, then show that it is working instead of a page that looks frozen.
+  // (The link's own POST is still sent by prototype_ujs, which has no "confirmed" event to hook.)
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest && e.target.closest('a.backup_restore_link');
+    if (!link) return;
+    if (!window.confirm(link.getAttribute('data-restore-confirm'))) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+    document.getElementById('backup_restore_wait').style.display = 'block';
+    document.body.style.cursor = 'wait';
+  }, true);
+</script>

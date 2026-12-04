@@ -337,8 +337,15 @@ class EmailsController < ApplicationController
     end
   end
 
+  # View used to fill in email templates (<%= variable %>). Rails 7's ActionView::Base.new needs a
+  # lookup context and a compiled-template class (Rails 4 took just the assigns).
+  def EmailsController.email_view(assigns)
+    @email_view_class ||= ActionView::Base.with_empty_template_cache
+    @email_view_class.new(ActionView::LookupContext.new([]), assigns || {}, nil)
+  end
+
   def EmailsController::nice_email_sent(email, assigns = {})
-    email_builder = ActionView::Base.new(nil, assigns)
+    email_builder = EmailsController.email_view(assigns)
     email_builder.render(
         inline: EmailsController::nice_email_body(email.try(:body)),
         locals: assigns
@@ -346,7 +353,7 @@ class EmailsController < ApplicationController
   end
 
   def EmailsController::nice_email_subject(email, assigns = {})
-    email_builder = ActionView::Base.new(nil, assigns)
+    email_builder = EmailsController.email_view(assigns)
     email_builder.render(
         inline: EmailsController::nice_email_body(email.try(:subject)),
         locals: assigns

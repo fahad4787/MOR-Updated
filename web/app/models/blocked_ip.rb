@@ -17,8 +17,17 @@ class BlockedIP < ActiveRecord::Base
     return (errors.add(:blocked_ip, _('IP_address_is_private')) && false) if /^(?:10|127|172\.(?:1[6-9]|2[0-9]|3[01])|192\.168)\..*/.match(blocked_ip)
 
     # IP not local
-    return (errors.add(:blocked_ip, _('IP_address_is_local')) && false) if `/sbin/ifconfig -a`.include?(blocked_ip) || `/sbin/ip addr show`.include?(blocked_ip)
+    # (old: `/sbin/ifconfig -a` output; that program is not in the new container)
+    return (errors.add(:blocked_ip, _('IP_address_is_local')) && false) if local_ips.include?(blocked_ip)
     true
+  end
+
+  # This machine's own addresses (the server's public IP is in servers.server_ip, checked above).
+  def local_ips
+    require 'socket'
+    Socket.ip_address_list.map { |a| a.ip_address.to_s.split('%').first }
+  rescue StandardError
+    []
   end
 
 
@@ -41,7 +50,8 @@ class BlockedIP < ActiveRecord::Base
   # Creates (if IP is not present) OR Updates (if lat/long == 0 && country is nil)
   #   IPLocation table with Geo location data for BlockedIps use
   def self.iplocation_countries_update
-    monitorings_blocked_ips.where('country IS NULL').each { |blocked_ip| blocked_ip.country }
+    # (the old code used the column alias `country` in WHERE, which MySQL does not allow)
+    monitorings_blocked_ips.where('iplocations.country IS NULL').each { |blocked_ip| blocked_ip.country }
   end
 
   def country

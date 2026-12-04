@@ -18,6 +18,8 @@ import (
 	"strings"
 	"time"
 
+	"sync/atomic"
+
 	"github.com/go-sql-driver/mysql"
 )
 
@@ -33,6 +35,12 @@ type engine struct {
 	stmtUserActive *sql.Stmt
 	stmtDevActive  *sql.Stmt
 	stmtTariff     *sql.Stmt
+	stmtDID        *sql.Stmt
+	stmtDIDRates   *sql.Stmt
+	stmtDIDActive  *sql.Stmt
+
+	didNums    atomic.Pointer[map[string]struct{}]   // active DID numbers, refreshed by didLoop (nil: not loaded)
+	lcrPeriods atomic.Pointer[map[int64][]lcrPeriod] // active LCR time periods by main LCR, refreshed by lcrPeriodLoop
 
 	globalTimeout int // longest call in seconds (old mor.conf global_call_timeout)
 }
@@ -104,6 +112,21 @@ func openEngine() (*engine, error) {
 	e.stmtProvRule = prep(`SELECT IFNULL(cut,''), IFNULL(` + "`add`" + `,'') FROM providerrules
 	      WHERE provider_id = ? AND enabled = 1 AND pr_type = 'dst' AND ? BETWEEN minlen AND maxlen
 	      ORDER BY LENGTH(cut) DESC LIMIT 1`)
+	e.stmtDID = prep(`SELECT d.id, d.did, IFNULL(d.status,''), IFNULL(d.user_id,0), IFNULL(d.device_id,0), IFNULL(d.dialplan_id,0),
+	        IFNULL(d.provider_id,0), IFNULL(d.call_limit,0), IFNULL(u.blocked,0),
+	        IFNULL(u.balance,0) - IFNULL(u.frozen_balance,0) + IF(IFNULL(u.postpaid,0) = 1, IFNULL(u.credit,0), 0),
+	        IF(IFNULL(u.postpaid,0) = 1 AND u.credit = -1, 1, 0), IFNULL(cur.exchange_rate,1)
+	      FROM dids d
+	      LEFT JOIN users u ON u.id = d.user_id
+	      LEFT JOIN tariffs t ON t.id = d.owner_tariff_id
+	      LEFT JOIN currencies cur ON cur.name = t.currency
+	      WHERE d.did = ?
+	      ORDER BY d.status = 'active' DESC LIMIT 1`)
+	e.stmtDIDRates = prep(`SELECT IFNULL(rate_type,''), IFNULL(rate,0), IFNULL(connection_fee,0), GREATEST(increment_s,1), min_time
+	      FROM didrates
+	      WHERE did_id = ? AND (daytype = '' OR daytype IS NULL OR daytype = ?) AND ? BETWEEN start_time AND end_time
+	      ORDER BY (daytype = '' OR daytype IS NULL), id`)
+	e.stmtDIDActive = prep(`SELECT COUNT(*) FROM activecalls WHERE did_id = ?`)
 	return e, err
 }
 
@@ -135,26 +158,59 @@ func (e *engine) serveConn(conn net.Conn) {
 
 // amiCommand runs one Asterisk CLI command over the manager interface (AMI).
 func amiCommand(cmd string) error {
+	_, err := amiCommandOutput(cmd)
+	return err
+}
+
+// amiCommandOutput runs one Asterisk CLI command over AMI and returns its output lines.
+// It returns an error unless Asterisk confirmed the command, so callers never act on a
+// half-read answer. Without AMI_HOST (tests outside Docker) it does nothing.
+func amiCommandOutput(cmd string) ([]string, error) {
 	host := os.Getenv("AMI_HOST")
 	if host == "" {
-		return nil
+		return nil, nil
 	}
 	conn, err := net.DialTimeout("tcp", host, 3*time.Second)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
 	fmt.Fprintf(conn, "Action: Login\r\nUsername: %s\r\nSecret: %s\r\nEvents: off\r\n\r\n", env("AMI_USER", "mor-engine"), os.Getenv("AMI_SECRET"))
-	fmt.Fprintf(conn, "Action: Command\r\nCommand: %s\r\n\r\nAction: Logoff\r\n\r\n", cmd)
+	fmt.Fprintf(conn, "Action: Command\r\nActionID: mor-cmd\r\nCommand: %s\r\n\r\nAction: Logoff\r\n\r\n", cmd)
+	// The answer comes in blocks separated by empty lines; ours is the one with our ActionID.
 	r := bufio.NewReader(conn)
+	var block []string
 	for {
 		line, err := r.ReadString('\n')
 		if err != nil {
-			return nil // AMI closes after Logoff
+			return nil, fmt.Errorf("AMI: no answer to %q", cmd) // closed before our block
 		}
-		if strings.HasPrefix(line, "Message: Authentication failed") {
-			return fmt.Errorf("AMI login failed")
+		line = strings.TrimRight(line, "\r\n")
+		if line != "" {
+			block = append(block, line)
+			continue
+		}
+		var out []string
+		mine, success := false, false
+		for _, l := range block {
+			switch {
+			case strings.HasPrefix(l, "Message: Authentication failed"):
+				return nil, fmt.Errorf("AMI login failed")
+			case l == "ActionID: mor-cmd":
+				mine = true
+			case l == "Response: Success" || l == "Response: Follows":
+				success = true
+			case strings.HasPrefix(l, "Output: "):
+				out = append(out, strings.TrimPrefix(l, "Output: "))
+			}
+		}
+		block = block[:0]
+		if mine {
+			if !success {
+				return nil, fmt.Errorf("AMI command %q failed", cmd)
+			}
+			return out, nil
 		}
 	}
 }
@@ -196,11 +252,34 @@ func main() {
 			log.Fatal(err)
 		}
 		log.Printf("wrote %s: %d devices", e.pjsipPath, n)
+	case "firewall": // host firewall: device whitelist, INVITE rate limit, Blocked IPs page (firewall.go)
+		e.firewallLoop()
+	case "firewall-once": // one firewall round, then exit (FIREWALL_MODE=dry to only show the nft commands)
+		if err := newFirewall(e).sync(); err != nil {
+			log.Fatal(err)
+		}
 	case "serve":
 		if err := e.writeManagerConf(); err != nil {
 			log.Fatal(err)
 		}
 		go e.pjsipLoop()
+		e.loadDIDNumbers()
+		go e.didLoop(3 * time.Second)
+		go e.cleanupLoop(time.Minute)
+		go e.lcrPeriodLoop(3 * time.Second)
+		go e.activeCallsDataLoop()
+		go e.deleteOldCallsLoop()
+		go e.webJobsLoop()
+		go e.archiveLoop()
+		go e.tempTablesLoop()
+		go e.peersLoop()
+		log.Printf("archive old calls: %s (ARCHIVE_OLD_CALLS)", archiveMode())
+		log.Printf("delete old calls: %s (OLD_CALLS_DELETE)", oldCallsMode())
+		if u := os.Getenv("WEB_JOBS_URL"); u != "" {
+			log.Printf("web jobs (hourly, daily, monthly actions): %s", u)
+		} else {
+			log.Printf("web jobs: off (WEB_JOBS_URL empty)")
+		}
 		period := 1.0
 		fmt.Sscan(env("BALANCE_CHECK_PERIOD", "1"), &period)
 		if period > 0 {
@@ -228,7 +307,37 @@ func main() {
 		if len(os.Args) > 4 {
 			fmt.Sscan(os.Args[4], &times)
 		}
+		e.loadDIDNumbers() // as in a live engine
 		e.benchRoute(atoi64(os.Args[2]), os.Args[3], times)
+	case "loadstats": // server load stats every 10 s (hoststats service; needs the host's /proc)
+		e.loadStatsLoop()
+	case "archive-once": // archive-once [on|dry]: move old calls to calls_old now (nightly in serve)
+		mode := "dry"
+		if len(os.Args) > 2 {
+			mode = os.Args[2]
+		}
+		s, err := e.archiveSettings()
+		if err != nil {
+			log.Fatal(err)
+		}
+		n, err := e.archiveOldCalls(mode, s, mode == "on")
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Printf("%d calls handled (%s)\n", n, mode)
+	case "drop-temp-tables": // drop leftover import_..._N tables older than a day (daily 04:30 in serve)
+		n, err := e.dropTempTables()
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Printf("dropped %d tables\n", n)
+	case "peers": // update device registration status and Asterisk version/uptime once (every minute in serve)
+		if err := e.updatePeers(); err != nil {
+			log.Fatal(err)
+		}
+		if err := e.updateServerInfo(); err != nil {
+			log.Fatal(err)
+		}
 	case "check-routes": // check-routes [n]: replay old answered calls, compare with the old engine's choice
 		n := 2000
 		if len(os.Args) > 2 {
@@ -241,8 +350,35 @@ func main() {
 			fmt.Sscan(os.Args[2], &n)
 		}
 		e.checkBilling(n)
+	case "cleanup": // remove active calls that Asterisk no longer has (also runs every minute in serve)
+		n, err := e.cleanupActive()
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Printf("removed %d stale active calls\n", n)
+	case "check-did": // check-did [n]: replay old answered DID calls, compare DID prices with stored values
+		n := 5000
+		if len(os.Args) > 2 {
+			fmt.Sscan(os.Args[2], &n)
+		}
+		e.checkDID(n)
+	case "active-calls-data": // write one active calls count (also runs every minute in serve)
+		if err := e.activeCallsData(); err != nil {
+			log.Fatal(err)
+		}
+	case "delete-old-calls": // delete-old-calls [on|dry]: delete or count old not answered calls (hourly in serve)
+		mode := "dry"
+		if len(os.Args) > 2 {
+			mode = os.Args[2]
+		}
+		start := time.Now()
+		cutoff, n, err := e.deleteOldCalls(mode, time.Time{})
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Printf("%s: %d not answered calls older than %s (%v)\n", mode, n, cutoff.Format("2006-01-02 15:04"), time.Since(start).Round(time.Millisecond))
 	default:
-		log.Fatalf("unknown command %q (serve, gen-pjsip, bench-route, check-routes, check-billing)", cmd)
+		log.Fatalf("unknown command %q (serve, gen-pjsip, bench-route, check-routes, check-billing, check-did, cleanup, active-calls-data, delete-old-calls, archive-once, drop-temp-tables, peers, loadstats, firewall, firewall-once)", cmd)
 	}
 }
 

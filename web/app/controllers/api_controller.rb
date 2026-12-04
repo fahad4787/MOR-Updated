@@ -1290,7 +1290,7 @@ class ApiController < ApplicationController
       @user.logged = 1
       @user.save
       @user.postpaid.to_i == 1 ? type = 'postpaid' : type = 'prepaid'
-      @invoices = @user.invoices(include: [:tax, :user])
+      @invoices = @user.invoices.includes(:tax, :user)
 
       @doc.page {
         @doc.pagename("#{_('Invoices')}")

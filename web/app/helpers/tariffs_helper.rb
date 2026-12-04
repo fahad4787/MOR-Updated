@@ -143,11 +143,12 @@ module TariffsHelper
     select_clause = "directions.id, directions.name, directions.code,
       COUNT(destinations.id) != COUNT(rates.id) AS 'new_rates_available'"
     join_clause = "LEFT JOIN destinations ON (destinations.direction_code = directions.code)
-      LEFT JOIN rates ON (rates.destination_id = destinations.id AND tariff_id = #{params[:tariff_id]})"
+      LEFT JOIN rates ON (rates.destination_id = destinations.id AND tariff_id = #{params[:tariff_id].to_i})"
 
     directions = Direction.
       select(select_clause).
-      where(params[:directions_name_query]).
+      # The old code took this SQL condition from the address; now it is built from the letter (st).
+      where(params[:st].present? ? ['directions.name LIKE ?', "#{params[:st]}%"] : nil).
       joins(join_clause).order('name ASC').
       group('directions.id').
       all

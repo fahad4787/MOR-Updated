@@ -823,7 +823,11 @@ class ProvidersController < ApplicationController
 
     @options		= Hash.new
     @options[:page]	= (params[:page] ? params[:page] : 1)
-    @options[:order_by] = (params[:order_by] ? params[:order_by] : 'id')
+    # Only real column names (the old code put the parameter straight into SQL).
+    col = params[:order_by].to_s
+    col = 'id' unless Provider.column_names.include?(col) || Device.column_names.include?(col)
+    @options[:order_by] = col
+    @order_column = Provider.column_names.include?(col) ? "providers.#{col}" : "devices.#{col}"
     @options[:order_desc]  = params[:order_desc]
     @options[:s_server_ip] = params[:s_server_ip].to_s.strip
     @options[:s_name]	   = params[:s_name].to_s.strip
@@ -860,11 +864,11 @@ class ProvidersController < ApplicationController
 
     order = ['DESC','ASC'][@options[:order_desc].to_i]
     query = "providers.user_id = '#{corrected_user_id}' AND hidden = 0"
-    query << " AND providers.server_ip like '#{@options[:s_server_ip]}'" unless @options[:s_server_ip].blank?
-    query << " AND providers.name like '#{@options[:s_name]}'" unless @options[:s_name].blank?
-    query << " AND providers.tech = '#{@options[:s_tech]}'" unless @options[:s_tech].blank?
+    query << " AND providers.server_ip like #{Provider.connection.quote(@options[:s_server_ip])}" unless @options[:s_server_ip].blank?
+    query << " AND providers.name like #{Provider.connection.quote(@options[:s_name])}" unless @options[:s_name].blank?
+    query << " AND providers.tech = #{Provider.connection.quote(@options[:s_tech])}" unless @options[:s_tech].blank?
     query << Provider.assigned_providers_cond(current_user, ' AND')
-    @providers_all ||= Provider.joins(:device).where(query).order("#{@options[:order_by]} #{order}")
+    @providers_all ||= Provider.joins(:device).where(query).order("#{@order_column} #{order}")
     @tariffs ||= Tariff.where(owner_id: corrected_user_id, purpose: 'provider')
     @providers = @providers_all[page_offset,page_limit]
     @total_pages = (@providers_all.size.to_d / page_limit).ceil

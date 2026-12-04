@@ -377,7 +377,7 @@ class ServicesController < ApplicationController
       (redirect_to :root) && (return false)
     end
 
-    @subs = @user.subscriptions(include: [:service])
+    @subs = @user.subscriptions.includes(:service)
   end
 
   def services_livesearch
@@ -554,7 +554,7 @@ class ServicesController < ApplicationController
     end
 
     @user = User.where(id: session[:user_id]).first
-    @subs = @user.subscriptions(:include => [:service])
+    @subs = @user.subscriptions.includes(:service)
   end
 
   def get_destination_group_prefixes
