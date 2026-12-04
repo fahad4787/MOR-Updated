@@ -224,7 +224,8 @@ class LocationsController < ApplicationController
     @page_title = _('Location_devices')
     @page_icon = 'device.png'
 
-    @devices = @location.devices
+    # load users and providers once for the whole list (was 2 queries per device, 320 devices)
+    @devices = @location.devices.includes(:user, :provider)
     @locations = corrected_current_user.locations
   end
 

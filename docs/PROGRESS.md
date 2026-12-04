@@ -26,7 +26,7 @@
 | # | Step | Status | Notes |
 |---|---|---|---|
 | 1 | Full call engine | ✅ Done | Outgoing calls, calls to our numbers (DIDs), provider fail-over, caller hang-up, LCR priority order and time periods, clean-up after a crash. Prices same as old on 2,000 + 1,636 calls. Reseller pricing not needed (no resellers here). Smaller items left for later are listed in `docs/ENGINE.md` |
-| 2 | All web screens and helper programs | 🔵 In progress | All 206 admin pages (3 clicks deep) open without errors, with real data; all 201 admin forms saved once with their own values, failures fixed (`scripts/check-forms.py`); no JavaScript errors on the main screens. Scheduled jobs, firewall, backup restore and invoice downloads built and tested (`docs/JOBS.md`); open: the never-used period invoice program and "Invoice XLSX as PDF" (owner to decide) |
+| 2 | All web screens and helper programs | 🔵 In progress | All 206 admin pages (3 clicks deep) open without errors, with real data; all 201 admin forms and 14 customer forms saved once with their own values, failures fixed (`scripts/check-forms.py`); no JavaScript errors on the main screens; every measured page under 1 s. Scheduled jobs, firewall, backup restore and invoice downloads built and tested (`docs/JOBS.md`); open: the never-used period invoice program and "Invoice XLSX as PDF" (owner to decide) |
 | 3 | Billing check | ✅ Done | Every old call re-priced (1,502,336 outgoing + 8,496 DID calls). Provider price the same in 100%. Customer price the same in 99.36%; every difference comes from settings changed after the call (a number rule added on 2024-09-30, old dial codes moved, DID prices edited on 2024-09-27, DIDs given to other customers), not from the new engine |
 | 4 | Load test | ✅ Done | Calls: 578 at once and 50 new calls per second with no failures (targets 550 and 50); also 4× the old peak. Web: users and devices lists now 0.3–0.75 s while 50 calls/s run (target 1 s; were 1.2–2.4 s) |
 
@@ -342,3 +342,8 @@
     may not change the caller ID (those boxes are not on the page).
   - Local database put back to the copy taken before the customer run (this also removes the
     test password of user 91).
+- 2026-12-05: Last slow page fixed. Locations → devices in a location (320 phones) read each phone's
+  user and provider one by one (660 database questions, 2–3 s). Now read once for the whole list
+  (22 questions): 0.25–0.35 s in production mode, page exactly the same. DIDs list and Settings,
+  the other two pages over 1 s, were only slow in development mode: 0.22–0.50 s in production mode.
+  Step 2 now only waits on the owner's two invoice decisions.

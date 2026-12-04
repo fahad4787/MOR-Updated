@@ -211,9 +211,9 @@ Measured in the development server (one request at a time, not production mode):
 |---|---|---|---|
 | Old calls | 60 s | 0.29 s | Asked Kolmisoft's server for cloud-archive credentials; now only when set up |
 | Tariffs → Conversion | over 90 s | about 7 s | One try with a 10 s limit instead of three without a limit |
-| `/locations/location_devices/1` | 3.2 s | not changed yet | To look into |
-| `/dids/list` | 1.7 s | not changed yet | Development mode; to re-measure in production mode |
-| `/functions/settings` | 1.9 s | not changed yet | Development mode; to re-measure in production mode |
+| `/locations/location_devices/1` | 3.2 s (2.0 s on 2026-12-05) | **0.54 s** dev, **0.25–0.35 s** production | 320 phones; user and provider were read one by one (660 queries). Now loaded once for the list (22 queries). Page HTML byte-for-byte the same |
+| `/dids/list` | 1.7 s | not changed; **0.37–0.50 s** in production mode (2026-12-05) | Only slow in development mode |
+| `/functions/settings` | 1.9 s | not changed; **0.22–0.38 s** in production mode (2026-12-05) | Only slow in development mode |
 
 ## Scheduled jobs, 2026-12-04
 
