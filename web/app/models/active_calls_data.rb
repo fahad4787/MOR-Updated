@@ -6,7 +6,7 @@ class ActiveCallsData < ActiveRecord::Base
     return unless time.class.eql? ActiveSupport::TimeWithZone
     interval_from = time.beginning_of_day.localtime
     interval_to = time.end_of_day.localtime
-    select('time, count').where("time BETWEEN '#{interval_from}' AND '#{interval_to}'").all
+    select('time, count').where("time BETWEEN '#{interval_from}' AND '#{interval_to}'").to_a
   end
 
   def self.find_from_timestamp(timestamp)

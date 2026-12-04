@@ -91,7 +91,7 @@
   <% end %>
   <td>
     <% if params[:action] == "default_user" %>
-        <strong>user</strong> <input type="hidden" name="user[usertype]" value="user"/>
+        <strong>user</strong> <input type="hidden" id="user_usertype" name="user[usertype]" value="user"/>
     <% else %>
         <% if !(accountant? and session[:acc_user_create_opt_2].to_i == 0) %>
             <% if user.is_admin? %>
@@ -935,7 +935,7 @@
       <tr>
         <td><%= _('Block_at') %>:</td>
         <% ad = user.block_at %>
-        <td><%= select_date(ad, start_year: Date.today.year-1, end_year: Date.today.year+2, prefix: 'block_at_date', use_month_numbers: true) %></td>
+        <td><%= select_date(ad, start_year: [Date.today.year-1, ad.try(:year) || Date.today.year].min, end_year: Date.today.year+2, prefix: 'block_at_date', use_month_numbers: true) %></td>
       </tr>
 
       <tr id="conditional_block">
@@ -1305,7 +1305,7 @@
             <td nowrap><%= _('Beginning_from') %>:</td>
             <td id="soa_custom_opening_balance_start_period_value">
               <% user_soa_custom_opening_balance_start_period = user.soa_custom_opening_balance_start_period || Date.today %>
-              <%= select_date(user_soa_custom_opening_balance_start_period, start_year: Date.today.year-5, end_year: Date.today.year+1, prefix: 'soa_custom_opening_balance_start_period_date', use_month_numbers: true) %>
+              <%= select_date(user_soa_custom_opening_balance_start_period, start_year: [Date.today.year-5, user_soa_custom_opening_balance_start_period.try(:year) || Date.today.year].min, end_year: Date.today.year+1, prefix: 'soa_custom_opening_balance_start_period_date', use_month_numbers: true) %>
             </td>
           </tr>
           <tr>
@@ -1860,8 +1860,8 @@
                 $('reseller_providers').style.display = 'none';
                 $('reseller_create_providers').style.display = 'none';
             }
-            $('reseller_type_select').style.display = 'none';
-            $('accountant_type_select').style.display = 'none';
+            if ($('reseller_type_select')) { $('reseller_type_select').style.display = 'none'; }
+            if ($('accountant_type_select')) { $('accountant_type_select').style.display = 'none'; }
             $('restriction_message').style.display = 'none';
 
             hide_forms_if_partner(false);

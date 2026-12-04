@@ -87,73 +87,16 @@ class Server < ActiveRecord::Base
 
   # deletes realtime device from cache
   # device_id -1 means that it should work on all servers, always load - for backwards compatibility
+  # New system: Asterisk 24 has no chan_sip/IAX2 realtime peers to prune or reload. The call engine
+  # rebuilds the PJSIP phone and provider list from the devices table every 10 seconds, so a saved
+  # device is live within seconds without these commands. Kept as no-ops so callers work unchanged
+  # (they used to fail with "Cannot connect to Asterisk Server" on every device save).
   def prune_peer(device_name, reload = 1, sip = 1, iax2 = 1, device_id = -1)
-    if self.active == 1 && self.server_type != 'other'
-      server = Rami::Server.new({'host' => self.server_ip, 'username' => self.ami_username,
-                                 'secret' => self.ami_secret})
-      server.console = 1
-      server.event_cache = 100
-      server.run
-
-      client = Rami::Client.new(server)
-      client.timeout = 3
-
-      device_username = device_name
-
-      # clean in all servers
-      client.command('sip prune realtime peer ' + device_username) if sip == 1
-      client.command('iax2 prune realtime ' + device_username) if iax2 == 1
-
-      # should we load by device server and CCL status? #6795
-      # https://docs.google.com/spreadsheets/d/1W43xiN66Wd4euhlB04yuV9tbStDUwpsAwNUMmO171nc/edit#gid=0
-
-      load = 0
-      if device_id.to_i == -1
-        load = 1
-      else
-        device_servers = []
-        device = Device.find(device_id.to_i)
-        provider = Provider.where(device_id: device.id).first
-        if provider
-          provider.servers.each { |server| device_servers << server.id }
-        else
-          device_servers << device.server_id
-        end
-        if device
-          ccl_active = Confline.get_value('CCL_Active').to_i
-          load = 1 if device.device_type.to_s == 'IAX2' && device_servers.include?(self.id.to_i)
-          load = 1 if device.device_type.to_s == 'SIP' && ccl_active.to_i != 1 && device_servers.include?(self.id.to_i)
-          load = 1 if device.device_type.to_s == 'SIP' && device.host.to_s != 'dynamic' && ccl_active.to_i == 1
-        else
-          load = 1
-        end
-      end
-
-      if reload == 1 && load == 1
-        client.command('sip show peer ' + device_username + ' load') if sip == 1
-        client.command('sip show user ' + device_username + ' load') if sip == 1
-        client.command('iax2 show peer ' + device_username + ' load') if iax2 == 1
-      end
-
-      client.respond_to?(:stop) ? client.stop : false
-    end
+    nil
   end
 
   def reload(check_active = 1)
-    if ((self.active == 1 && check_active == 1) || (check_active == 0)) && self.server_type != 'other'
-      server = Rami::Server.new({'host' => self.server_ip, 'username' => self.ami_username,
-                                 'secret' => self.ami_secret})
-      server.console = 1
-      server.event_cache = 100
-      server.run
-
-      client = Rami::Client.new(server)
-      client.timeout = 3
-      client.command('sip reload')
-      client.command('iax2 reload')
-
-      client.stop
-    end
+    self
   end
 
   def ami_cmd(cmd)

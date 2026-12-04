@@ -215,8 +215,9 @@ class Call < ActiveRecord::Base
 
       unless interval.blank?
         if options[:es_enabled]
-          call_count  = interval.collect.sum['total_calls']
-          billsec  = interval.collect.sum['total_billsec']
+          # Ruby 2.4+ Array#sum starts from 0 and cannot add Hashes; add the numbers instead.
+          call_count  = interval.sum { |day| day['total_calls'].to_i }
+          billsec  = interval.sum { |day| day['total_billsec'].to_f }
         else
           call_count  = interval.collect(&:total_calls).sum
           billsec     = interval.collect(&:total_billsec).sum

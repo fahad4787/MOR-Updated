@@ -26,7 +26,7 @@
 | # | Step | Status | Notes |
 |---|---|---|---|
 | 1 | Full call engine | ✅ Done | Outgoing calls, calls to our numbers (DIDs), provider fail-over, caller hang-up, LCR priority order and time periods, clean-up after a crash. Prices same as old on 2,000 + 1,636 calls. Reseller pricing not needed (no resellers here). Smaller items left for later are listed in `docs/ENGINE.md` |
-| 2 | All web screens and helper programs | 🔵 In progress | All 206 admin pages (3 clicks deep) open without errors, with real data; no JavaScript errors on the main screens. Scheduled jobs, firewall, backup restore and invoice downloads built and tested (`docs/JOBS.md`); open: the never-used period invoice program and "Invoice XLSX as PDF" (owner to decide) |
+| 2 | All web screens and helper programs | 🔵 In progress | All 206 admin pages (3 clicks deep) open without errors, with real data; all 201 admin forms saved once with their own values, failures fixed (`scripts/check-forms.py`); no JavaScript errors on the main screens. Scheduled jobs, firewall, backup restore and invoice downloads built and tested (`docs/JOBS.md`); open: the never-used period invoice program and "Invoice XLSX as PDF" (owner to decide) |
 | 3 | Billing check | ✅ Done | Every old call re-priced (1,502,336 outgoing + 8,496 DID calls). Provider price the same in 100%. Customer price the same in 99.36%; every difference comes from settings changed after the call (a number rule added on 2024-09-30, old dial codes moved, DID prices edited on 2024-09-27, DIDs given to other customers), not from the new engine |
 | 4 | Load test | ✅ Done | Calls: 578 at once and 50 new calls per second with no failures (targets 550 and 50); also 4× the old peak. Web: users and devices lists now 0.3–0.75 s while 50 calls/s run (target 1 s; were 1.2–2.4 s) |
 
@@ -291,3 +291,54 @@
     database does not keep.
   - Results stay in the local test table `billing_check_results` for review (can be dropped).
 
+- 2026-12-05: Every admin form saved once with the values already on the page (Part 2 step 2).
+  New script `scripts/check-forms.py` opens all admin pages (3 clicks deep), fills each form the way
+  a browser would and sends it. The local database is saved first and put back afterwards.
+  - 201 forms: 122 saved fine, 44 gave the normal "please fill in" note (empty "new" forms),
+    32 skipped on purpose (delete, send, import, pay, file upload), 3 flagged and all checked:
+    not real faults (a log line, a field the page fills by JavaScript, SMS which is skipped).
+  - Fixed forms that failed on the new Rails/Ruby: ring group save, voicemail settings, aggregates,
+    provider and terminator contact details (were never saved), provider save, user groups,
+    PBX pools, tariff create/edit, user statistics, active calls graph.
+  - Saving a phone (device) no longer says "Cannot connect to Asterisk Server": the new system
+    picks up phone changes by itself within 10 seconds.
+  - Fixed: dates older than last year were not in the year list, so saving a subscription or a user
+    without changes silently moved the date (subscription start 2024 -> 2025, block date 2023 ->
+    2025). The list now always includes the saved year. Same fix on alerts.
+  - Fixed: Servers -> Edit showed an empty IP box (no server device in the old data), so it could
+    not be saved without typing the IP again. The box now shows the server's IP.
+  - Same as the old system, left as is: "Default trunk for DID" shows the first trunk because the
+    saved device (23) is no longer a trunk; "VM server active" off is stored as empty, read as off.
+  - The checker itself first followed 4 links that change data (delete accountant group, apply
+    taxes to all users, call booth member type, mark invoice sent). Found by comparing the whole
+    database with the saved copy, the copy was put back, and the checker now skips such links.
+  - Checked in the browser (logged in as admin): subscription edit (year 2024 kept), Default user
+    (saved, all 74 settings unchanged), Servers -> Edit (saved, "Server updated"), device edit,
+    accountant permissions, provider contact details, ring group edit, user edit. No JavaScript
+    errors on any of them after two fixes below.
+  - Fixed (also broken in the old system): the Default user page script stopped at once because
+    the user type there is a hidden field without an id. Postpaid/prepaid switching and the minimal
+    charge controls did nothing on that page; they work now.
+  - Fixed (also in the old system): Accountant permissions page used two lists that were never
+    defined, giving a JavaScript error. Defined as empty, so the page works the same, with no error.
+  - Same check logged in as a customer (user 91, the one with the most phones; test password set
+    in the local copy only, `CHECK_USER=<username> scripts/check-forms.py`): 31 pages, 14 forms,
+    no errors. 2 notes are normal (empty "add CLI" form; "assign DID to trunk" form has no button
+    when there are no free trunks, only the checker could send it).
+  - Fixed (also in the old system): a customer saving their phone emptied the voicemail email the
+    admin had set, when the customer is not allowed to edit it (the box is not on the page but the
+    save still wrote an empty value). Now it is only written when the box is shown and allowed.
+  - Resellers: none in the data and the add-on is skipped (`docs/SKIPPED.md`), so no reseller run.
+  - Customer pages opened in the browser (admin "Login as" user 91): personal details, phones,
+    rates, payments, invoices, financial statements, subscriptions, last calls, local calls,
+    statistics, DIDs, CLIs, active calls, phone edit. No JavaScript errors after the fixes below.
+    Phone 118 saved in the browser: voicemail email kept.
+  - Fixed: Active calls sent customers (and anyone else) straight back to the start page. One
+    line used the Rails 4 way to include a script file, which Rails 7 refuses. Now loads, and the
+    list refreshes itself as before (admin page checked too).
+  - Fixed (also in the old system): Active calls as a customer set up the user search boxes that
+    customers do not have, giving a JavaScript error. Skipped for customers now.
+  - Fixed (also in the old system): customer phone edit gave a JavaScript error when the customer
+    may not change the caller ID (those boxes are not on the page).
+  - Local database put back to the copy taken before the customer run (this also removes the
+    test password of user 91).

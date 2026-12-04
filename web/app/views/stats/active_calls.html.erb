@@ -233,7 +233,7 @@
 
 <script type="text/javascript">
   $p = jQuery.noConflict();
-  <%= render 'shared/mor_js_helper.js.erb' %>
+  <%= render partial: 'shared/mor_js_helper', formats: [:js] %>
   $j(document).ready(function ($) {
     // We need some ruby variables to be turned to JS for processing
     var show_did = <%= @show_did ? 1 : 0 %>;
@@ -795,6 +795,8 @@
 
 </script>
 
+<% unless user? %>
+<%# the user search boxes are not shown to customers (old MOR set these up anyway and got a JS error) %>
 <script type="text/javascript">
   new Form.Element.EventObserver('s_user',
     function(element, value) {
@@ -827,3 +829,4 @@
     }
     )
 </script>
+<% end %>

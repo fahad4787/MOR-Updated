@@ -89,6 +89,9 @@
             });
         }
     }
+    // never defined in old MOR either; empty lists keep the old behaviour without a JS error
+    var disabled_view_0 = window.disabled_view_0 || [];
+    var disabled_view_1 = window.disabled_view_1 || [];
     var selectables = $H({<%= js_hash.join(", ") %>});
     Event.observe('only_view', 'click', reselect);
     reselect();

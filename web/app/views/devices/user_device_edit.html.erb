@@ -178,6 +178,8 @@
 <% end %>
  <script type='text/javascript'>
                 function disable_radio_buttons(id) {
+                    // caller ID rows are not shown when the customer may not edit them
+                    if (!$('device_number_from_did') || !$('cid_number')) { return; }
                     if (id == 'device_caller_id_number_2') {
                         $('device_number_from_did').disabled = false;
                         $('cid_number').readOnly = true;

@@ -31,14 +31,14 @@
     <tr>
       <td> <%= _('Activation_start') %>:</td>
       <td>
-        <%= select_datetime(@sub.activation_start, :start_year => Time.zone.now.year-1, :end_year => Time.zone.now.year+10, :prefix => "activation_start", :use_month_numbers => false) %>
+        <%= select_datetime(@sub.activation_start, :start_year => [Time.zone.now.year-1, @sub.activation_start.try(:year) || Time.zone.now.year].min, :end_year => Time.zone.now.year+10, :prefix => "activation_start", :use_month_numbers => false) %>
       </td>
     </tr>
     <tr>
       <% if @sub.service and (@sub.service.servicetype != 'one_time_fee') %>
         <td>  <%= _('Activation_end') %>:</td>
         <td>
-          <%= select_datetime(@sub.activation_end.nil? ? Time.zone.now : @sub.activation_end, :start_year => Time.zone.now.year-1, :end_year => Time.zone.now.year+10, :prefix => "activation_end", :use_month_numbers => false) %>
+          <%= select_datetime(@sub.activation_end.nil? ? Time.zone.now : @sub.activation_end, :start_year => [Time.zone.now.year-1, @sub.activation_end.try(:year) || Time.zone.now.year].min, :end_year => Time.zone.now.year+10, :prefix => "activation_end", :use_month_numbers => false) %>
           <% if @sub.service.servicetype != 'dynamic_flat_rate' %>
               <%= check_box_tag 'until_canceled',1 ,@sub.activation_end.blank?, onchange: 'no_end(this)' %> <%= _('until_canceled') %>?
           <% end %>

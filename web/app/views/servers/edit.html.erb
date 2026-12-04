@@ -26,7 +26,7 @@
                   </tr>
                   <tr>
                     <td><%= _('Server_IP_for_SIP') %>:</td>
-                    <td><%= text_field_tag('server_ip', @server.ipaddr, class: 'input') %></td>
+                    <td><%= text_field_tag('server_ip', @server.ipaddr.presence || @server.server_ip, class: 'input') %></td>
                   </tr>
                     <% if @server_type != 'sip_proxy' %>
                       <tr id="server_ip_for_ami">

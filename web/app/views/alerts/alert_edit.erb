@@ -245,7 +245,7 @@
           </tr>
           <tr height='20px' class="clear_on">
             <td style="min-width:120px;padding-left: 27px;"><%= _('clear_on_date') %>:</td>
-            <td><%= select_datetime(@alert.clear_on_date, :start_year => Time.zone.now.year, :end_year => Time.zone.now.year+5, :prefix => "clear_on_date", :use_month_numbers => false, :include_blank => true) %></td>
+            <td><%= select_datetime(@alert.clear_on_date, :start_year => [Time.zone.now.year, @alert.clear_on_date.try(:year) || Time.zone.now.year].min, :end_year => Time.zone.now.year+5, :prefix => "clear_on_date", :use_month_numbers => false, :include_blank => true) %></td>
           </tr>
           <tr height='20px' id="enable_object">
             <td><%= _('Enable_Object') %>:</td>

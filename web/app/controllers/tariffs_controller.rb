@@ -2598,10 +2598,9 @@ def update_rates
     else
       params_tariff_delta_value = nil
     end
-    %w[, ;].each do |symbol|
-      params_tariff_delta_percent.to_s.gsub!(symbol, '.')
-      params_tariff_delta_value.to_s.gsub!(symbol, '.')
-    end
+    # Accept "1,5" and "1;5" as 1.5. (nil.to_s.gsub! raised FrozenError on Ruby 3.)
+    params_tariff_delta_percent = params_tariff_delta_percent.tr(',;', '..') if params_tariff_delta_percent.is_a?(String)
+    params_tariff_delta_value = params_tariff_delta_value.tr(',;', '..') if params_tariff_delta_value.is_a?(String)
     params[:tariff][:delta_value] = params_tariff_delta_value
     params[:tariff][:delta_percent] = params_tariff_delta_percent
   end

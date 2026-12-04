@@ -1941,7 +1941,11 @@ class DevicesController < ApplicationController
     end
 
     if voicemail_email_edit == 0 && @device.save
-      @device.update_voicemail_email(params[:vm_email].to_s)
+      # Old MOR wrote vm_email even when the box was not on the page (customer without the
+      # voicemail_email_edit right), so every save emptied the address the admin had set.
+      if params.key?(:vm_email) && authorize_simple_user_permissions(controller: :devices, action: :voicemail_email_edit, no_redirect_return: 1)
+        @device.update_voicemail_email(params[:vm_email].to_s)
+      end
       configure_extensions(@device.id, api: 1) if device_record != @device.record
       flash[:status] = _('phones_settings_updated')
     else
