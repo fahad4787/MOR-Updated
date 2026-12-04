@@ -30,6 +30,7 @@
 | 3 | Billing check | ✅ Done | Every old call re-priced (1,502,336 outgoing + 8,496 DID calls). Provider price the same in 100%. Customer price the same in 99.36%; every difference comes from settings changed after the call (a number rule added on 2024-09-30, old dial codes moved, DID prices edited on 2024-09-27, DIDs given to other customers), not from the new engine |
 | 4 | Load test | ✅ Done | Calls: 578 at once and 50 new calls per second with no failures (targets 550 and 50); also 4× the old peak. Web: users and devices lists now 0.3–0.75 s while 50 calls/s run (target 1 s; were 1.2–2.4 s) |
 | 5 | UX pass (screens work, no browser errors) | 🔵 In progress | All 304 admin pages and 38 customer pages opened in a real browser (Chrome, `scripts/check-browser.mjs`): no JavaScript errors left on pages people use. Owner (2026-12-05): layout, phone size and accessibility wait for the planned new frontend; findings kept below. Frontend stays the same as the old one for now so the owner's boss can review it; modernising in place (plan A–E in `docs/PLAN.md`) comes after that |
+| 6 | Phone system features (PBX) | ✅ Done | Calls between phones, voicemail, feature codes (*72, *52, *90 …), forwarding and voicemail on calls to our numbers, ring group steps. Tested with test calls. IVR menus and queues not built: not used on the old server. Voicemail by email waits for a mail program (go-live) |
 
 ## Waiting on the owner
 
@@ -390,3 +391,21 @@
   - Speed: routing the same as before (about 2 ms; DID calls +0.25 ms for one extra indexed
     query). Billing unchanged. Not done: frozen balance while ringing (optional, the balance
     check covers it); voicemail after an unanswered ring group (with the PBX features).
+- 2026-12-05: Phone system features (PBX), checked against the old code and data first:
+  - Calls between phones (extensions): work, are not billed, and show on "Local calls"
+    (`calls_local`), as before. The web app writes each phone's dial plan steps as the old one did;
+    the engine loads them into Asterisk every 10 s.
+  - Voicemail: a phone that is busy, offline or does not answer goes to its voicemail box; `*97`
+    listens to your own box, `*89` to any box. Prompts and PINs as before. Not tested: voicemail
+    by email (no mail program yet, a go-live item).
+  - Feature codes `*72/*73` (forward all calls on/off), `*52/*53` (forward when no answer / failed),
+    `*90/*91` (forward when busy): write and remove the same "call flow" rows as the old helper,
+    with the same spoken prompts.
+  - Calls to our numbers now use the phone's own call flows: forward, voicemail when nobody answers,
+    ring groups with their own steps. A forwarded call is billed as in the old records: as an
+    outgoing call of the forwarding phone, plus the DID call.
+  - Not built, because the old server does not use them: IVR menus (1 exists, attached to
+    nothing), queues (none), "quick forward DIDs" (1, on a DID that is not active).
+  - Tests: `scripts/test-pbx-call.sh` (phones, voicemail, codes) and `scripts/test-did-call.sh`
+    `forward | voicemail | rgsteps`; all pass. Speed: routing 1.84 ms (was 2.13), every new query
+    uses an index (`docs/PERFORMANCE.md`).

@@ -489,6 +489,12 @@ func (e *engine) handleRoute(s *agiSession) error {
 		{"MOR_DIAL_COUNT", strconv.Itoa(len(routes))},
 	}
 	vars = append(vars, didVars(d.DID)...)
+	if d.DID != nil {
+		// Passed on to every channel a DID call rings through mor_local (the phone's steps, a ring
+		// group's phones): MOR_BILLING skips the local-call record (this call is already billed as a
+		// DID call), MOR_CALL_FROM_DID makes a busy or offline phone send busy / congestion back.
+		vars = append(vars, [2]string{"__MOR_BILLING", "1"}, [2]string{"__MOR_CALL_FROM_DID", "1"})
+	}
 	for i, r := range routes {
 		n := strconv.Itoa(i + 1)
 		vars = append(vars,

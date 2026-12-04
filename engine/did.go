@@ -102,6 +102,15 @@ func endpointName(name string) string {
 	return n
 }
 
+// localRingTimeout: ring time of a DID call sent through mor_local. The phone's own steps stop
+// ringing at the phone's ring time and then go on to voicemail or a forward, which can ring again,
+// so the outer limit only has to stop a call that never ends ringing.
+const localRingTimeout = 600
+
+// localDial: ring an extension through its steps in mor_local ("/n": keep the Local channel, so
+// the caller hears the real answer and hangup).
+func localDial(ext string) string { return "Local/" + ext + "@mor_local/n" }
+
 // didRoutes: what to ring. A device, or a ring group (dial plan of type "ringgroup").
 // Ring groups as the old web app wrote them to the dial plan (models/ringgroup.rb, extlines rows):
 // "linear" rings the phones one after another (by priority), each for the group's full time;
@@ -109,14 +118,19 @@ func endpointName(name string) string {
 // (old mor_local: Dial(SIP/<phone>,<device timeout>) inside each ring group leg).
 func (e *engine) didRoutes(di *didInfo) ([]route, string, error) {
 	if di.DeviceID > 0 {
-		var name string
+		var name, ext string
 		var timeout int
-		err := e.db.QueryRow("SELECT name, IFNULL(timeout,60) FROM devices WHERE id = ?", di.DeviceID).Scan(&name, &timeout)
+		err := e.db.QueryRow("SELECT name, IFNULL(extension,''), IFNULL(timeout,60) FROM devices WHERE id = ?", di.DeviceID).Scan(&name, &ext, &timeout)
 		if err == sql.ErrNoRows {
 			return nil, "DID device does not exist", nil
 		}
 		if err != nil {
 			return nil, "", err
+		}
+		if ext != "" && e.hasLocalExten(ext) {
+			// Through the phone's own steps in mor_local, as the old server did: its call flow
+			// (forward, voicemail when busy / no answer / offline) applies to DID calls too.
+			return []route{{DialString: localDial(ext), Timeout: localRingTimeout}}, "", nil
 		}
 		ep := endpointName(name)
 		if ep == "" {
@@ -124,8 +138,8 @@ func (e *engine) didRoutes(di *didInfo) ([]route, string, error) {
 		}
 		return []route{{DialString: "PJSIP/" + ep, Timeout: timeout}}, "", nil
 	}
-	var dptype, data1 string
-	err := e.db.QueryRow("SELECT IFNULL(dptype,''), IFNULL(data1,'') FROM dialplans WHERE id = ?", di.DialplanID).Scan(&dptype, &data1)
+	var dptype, data1, data2 string
+	err := e.db.QueryRow("SELECT IFNULL(dptype,''), IFNULL(data1,''), IFNULL(data2,'') FROM dialplans WHERE id = ?", di.DialplanID).Scan(&dptype, &data1, &data2)
 	if err == sql.ErrNoRows {
 		return nil, "DID dial plan does not exist", nil
 	}
@@ -134,6 +148,11 @@ func (e *engine) didRoutes(di *didInfo) ([]route, string, error) {
 	}
 	if dptype != "ringgroup" {
 		return nil, fmt.Sprintf("dial plan type %q not ported yet", dptype), nil
+	}
+	if data2 != "" && e.hasLocalExten(data2) {
+		// The ring group's own steps in mor_local (written by the web app): they ring each phone
+		// through that phone's steps, so each phone's call flow applies.
+		return []route{{DialString: localDial(data2), Timeout: localRingTimeout}}, "", nil
 	}
 	var timeout int
 	var strategy string

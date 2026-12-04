@@ -14,6 +14,12 @@
 #                                            fails at once), then test_did_dest (its own ring time 30 s) answers
 #   scripts/test-did-call.sh ringall         same group as "ringall": both phones ring at once for 40 s
 #   scripts/test-did-call.sh ownerspent      the owner's other running calls already used the balance -> 213
+#   scripts/test-did-call.sh rgsteps         a ring group with its own dial plan steps, as the web app writes them
+#                                            (all real ones): rings each phone through that phone's steps
+#   scripts/test-did-call.sh forward         the DID's phone forwards every call to 37060000001 (call flow "before
+#                                            call"): a second, normal outgoing call billed to that phone
+#   scripts/test-did-call.sh voicemail 25000 the DID's phone (test_vm_phone) is offline: its call flow sends the
+#                                            call to its voicemail box, which records the caller's message
 #   scripts/test-did-call.sh ownercut 30000  the owner's money runs out during the call: the every-second
 #                                            balance check hangs the DID call up after about 10 s
 set -euo pipefail
@@ -30,6 +36,28 @@ echo "== test data ($CASE)"
 mysql_root -e "DELETE FROM activecalls WHERE did_id = 900001 OR uniqueid = 'test-owner'"
 case "$CASE" in
   answer|customer) ;;
+  rgsteps)   { printf "SET @test_secret = '%s';\n" "$MOR_TEST_DEVICE_SECRET"; cat db/fixtures/test_pbx_setup.sql; } | mysql_root
+              for d in 900001 900003 900004; do curl -sf "http://localhost:3000/callc/device_extlines/$d" >/dev/null; done
+              mysql_root -e "DELETE FROM extlines WHERE exten = '900090';
+                INSERT INTO ringgroups (id, name, timeout, strategy, did_id, user_id, created_at, updated_at)
+                VALUES (900001, 'TEST ring group', 40, 'ringall', 0, 900002, NOW(), NOW());
+                INSERT INTO ringgroups_devices (ringgroup_id, device_id, priority, created_at, updated_at)
+                VALUES (900001, 900001, 1, NOW(), NOW()), (900001, 900003, 2, NOW(), NOW());
+                INSERT INTO dialplans (id, name, dptype, data1, data2, user_id) VALUES (900001, 'TEST ring group', 'ringgroup', '900001', '900090', 900002);
+                INSERT INTO extlines (context, exten, priority, app, appdata, device_id)
+                VALUES ('mor_local', '900090', 1, 'Dial', 'Local/900001@mor_local/n&Local/900003@mor_local/n|40|', 0);
+                UPDATE dids SET device_id = 0, dialplan_id = 900001 WHERE id = 900001"
+              sleep 11 ;;
+  forward)   { printf "SET @test_secret = '%s';\n" "$MOR_TEST_DEVICE_SECRET"; cat db/fixtures/test_pbx_setup.sql; } | mysql_root
+              mysql_root -e "UPDATE callflows SET action = 'forward', data = '37060000001', data2 = 'external', data4 = '1'
+                WHERE device_id = 900003 AND cf_type = 'before_call'"
+              for d in 900001 900003 900004; do curl -sf "http://localhost:3000/callc/device_extlines/$d" >/dev/null; done
+              sleep 11 ;;
+  voicemail)  # phones' own steps (extlines) and test_vm_phone, as in scripts/test-pbx-call.sh
+              { printf "SET @test_secret = '%s';\n" "$MOR_TEST_DEVICE_SECRET"; cat db/fixtures/test_pbx_setup.sql; } | mysql_root
+              for d in 900001 900003 900004; do curl -sf "http://localhost:3000/callc/device_extlines/$d" >/dev/null; done
+              mysql_root -e "UPDATE dids SET device_id = 900004 WHERE id = 900001"
+              sleep 11 ;; # the engine rewrites the dial plan from extlines every 10 s
   free)       mysql_root -e "UPDATE dids SET status = 'free' WHERE id = 900001" ;;
   reserved)   mysql_root -e "UPDATE dids SET device_id = 0 WHERE id = 900001" ;;
   blocked)    mysql_root -e "UPDATE users SET blocked = 1 WHERE id = 900002" ;;

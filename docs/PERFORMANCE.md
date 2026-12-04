@@ -275,3 +275,12 @@ Development mode, copy of the real data (387 invoices). Times from the browser.
 | `mor-engine check-billing-all 32`: every old call (1,502,336 outgoing + 8,496 DID) re-priced through the full routing decision | 41 min 21 s, about 350–380 calls/s with 32 workers. Limited by MySQL CPU on this Mac (about 8 small indexed queries per call, each under 1 ms). With 8 workers: about 120 calls/s |
 | Results | Provider price 100% the same; customer price 99.36% the same; DID prices 89.6% the same. All differences explained by settings changed after the calls (see `docs/PROGRESS.md`, 2026-12-04) |
 
+
+### Phone system features, 2026-12-05
+
+| What | Result |
+|---|---|
+| `bench-route`, DID call from device 900002, 500 runs (twice) | median 1.84 / 1.87 ms, p95 about 2.1–2.2 ms (before: 2.13 ms median) |
+| `bench-route`, outgoing call device 75, 500 runs (twice) | median 1.93 / 1.92 ms (before: about 1.96 ms) |
+| New per-call queries (EXPLAIN) | phone by extension: `extension_index`; phone by id and dial plan: `PRIMARY`; settings: `name` index |
+| Feature code (`*72` …) delete of call flow rows | full scan of `callflows` (271 rows; the old table had no index either). Only when a code is dialled, not per call |

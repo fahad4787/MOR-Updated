@@ -19,5 +19,14 @@ be added back later if needed.
 | SMS | Old MOR SMS uses old gateways; modern SMS goes through providers like Twilio. No data. |
 | Resellers | Still common in wholesale, but there are no resellers on the old server. |
 
+Added by the owner on 2026-12-05 (phone system features). Their web pages are already ported and
+still open; only the call handling behind them is not built:
+
+| Feature | What it is | Why skipped |
+|---|---|---|
+| IVR menus | The recorded menu a caller hears: "press 1 for sales, 2 for support". | 1 menu exists on the old server, but no number or dial plan uses it. |
+| Queues | Callers wait in line with music until a staff member is free (call centres). | 0 queues and 0 agents on the old server; its queue log has only start-up lines. |
+| Quick forward numbers | A dial plan type that forwards a list of our numbers to one destination. | 1 exists, on a number that is switched off. Normal forwarding (per phone) is built. |
+
 The menus for these are not ported. To bring one back: trace it in the old system with the
 `mor-trace` skill, then add it as a normal step in `docs/PLAN.md`.

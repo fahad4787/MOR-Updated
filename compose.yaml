@@ -77,7 +77,11 @@ services:
       AMI_SECRET: ${AMI_SECRET:?set in .env}
       GLOBAL_CALL_TIMEOUT: "7200"   # longest call in seconds (old mor.conf global_call_timeout)
       BALANCE_CHECK_PERIOD: "1"     # seconds between balance checks of calls in progress (old balance_check_period)
-      WEB_JOBS_URL: http://web:3000 # hourly/daily/monthly actions of the web app (old cron + wget); empty = off
+      WEB_JOBS_URL: http://web:3000 # hourly/daily/monthly actions of the web app (old cron + wget), and
+                                    # rebuilding a phone's dial plan after a feature code (*72 ...); empty = off
+      # Sender of voicemail emails (old voicemail.conf serveremail / fromstring)
+      VOICEMAIL_FROM_EMAIL: ${VOICEMAIL_FROM_EMAIL:-}
+      VOICEMAIL_FROM_NAME: ${VOICEMAIL_FROM_NAME:-}
       # Nightly move of calls older than Settings "Move to old calls older than" (365 days) to
       # calls_old (old mor_archive_old_calls): on | dry (only count) | off. Off here because this
       # local copy would move 1.5 million real calls; switch on for the live server.
@@ -158,6 +162,10 @@ services:
     volumes:
       - ./asterisk:/etc/asterisk:ro
       - asterisk-generated:/etc/asterisk/generated:ro
+      - ./asterisk/sounds/mor:/var/lib/asterisk/sounds/mor:ro   # old MOR voice prompts (feature codes)
+      # Asterisk 24 looks for "mor/ivr_voices/x" in en/mor/ivr_voices/ (1.8 also tried mor/ivr_voices/en/)
+      - ./asterisk/sounds/mor/ivr_voices/en:/var/lib/asterisk/sounds/en/mor/ivr_voices:ro
+      - voicemail:/var/spool/asterisk/voicemail                 # voicemail messages and greetings
     ports:
       - "127.0.0.1:5060:5060/udp"                 # SIP, for a softphone on this Mac
       - "127.0.0.1:10000-10099:10000-10099/udp"   # RTP (call audio)
@@ -202,3 +210,4 @@ volumes:
   bundle:
   backups:              # database backups made by the web app (Settings -> Backups)
   asterisk-generated:   # PJSIP and AMI config written by the engine (holds device passwords)
+  voicemail:            # voicemail messages (old /var/spool/asterisk/voicemail)

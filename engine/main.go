@@ -28,6 +28,7 @@ type engine struct {
 	serverID  int
 	pjsipPath string
 	pjsipSum  [32]byte
+	pbx       pbxState
 
 	stmtCaller     *sql.Stmt
 	stmtLocRules   *sql.Stmt
@@ -151,6 +152,14 @@ func (e *engine) serveConn(conn net.Conn) {
 		err = e.handleCDR(s)
 	case "answer":
 		err = e.handleAnswer(s)
+	case "localcdr":
+		err = e.handleLocalCDR(s)
+	case "acc2user":
+		err = e.handleAcc2User(s)
+	case "featurecode":
+		err = e.handleFeatureCode(s)
+	case "vmpass":
+		err = e.handleVMPass(s)
 	default:
 		err = fmt.Errorf("unknown AGI script %q", s.script())
 	}
@@ -232,6 +241,7 @@ func (e *engine) pjsipLoop() {
 				e.pjsipSum = [32]byte{} // try again next round
 			}
 		}
+		e.syncPBX()
 		time.Sleep(10 * time.Second)
 	}
 }
@@ -254,6 +264,9 @@ func main() {
 		if err := e.writeManagerConf(); err != nil {
 			log.Fatal(err)
 		}
+		if err := e.writeVoicemailGeneral(); err != nil {
+			log.Fatal(err)
+		}
 		_, n, err := e.syncPJSIP()
 		if err != nil {
 			log.Fatal(err)
@@ -270,6 +283,9 @@ func main() {
 			log.Fatal(err)
 		}
 		if err := e.writeManagerConf(); err != nil {
+			log.Fatal(err)
+		}
+		if err := e.writeVoicemailGeneral(); err != nil {
 			log.Fatal(err)
 		}
 		go e.pjsipLoop()

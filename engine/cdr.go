@@ -201,6 +201,14 @@ func (e *engine) handleCDR(s *agiSession) error {
 // deviceByPeer: the device that answered a ring group call, from Asterisk's DIALEDPEERNAME
 // ("PJSIP/<device name>-0000002a"). 0 when unknown.
 func (e *engine) deviceByPeer(peer string) int64 {
+	if rest, ok := strings.CutPrefix(peer, "Local/"); ok {
+		// "Local/<extension>@mor_local-0000002a;1": the phone with that extension (none for a ring
+		// group's own extension: 0, as the old server recorded most ring group calls).
+		ext, _, _ := strings.Cut(rest, "@")
+		var id int64
+		_ = e.db.QueryRow("SELECT id FROM devices WHERE extension = ? LIMIT 1", ext).Scan(&id)
+		return id
+	}
 	name := strings.TrimPrefix(peer, "PJSIP/")
 	if i := strings.LastIndex(name, "-"); i > 0 {
 		name = name[:i]

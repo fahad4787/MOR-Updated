@@ -11,6 +11,7 @@ DELETE FROM dids     WHERE id BETWEEN 900001 AND 900099;
 DELETE FROM ringgroups_devices WHERE ringgroup_id BETWEEN 900001 AND 900099;
 DELETE FROM ringgroups WHERE id BETWEEN 900001 AND 900099;
 DELETE FROM dialplans  WHERE id BETWEEN 900001 AND 900099;
+DELETE FROM extlines   WHERE exten BETWEEN '900090' AND '900099' AND device_id = 0; -- test ring group steps
 
 INSERT INTO users (id, username, password, first_name, last_name, usertype, lcr_id, tariff_id, owner_id,
                    balance, postpaid, blocked)

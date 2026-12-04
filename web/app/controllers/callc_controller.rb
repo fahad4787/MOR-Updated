@@ -12,11 +12,11 @@ class CallcController < ApplicationController
   layout :mobile_standard
 
   before_action :check_localization, except: [
-    :pay_subscriptions, :monthly_actions, :monthly_actions_balance,
+    :device_extlines, :pay_subscriptions, :monthly_actions, :monthly_actions_balance,
     :main_quick_stats, :quick_stats_active_calls, :quick_stats_technical_info
   ]
   before_action :authorize, except: [
-    :login, :try_to_login, :pay_subscriptions, :monthly_actions, :forgot_password, :monthly_actions_balance,
+    :device_extlines, :login, :try_to_login, :pay_subscriptions, :monthly_actions, :forgot_password, :monthly_actions_balance,
     :admin_ip_access, :main_quick_stats, :quick_stats_active_calls, :quick_stats_technical_info
   ]
   before_action :quick_stats_user_present?, only: [
@@ -601,6 +601,22 @@ class CallcController < ApplicationController
 
   # cronjob runs every hour
   # 0 * * * * wget -o /dev/null -O /dev/null http://localhost/billing/callc/hourly_actions
+  # Called by the call engine after a phone feature code (*52, *53, *72, *73, *90, *91) changed a
+  # device's call flows. Rebuilds the device's dial plan rows (extlines) with the same code the web
+  # pages use, as the old mor_feature_codes helper did in C. Only from the local/private network.
+  def device_extlines
+    ip = IPAddr.new(request.remote_ip.to_s) rescue nil
+    unless ip && (ip.loopback? || ip.private?)
+      render(plain: 'forbidden', status: :forbidden) && (return false)
+    end
+    device = Device.where(id: params[:id].to_i).first
+    unless device
+      render(plain: 'no device', status: :not_found) && (return false)
+    end
+    configure_extensions(device.id)
+    render plain: 'OK'
+  end
+
   def hourly_actions
     # backups_hourly_cronjob
     if active_heartbeat_server

@@ -130,6 +130,21 @@ Provider failures and hang-ups: `scripts/test-failover.sh [failover|nofailover|n
 - Crash (2026-12-04): Asterisk killed (`docker kill`) during a call → its active call was removed
   82 s later by the clean-up; a real call 69 s long and a fresh row were kept.
 
+## Phone system features (PBX)
+
+- **Calls between phones**: `mor_local` holds each phone's dial plan steps (the `extlines` table,
+  written by the web app as before; the engine reloads them into Asterisk every 10 s). A call to
+  another phone's extension is not billed; it is written to `calls_local` ("Local calls").
+- **Calls to our numbers** ring a phone through its own steps (`Local/<ext>@mor_local`) when it has
+  any, so its call flows apply: forward, voicemail when busy / offline / no answer. A ring group
+  with its own steps (old field `data2`) rings through them too. The engine marks such calls
+  (`MOR_BILLING`, `MOR_CALL_FROM_DID`) so only the DID call is billed, not a local call.
+- **Forwarding** is billed as in the old records: the forwarded leg is a normal outgoing call of the
+  forwarding phone (its user, its tariff), with no DID on it; the DID call has its own row.
+- **Feature codes** (`engine/pbx.go`): `*72/*73` forward all calls on/off, `*52/*53` forward on no
+  answer / failure, `*90/*91` forward on busy, `*97` own voicemail, `*89` any voicemail box.
+  Same rows and prompts as the old `mor_feature_codes` helper; "off" deletes the rows.
+
 ## Deliberate differences from the old system
 
 - Calls from unknown addresses: the old server let them into the dial plan and logged them with
@@ -145,8 +160,8 @@ Provider failures and hang-ups: `scripts/test-failover.sh [failover|nofailover|n
 | Frozen balance while a call rings (old `min_frozen` / `frozen_time`); the per-second balance check covers the same risk | Before going live, if wanted |
 | Old "70 s for ringing" safety cut on the time limit (not needed: the new limit starts at answer) | — |
 | Connection fee in the loss-call check (only per-minute rates are compared) | After the prototype |
-| DID call forwarding and voicemail when no answer (call flows), voicemail after a ring group phone does not answer (old server: 7 messages this way, last Feb 2025), other DID dial plan types (IVR, …): none active today except 4 forwards | With the PBX features |
-| PBX features: extensions between phones, feature codes (*52, *97 …), voicemail, IVR, queues | After the prototype |
+| IVR menus, queues, "quick forward DIDs": not used on the old server (1 IVR attached to nothing, 0 queues, 1 quick forward on an inactive DID) | Skipped by the owner, 2026-12-05 (`docs/SKIPPED.md`) |
+| Voicemail by email: needs a mail program in the Asterisk container and `VOICEMAIL_FROM_EMAIL` / name settings | At go-live |
 | LCR order by percent (load sharing; no LCR uses it), source-number provider rules | After the prototype |
 | Calls-per-second limits (per-user and per-phone call limits are done) | Later; the load test (2026-12-04) showed the switch itself handles 100 calls/s |
 | G.729 codec (needs a licence-free codec module) | After the prototype |
