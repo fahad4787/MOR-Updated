@@ -2,6 +2,8 @@
       //<![CDATA[
       Event.observe(window, 'load', function () {
           var table = $('delta_table');
+          // the delta table is only shown for "user by provider" tariffs (old MOR got a JS error on the others)
+          if (!table) { return; }
           var text_box_value = $('tariff_delta_value');
           var text_box_percent = $('tariff_delta_percent');
           //hide_delta_table();

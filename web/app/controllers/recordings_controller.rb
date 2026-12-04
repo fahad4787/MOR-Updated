@@ -636,7 +636,9 @@ class RecordingsController < ApplicationController
   end
 
   def check_play_download
-    return unless request.xhr? && !params[:id].blank?
+    return unless request.xhr?
+    # no recordings on the page: answer with an empty list (old MOR sent nothing and the page script failed)
+    return render(json: {data: []}) if params[:id].blank?
     responses = Recording.check_recording_presence(params[:id])
     render json: {data: responses}
   end

@@ -127,12 +127,18 @@
     var time_format = '<%= @data[:options][:time_format] %>';
     google.charts.load("42", {packages:["corechart"]});
 
+    <%# a chart is drawn only when it has data: with no calls the value is the text "No result" (old MOR broke the page script) %>
+    <% has_rows = ->(v) { v.to_s.strip.start_with?('[') } %>
+    <% if has_rows.(@data[:graphs][:time]) %>
     google.charts.setOnLoadCallback(drawCallTimeChart);
+    <% end %>
     <% if can_see_finances? %>
-      <% if can_see_all_finances? %>
+      <% if can_see_all_finances? && has_rows.(@data[:graphs][:profit]) %>
         google.charts.setOnLoadCallback(drawProfitChart);
       <% end %>
+      <% if has_rows.(@data[:graphs][:income]) %>
       google.charts.setOnLoadCallback(drawIncomeChart);
+      <% end %>
     <% end %>
 
     var source = {
@@ -250,7 +256,8 @@
       ]
     });
 
-    $("#csvExport").jqxButton();
+    // the export button is not shown when there are no results
+    if ($("#csvExport").length) $("#csvExport").jqxButton();
     $("#csvExport").click(function () {
 
       var table_content = $("#country_stats_es").jqxGrid('exportdata', 'json');
@@ -273,7 +280,7 @@
       data.addColumn('string','Country');
       data.addColumn('number','time');
       data.addColumn({type: 'string', role: 'tooltip'});
-      data.addRows(<%= raw @data[:graphs][:time] %>)
+      data.addRows(<%= raw(has_rows.(@data[:graphs][:time]) ? @data[:graphs][:time] : '[]') %>)
 
       var options = {
         pieHole: 0.4,
@@ -291,7 +298,7 @@
     }
 
     function drawProfitChart() {
-      var data = google.visualization.arrayToDataTable(<%= raw @data[:graphs][:profit] %>);
+      var data = google.visualization.arrayToDataTable(<%= raw(has_rows.(@data[:graphs][:profit]) ? @data[:graphs][:profit] : '[]') %>);
 
       var options = {
         pieHole: 0.4,
@@ -309,7 +316,7 @@
     }
 
     function drawIncomeChart() {
-      var data = google.visualization.arrayToDataTable(<%= raw @data[:graphs][:income] %>);
+      var data = google.visualization.arrayToDataTable(<%= raw(has_rows.(@data[:graphs][:income]) ? @data[:graphs][:income] : '[]') %>);
 
       var options = {
         pieHole: 0.4,

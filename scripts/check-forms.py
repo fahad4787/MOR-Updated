@@ -5,6 +5,7 @@ without changing anything). Reports forms that give an error page, a server erro
 message. Local test copy only: forms that delete, restore, send or charge are skipped.
 
 Usage: scripts/check-forms.py [depth] [only-path-substring]
+LIST_PAGES=1 only prints the pages it found (no form is sent).
 Output: one line per form, and a summary. Needs MOR_TEST_ADMIN_PASSWORD in .env.
 """
 import os, re, sys, json, time
@@ -256,6 +257,10 @@ def main():
             if nxt not in seen_pages:
                 queue.append((nxt, d + 1))
 
+    if os.environ.get("LIST_PAGES"):
+        # only print the pages found (used by scripts/check-browser.mjs), submit nothing
+        print("\n".join(pages))
+        return
     print(f"pages opened: {len(pages)}, page errors: {len(page_errors)}", flush=True)
     for u, e in page_errors:
         print(f"PAGE-ERROR {u}: {e}", flush=True)

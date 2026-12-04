@@ -46,7 +46,7 @@
             ],
             pagesize: pagesize,
             addrow: function (rowid, rowdata, position, commit) {
-            var url = '/billing/providers/provider_rule_add/?id=' + '<%= provider.id %>' + '&pr_type=' + rules_type + '&' + $.param(rowdata);
+            var url = '<%= Web_Dir %>/providers/provider_rule_add/?id=' + '<%= provider.id %>' + '&pr_type=' + rules_type + '&' + $.param(rowdata);
             document.location.replace(url);
             }
         };
@@ -57,8 +57,8 @@
     var enablerenderer = function (row, datafield, value) {
         var provider_id = table_data[row]['provider_id'];
         var provider_rule_id = table_data[row]['id'];
-        var enable_image_tag = '<img title="Disable" src="/billing/images/icons/check.png" alt="Check">';
-        var disable_image_tag = '<img title="Enable" src="/billing/images/icons/cross.png" alt="Cross">';
+        var enable_image_tag = '<img title="Disable" src="<%= Web_Dir %>/images/icons/check.png" alt="Check">';
+        var disable_image_tag = '<img title="Enable" src="<%= Web_Dir %>/images/icons/cross.png" alt="Cross">';
 
         if(acc_write_prov) {
             return '<div style="text-align: center; margin-top: 2px"><button onClick="onRulesStatusChange(this, ' + provider_id + ', ' + provider_rule_id + ')" value = "' + value + '" style="border: none; background: none;">' + ((value == 1)? enable_image_tag : disable_image_tag) + '</button></div>';
@@ -71,13 +71,13 @@
     var editrenderer = function (row) {
         var provider_id = table_data[row]['provider_id'];
         var provider_rule_id = table_data[row]['id'];
-        return '<div style="text-align: center; margin-top: 3px;"><a rel="nofollow" href="/billing/providers/provider_rule_edit/?id=' + provider_id + '&providerrule_id=' + provider_rule_id + '">' + '<img title="Edit" src="/billing/images/icons/edit.png">' + '</a></div>';
+        return '<div style="text-align: center; margin-top: 3px;"><a rel="nofollow" href="<%= Web_Dir %>/providers/provider_rule_edit/?id=' + provider_id + '&providerrule_id=' + provider_rule_id + '">' + '<img title="Edit" src="<%= Web_Dir %>/images/icons/edit.png">' + '</a></div>';
     };
 
     var deleterenderer = function (row) {
         var provider_id = table_data[row]['provider_id'];
         var provider_rule_id = table_data[row]['id'];
-        return '<div style="text-align: center; margin-top: 3px;"><a rel="nofollow" href="/billing/providers/provider_rule_destroy/?id=' + provider_id + '&providerrule_id=' + provider_rule_id + '" data-method="post" data-confirm="Are you sure?">' + '<img title="Delete" src="/billing/images/icons/delete.png">' + '</a></div>';
+        return '<div style="text-align: center; margin-top: 3px;"><a rel="nofollow" href="<%= Web_Dir %>/providers/provider_rule_destroy/?id=' + provider_id + '&providerrule_id=' + provider_rule_id + '" data-method="post" data-confirm="Are you sure?">' + '<img title="Delete" src="<%= Web_Dir %>/images/icons/delete.png">' + '</a></div>';
     };
 
     var tariffrenderer = function (row, datafield, value) {
@@ -230,12 +230,12 @@
 <script>
     function onRulesStatusChange(element, provider_id, provider_rule_id) {
         var xhttp = new XMLHttpRequest();
-        var url = '/billing/providers/provider_rule_change_status/?id=' + provider_id + '&providerrule_id=' + provider_rule_id;
+        var url = '<%= Web_Dir %>/providers/provider_rule_change_status/?id=' + provider_id + '&providerrule_id=' + provider_rule_id;
         xhttp.open("POST", url, true);
         xhttp.setRequestHeader("X-CSRF-Token", jQuery("meta[name='csrf-token']").attr("content"));
         xhttp.send();
-        var enable_image_tag = '<img title="Disable" src="/billing/images/icons/check.png" alt="Check">';
-        var disable_image_tag = '<img title="Enable" src="/billing/images/icons/cross.png" alt="Cross">';
+        var enable_image_tag = '<img title="Disable" src="<%= Web_Dir %>/images/icons/check.png" alt="Check">';
+        var disable_image_tag = '<img title="Enable" src="<%= Web_Dir %>/images/icons/cross.png" alt="Cross">';
         element.value = 1 - element.value;
         element.innerHTML = ((element.value == 1)? enable_image_tag : disable_image_tag);
     }

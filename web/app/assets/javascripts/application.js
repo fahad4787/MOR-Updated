@@ -12,6 +12,7 @@
 //
 //= require prototype
 //= require prototype_ujs
+//= require mor_observer_guard
 //= require effects
 //= require dragdrop
 //= require controls

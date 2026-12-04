@@ -355,8 +355,11 @@
      })
    })
 
-   hideShowExclamation();
-   $('s_user').observe('change', hideShowExclamation);
+   // the user search box is only on the page when the action is "forward" (old MOR got a JS error otherwise)
+   if ($('s_user')) {
+     hideShowExclamation();
+     $('s_user').observe('change', hideShowExclamation);
+   }
 
    function hideShowExclamation(){
 
@@ -367,6 +370,7 @@
      var user_not_selected_info = $('user_not_selected_info');
      var change  = $('change');
      var cf_data_5 = $('cf_data_5');
+     if (!user_id || !cf_data_5) { return; }
 
      if(user_id.value === '-2' && cf_data_5.checked){
        user_has_no_devices.hide();

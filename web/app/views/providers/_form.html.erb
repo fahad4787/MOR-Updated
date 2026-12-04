@@ -1039,6 +1039,8 @@
 <% end %>
 </table>
 <br/>
+<% unless new_provider %>
+<%# the new provider form shows only the technology choice; these scripts work on fields of the full edit form (old MOR ran them anyway: JS error) %>
 <script type="text/javascript">
     <% if !new_provider && device.device_type.to_s == 'SIP' %>
         var ipAuthCheckbox = $('ip_authentication');
@@ -1344,3 +1346,4 @@
 
     //]]>
 </script>
+<% end %>

@@ -29,6 +29,7 @@
 | 2 | All web screens and helper programs | 🔵 In progress | All 206 admin pages (3 clicks deep) open without errors, with real data; all 201 admin forms and 14 customer forms saved once with their own values, failures fixed (`scripts/check-forms.py`); no JavaScript errors on the main screens; every measured page under 1 s. Scheduled jobs, firewall, backup restore and invoice downloads built and tested (`docs/JOBS.md`); open: the never-used period invoice program and "Invoice XLSX as PDF" (owner to decide) |
 | 3 | Billing check | ✅ Done | Every old call re-priced (1,502,336 outgoing + 8,496 DID calls). Provider price the same in 100%. Customer price the same in 99.36%; every difference comes from settings changed after the call (a number rule added on 2024-09-30, old dial codes moved, DID prices edited on 2024-09-27, DIDs given to other customers), not from the new engine |
 | 4 | Load test | ✅ Done | Calls: 578 at once and 50 new calls per second with no failures (targets 550 and 50); also 4× the old peak. Web: users and devices lists now 0.3–0.75 s while 50 calls/s run (target 1 s; were 1.2–2.4 s) |
+| 5 | UX pass (screens work, no browser errors) | 🔵 In progress | All 304 admin pages and 38 customer pages opened in a real browser (Chrome, `scripts/check-browser.mjs`): no JavaScript errors left on pages people use. Owner (2026-12-05): layout, phone size and accessibility wait for the planned new frontend; findings kept below. Frontend: owner chose to modernise in place (plan A–E in `docs/PLAN.md`); phase A next |
 
 ## Waiting on the owner
 
@@ -347,3 +348,24 @@
   (22 questions): 0.25–0.35 s in production mode, page exactly the same. DIDs list and Settings,
   the other two pages over 1 s, were only slow in development mode: 0.22–0.50 s in production mode.
   Step 2 now only waits on the owner's two invoice decisions.
+- 2026-12-05: Step 5 (UX pass). Every admin page (304) and customer page (38) opened in Chrome with a
+  script that records JavaScript errors, files that fail to load, and basic accessibility.
+  Owner: the frontend will be rebuilt later, so only make every screen work now; skip layout.
+  - Fixed: Provider rules, the Edit and Delete buttons and the on/off switch pointed to the old
+    server's `/billing/...` address and did not work. Now use this server's address.
+  - Fixed (also in the old system): page script errors on Recordings (no recordings on the page),
+    Country statistics (no calls in the chosen period; the charts and Export button), New provider,
+    Edit tariff (non "user by provider" tariffs), New device (no server list), Call flow edit
+    (actions other than Forward), User statistics and DID edit. One shared fix covers the last
+    ones: a field watcher whose field is not on the page is now skipped (`mor_observer_guard.js`).
+  - Checked again after the fixes: no JavaScript errors on any page. What the check still lists is
+    not something people open: background requests opened on their own (drag-to-sort lists etc.,
+    they need data the page sends), a missing flag picture for "Eurosat Satellite" (missing in the
+    old system too) and a Google Maps notice.
+  - Found, left for the new frontend (owner's decision): pages are not built for phones (no
+    phone-size setting, the left menu takes half the screen, tables cut off); most form fields have
+    no label linked to them (4,779 of 5,143 on admin pages), most icons have no text for screen
+    readers, some grey text is too light to read easily (#bbb, #808080, #9e9e9e on white).
+  - Local database put back to the copy taken before the check.
+- 2026-12-05: Owner chose how to update the frontend: modernise in place (same app, same menus and
+  fields, current tools, screen by screen), not a separate React frontend. Plan A–E in `docs/PLAN.md`.

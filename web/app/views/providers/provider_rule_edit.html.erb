@@ -45,7 +45,7 @@
 
     function onRulesStatusChange(element, provider_id, provider_rule_id) {
         var xhttp = new XMLHttpRequest();
-        var url = '/billing/providers/provider_rule_change_status/?id=' + provider_id + '&providerrule_id=' + provider_rule_id;
+        var url = '<%= Web_Dir %>/providers/provider_rule_change_status/?id=' + provider_id + '&providerrule_id=' + provider_rule_id;
         xhttp.open("POST", url, true);
         xhttp.setRequestHeader("X-CSRF-Token", jQuery("meta[name='csrf-token']").attr("content"));
         xhttp.send();

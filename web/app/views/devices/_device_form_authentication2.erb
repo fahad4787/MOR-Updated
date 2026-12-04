@@ -286,6 +286,8 @@
 <script type="text/javascript">
     function disableDynamic(){
         var dropdown = document.getElementById('device_server_id');
+        // the server list is not on every device form (old MOR got a JS error there)
+        if (!dropdown || !document.getElementById('ip_authentication_dynamic_2')) { return; }
         var dropDownValue = dropdown.options[dropdown.selectedIndex].value;
         if (dropDownValue == -1){
             document.getElementById('ip_authentication_dynamic_2').disabled = true;

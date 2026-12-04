@@ -32,6 +32,25 @@ Needs from the owner: Docker Desktop running; `/usr` from the old server and `as
    jqWidgets, one Flash chart (directions statistics, no longer works in browsers), plain CSS with table
    layouts, not built for phones. Recommended: modernise in place with Hotwire and modern CSS, screen by
    screen, same menus and fields. Alternative: a separate React frontend with an API (several times more work).
+   **Decided 2026-12-05: modernise in place.** Same Rails app, same menus, screens, field names and
+   order of steps; each phase is checked in the browser (desktop and phone, no console errors, page
+   times) before the next one starts.
+   - **A. New look for every screen at once.** 65 of the screen groups share one page layout
+     (`layouts/callc`) and one stylesheet (`mor.css`). New layout: phone-size setting and page
+     language, the same left menu turning into a "Menu" button on phones, wide tables scroll
+     sideways inside the page, clean modern styling for tables, forms and buttons, readable colours,
+     visible keyboard focus. Old page scripts keep working untouched.
+   - **B. Shared building blocks.** Form fields linked to their labels, a loading bar on every page
+     change and form send, confirmation before delete, sorting and search on big lists, plain error
+     messages.
+   - **C. Hotwire added next to the old scripts** (Turbo and Stimulus). Switched on only for
+     screens already converted, because the old Prototype page scripts do not survive Turbo's page
+     swapping.
+   - **D. Screen by screen, most used first:** login and start page, users, devices, tariffs and
+     rates, call history, payments, DIDs, providers and LCR, then the customer screens, then the rest.
+     Each screen loses its old Prototype/jQuery code, gets Stimulus, and is checked with real data.
+   - **E. Remove the old libraries** (Prototype, script.aculo.us, jQuery 1.4/1.8, jqWidgets, Flash)
+     once no screen uses them.
 6. Pilot with a few customers, then move over. The old server keeps running until then.
 
 ## Known changes from the old system
