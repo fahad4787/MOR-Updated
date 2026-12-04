@@ -29,7 +29,7 @@
 | 2 | All web screens and helper programs | 🔵 In progress | All 206 admin pages (3 clicks deep) open without errors, with real data; all 201 admin forms and 14 customer forms saved once with their own values, failures fixed (`scripts/check-forms.py`); no JavaScript errors on the main screens; every measured page under 1 s. Scheduled jobs, firewall, backup restore and invoice downloads built and tested (`docs/JOBS.md`); open: the never-used period invoice program and "Invoice XLSX as PDF" (owner to decide) |
 | 3 | Billing check | ✅ Done | Every old call re-priced (1,502,336 outgoing + 8,496 DID calls). Provider price the same in 100%. Customer price the same in 99.36%; every difference comes from settings changed after the call (a number rule added on 2024-09-30, old dial codes moved, DID prices edited on 2024-09-27, DIDs given to other customers), not from the new engine |
 | 4 | Load test | ✅ Done | Calls: 578 at once and 50 new calls per second with no failures (targets 550 and 50); also 4× the old peak. Web: users and devices lists now 0.3–0.75 s while 50 calls/s run (target 1 s; were 1.2–2.4 s) |
-| 5 | UX pass (screens work, no browser errors) | 🔵 In progress | All 304 admin pages and 38 customer pages opened in a real browser (Chrome, `scripts/check-browser.mjs`): no JavaScript errors left on pages people use. Owner (2026-12-05): layout, phone size and accessibility wait for the planned new frontend; findings kept below. Frontend: owner chose to modernise in place (plan A–E in `docs/PLAN.md`); phase A next |
+| 5 | UX pass (screens work, no browser errors) | 🔵 In progress | All 304 admin pages and 38 customer pages opened in a real browser (Chrome, `scripts/check-browser.mjs`): no JavaScript errors left on pages people use. Owner (2026-12-05): layout, phone size and accessibility wait for the planned new frontend; findings kept below. Frontend stays the same as the old one for now so the owner's boss can review it; modernising in place (plan A–E in `docs/PLAN.md`) comes after that |
 
 ## Waiting on the owner
 
@@ -369,3 +369,5 @@
   - Local database put back to the copy taken before the check.
 - 2026-12-05: Owner chose how to update the frontend: modernise in place (same app, same menus and
   fields, current tools, screen by screen), not a separate React frontend. Plan A–E in `docs/PLAN.md`.
+- 2026-12-05: Owner: keep the frontend the same as the old one for now, so the boss (who knows the old
+  MOR) can review the project. The modernising plan waits until after that review.

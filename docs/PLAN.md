@@ -32,6 +32,8 @@ Needs from the owner: Docker Desktop running; `/usr` from the old server and `as
    jqWidgets, one Flash chart (directions statistics, no longer works in browsers), plain CSS with table
    layouts, not built for phones. Recommended: modernise in place with Hotwire and modern CSS, screen by
    screen, same menus and fields. Alternative: a separate React frontend with an API (several times more work).
+   **On hold (owner, 2026-12-05): the frontend stays exactly like the old one for now**, so the owner's
+   boss, who knows the old MOR screens, can review the system. The modernisation below starts only after that.
    **Decided 2026-12-05: modernise in place.** Same Rails app, same menus, screens, field names and
    order of steps; each phase is checked in the browser (desktop and phone, no console errors, page
    times) before the next one starts.
