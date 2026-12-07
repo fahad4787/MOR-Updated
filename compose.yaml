@@ -43,7 +43,10 @@ services:
       DB_PASSWORD: ${MYSQL_PASSWORD:?set in .env}
       MEMCACHE_SERVERS: memcached:11211
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:?set in .env}
-      MOR_MAIL_MODE: file             # emails are saved in web/tmp/mail, never sent (database copy has real customers)
+      # emails are saved in web/tmp/mail, never sent (database copy has real customers).
+      # MOR_MAIL_MODE=test in .env: real sending only to the addresses in MOR_MAIL_TEST_TO.
+      MOR_MAIL_MODE: ${MOR_MAIL_MODE:-file}
+      MOR_MAIL_TEST_TO: ${MOR_MAIL_TEST_TO:-}
     ports:
       - "127.0.0.1:3000:3000"
     volumes:

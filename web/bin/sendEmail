@@ -12,6 +12,9 @@
 #   file (default) - saved as a .eml file in MOR_MAIL_DIR (default tmp/mail), nothing is sent.
 #                    Used on development machines, whose database is a copy with real customers.
 #   smtp           - sent through the SMTP server given with -s (production).
+#   test           - like smtp, but only when every recipient is in MOR_MAIL_TEST_TO (comma list);
+#                    any other email is saved as a file, as in "file". For trying a real mail
+#                    account (e.g. Gmail) on a development copy without mailing real customers.
 # Mail to Kolmisoft (the old vendor; the old code sends crash reports there) is never sent.
 
 ENV['BUNDLE_GEMFILE'] ||= File.expand_path('../Gemfile', __dir__)
@@ -104,8 +107,15 @@ else
   end
 end
 
+mode = ENV.fetch('MOR_MAIL_MODE', 'file')
+if mode == 'test'
+  allowed = ENV.fetch('MOR_MAIL_TEST_TO', '').split(',').map { |a| a.strip.downcase }.reject(&:empty?)
+  bare = ->(a) { a[/<([^>]+)>/, 1] || a }
+  mode = (allowed.any? && (to + cc + bcc).all? { |a| allowed.include?(bare.call(a).strip.downcase) }) ? 'smtp' : 'file'
+end
+
 begin
-  if ENV.fetch('MOR_MAIL_MODE', 'file') == 'smtp'
+  if mode == 'smtp'
     server = opts['-s'].is_a?(String) && !opts['-s'].empty? ? opts['-s'] : 'localhost'
     host, port = server.split(':', 2)
     port = (port || 25).to_i
@@ -128,7 +138,7 @@ begin
     FileUtils.mkdir_p(dir)
     file = File.join(dir, "#{Time.now.utc.strftime('%Y%m%d-%H%M%S')}-#{Process.pid}-#{rand(1000)}.eml")
     File.write(file, mail.to_s)
-    log("saved (not sent, MOR_MAIL_MODE=file) #{File.basename(file)}: #{subject}")
+    log("saved (not sent, MOR_MAIL_MODE=#{ENV.fetch('MOR_MAIL_MODE', 'file')}) #{File.basename(file)}: #{subject}")
   end
   puts 'Email was sent successfully!'
   exit 0

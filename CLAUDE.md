@@ -20,7 +20,7 @@ old code.
 | `engine/` | New call engine: authorise, route, limit, rate and record calls |
 | `db/` | Database import and migration scripts |
 | `docker/` | Docker Compose setup for local development |
-| `scripts/` | Helper scripts: `import-dump.sh` (reload the old DB), `table-usage.sh` (row counts), `peak-load.sh` (old peak load), `web-run.sh` (run a command in the web container), `set-test-admin.sh` (local admin password from `.env`), `smoke-pages.sh` (log in and time main pages), `check-browser.mjs` (open pages in Chrome, list JS errors and accessibility) |
+| `scripts/` | Helper scripts: `import-dump.sh` (reload the old DB), `table-usage.sh` (row counts), `peak-load.sh` (old peak load), `web-run.sh` (run a command in the web container), `set-test-admin.sh` (local admin password from `.env`), `set-email.sh` (sending email account from `.env`, run after every import), `smoke-pages.sh` (log in and time main pages), `check-browser.mjs` (open pages in Chrome, list JS errors and accessibility) |
 | `compose.yaml` | Docker Compose: MySQL 8.4 on `127.0.0.1:3307`, container `mor-next-mysql-1`, database `mor` |
 | `.env` | Local passwords (git-ignored, never print) |
 | `docs/FEATURES.md` | Which features the old server really uses, from its data |
@@ -28,6 +28,8 @@ old code.
 | `docs/PLAN.md` | Roadmap and the 4-day prototype plan |
 | `docs/PROGRESS.md` | Status tracker: update it after every finished step |
 | `docs/JOBS.md` | Old scheduled jobs and helper programs: which are needed, and calls to Kolmisoft's servers |
+| `docs/GO-LIVE.md` | Everything still needed before go-live, besides server and provider |
+| `docs/MOVING-DAY.md` | Step-by-step move from the old server, with a way back |
 | `docs/SKIPPED.md` | Old features we decided not to rebuild, with the reason (reminder list) |
 
 `reference/mor2nd/` holds the old server's `/usr` and `/root` (added later). Asterisk is 1.8.32.8. The old

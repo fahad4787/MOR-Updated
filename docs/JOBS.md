@@ -89,7 +89,8 @@ Settings (environment variables):
 
 | Variable | Where | Values |
 |---|---|---|
-| `MOR_MAIL_MODE` | web | `file` (default: emails saved in `web/tmp/mail`, nothing sent) or `smtp` (production) |
+| `MOR_MAIL_MODE` | web | `file` (default: emails saved in `web/tmp/mail`, nothing sent), `test` (real sending only to the addresses in `MOR_MAIL_TEST_TO`, all else saved as files) or `smtp` (production). Set in `.env` |
+| `MOR_SMTP_SERVER`, `MOR_SMTP_PORT`, `MOR_SMTP_LOGIN`, `MOR_SMTP_FROM`, `MOR_SMTP_PASSWORD` | `.env` | Sending account; `scripts/set-email.sh` writes them into Settings → Emails (run after every import) |
 | `MOR_MAIL_DIR`, `MOR_SENDEMAIL` | web | Folder for saved emails; path of the email program |
 | `MOR_BACKUP_SCRIPT`, `MYSQLDUMP_SSL_OPTS` | web | Backup program; TLS options for `mysqldump` |
 | `MOR_KOLMISOFT_CURRENCY` | web | `on` asks Kolmisoft for exchange rates (off by default) |

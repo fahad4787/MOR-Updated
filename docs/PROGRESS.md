@@ -409,3 +409,19 @@
   - Tests: `scripts/test-pbx-call.sh` (phones, voicemail, codes) and `scripts/test-did-call.sh`
     `forward | voicemail | rgsteps`; all pass. Speed: routing 1.84 ms (was 2.13), every new query
     uses an index (`docs/PERFORMANCE.md`).
+- 2026-12-07: Go-live list (`docs/GO-LIVE.md`) and moving-day plan (`docs/MOVING-DAY.md`):
+  - Customer phones connect to the old server by **IP address**, not by name (old server logs,
+    Nov–Dec 2026: all 19 phones seen use the IP). Easiest move: the hosting company moves the old IPs
+    to the new server, so no customer has to change their phone.
+  - Invoices: every old invoice was made from a payment, with the payment's amount; the new system
+    makes them the same way. No call-based invoices were ever made.
+  - Quietest time for the move: Sunday morning 07:00–10:00 (2–4 calls an hour).
+  - Found: the database copy we use ends on 2024-10-20, while the old server is still in use. A fresh
+    copy is taken on moving day (practised first on the new server).
+  - Still with the owner: email account, web address, backup place, IP move, who looks after the server.
+- 2026-12-07: Sending email set up with the owner's Gmail (for now).
+  - `.env` holds the account (`MOR_SMTP_*`); `scripts/set-email.sh` puts it into Settings → Emails
+    in place of the old server's mailbox (which belongs to a separate project). Run after every import.
+  - Safe test mode on this Mac (`MOR_MAIL_MODE=test`): emails go out only when every recipient is the
+    Gmail itself; anything to a customer is saved as a file. Checked both ways.
+  - Gmail App password in `.env`; a real test email went out through smtp.gmail.com and arrived in the inbox (not spam), checked by the owner.

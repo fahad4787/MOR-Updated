@@ -1,0 +1,43 @@
+# Go-live checklist
+
+Everything still needed before customers move to the new system, besides the server and provider
+(requirements for those: see the message in the chat of 2026-12-06, copied at the bottom).
+Status: ✅ done · 🔵 in progress · ⏳ to do · 👤 owner to get or decide.
+
+## Owner to get
+
+| # | Item | Status | Notes |
+|---|---|---|---|
+| 1 | Email account for sending, on this product's own domain (SMTP: a mailbox at any email host, or a service like Amazon SES / Mailgun / Brevo) | 👤 | For invoices, voicemail to email, password resets. **Not the old server's mailbox: that belongs to a separate project (owner, 2026-12-07).** The imported database still holds the old mailbox settings (Settings → Emails): replace them after every import, before email is switched on. Needs: from address, SMTP server, port 465/587, login; password only in `.env`. **For now (2026-12-07): the owner's Gmail (smtp.gmail.com, port 587, Gmail App password).** On this Mac `MOR_MAIL_MODE=test`: real sending only to the addresses in `MOR_MAIL_TEST_TO` (the Gmail itself); every other email is saved in `web/tmp/mail`. `scripts/set-email.sh` writes the `MOR_SMTP_*` values from `.env` into Settings → Emails; run it after every import. Gmail is fine for testing and a small start (limit about 500 emails a day); for go-live, a mailbox on the product's own domain is better |
+| 2 | Web address for the admin page, e.g. `billing.<company domain>`, and access to the domain's DNS | 👤 | Gives the web page HTTPS (padlock) |
+| 3 | Backup place outside the server (cloud storage) | 👤 | If the server dies, the data survives |
+
+## Owner to decide
+
+| # | Item | Status | Notes |
+|---|---|---|---|
+| 4 | How customer phones reach the new server | 👤 | **Checked 2026-12-07 (old server logs, Nov–Dec 2026): phones use the old server's IP address, not the name.** All 19 phones seen in the logs connect to an IP: 19 to the old server's main IP, 14 of them also to a second IP of the same network (likely an extra IP on that server). Only failed log-ins are logged, so the other phones are not visible, but nothing points to the name. Options: **(a) move both IP addresses to the new server** (ask the hosting company; easiest when the new server is at the same company: no customer changes anything), or (b) every customer changes the server address in their phone. Recommended: (a) |
+| 5 | Companies that send calls to our numbers (DIDs) and our providers: give them the new server's IP on moving day | 👤 | Not needed if the IPs move with option 4a |
+| 6 | Crash reports that went to Kolmisoft | 👤 | Recommended: keep off, or send to our own address |
+| 7 | Who looks after the server after go-live (updates, monitoring, alerts) | 👤 | |
+| 8 | IP place lookup and currency rates (old Kolmisoft / ip-adress.com) | 👤 | Only USD is in use; see `docs/JOBS.md` "Before going live" |
+
+## Checks before go-live
+
+| # | Item | Status | Notes |
+|---|---|---|---|
+| 9 | Owner clicks through the web interface; boss review | 👤 | http://localhost:3000 |
+| 10 | Invoices: new compared with old | ✅ | Checked 2026-12-07. All 386 old invoices (Jul–Oct 2024) were made from a manual payment ("Manual Payment", one line, prepaid); 377 have exactly the payment's amount. No invoices were made from calls. The new system makes the same invoice from a payment: same fields, tax, currency, precision and number style (`IN` + date + count). Calls are not on invoices, so the call price check (99.36–100% the same) covers the money side |
+| 11 | Moving-day plan with a way back, and a practice run | 🔵 | Plan written: `docs/MOVING-DAY.md` (suggested time Sunday 07:00–10:00). Practice run needs the new server. **The database copy here ends on 2024-10-20; a fresh copy is taken on moving day** |
+| 12 | Pilot: a few customers on the new server while the old one keeps running | ⏳ | After the server and provider are in |
+
+## Settings to switch on at go-live (no work, only settings)
+
+`MOR_MAIL_MODE=smtp` (and a new SMTP password), `ARCHIVE_OLD_CALLS=on`, `LOADSTATS_DELETE` on,
+`SIP_PUBLIC_ADDRESS`, `SIP_LOCAL_NETS`, `RTP_PORTS`, web app in production mode behind HTTPS,
+strong admin passwords, firewall on. Details: `docs/JOBS.md`, `docs/ENGINE.md`.
+
+## After go-live (optional)
+
+- New look for the web interface (after the boss review; plan in `docs/PLAN.md`)
+- Online card payments (Stripe / PayPal), if wanted
