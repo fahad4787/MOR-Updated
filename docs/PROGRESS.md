@@ -528,3 +528,10 @@
   Tested in a fresh Ubuntu 24.04 machine (Docker install, settings) and on this Mac (full install, HTTPS
   login, a second run changing nothing). Fixed on the way: two files the web app needs were left out of
   git by mistake. Next: run it on the real server (needs the server and the web address).
+- 2026-12-08: Test calls on the live setup. New `scripts/test-live-call.sh`: on the live server (before a
+  provider is connected) it adds a test customer, phone and pretend provider, makes 3 calls through
+  Asterisk and the engine, checks result, price, provider cost, balance and call history, then removes
+  everything it added. On a fresh live install on this Mac: 8 runs in a row, all 13 checks OK, nothing
+  left behind; the test call also showed in the web app's Last calls page (0.65 s). Found on the way: the
+  test tool (SIPp) repeated its SIP message ids in fresh containers, so Asterisk mixed up two calls; the
+  script now avoids that (real phones do not do this). Not tested: real audio, a real provider, a real server.

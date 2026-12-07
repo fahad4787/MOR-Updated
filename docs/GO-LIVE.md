@@ -35,7 +35,7 @@ Status: ✅ done · 🔵 in progress · ⏳ to do · 👤 owner to get or decide
 | 9 | Owner clicks through the web interface; boss review | 👤 | http://localhost:3000 |
 | 10 | Invoices: new compared with old | ✅ | Checked 2026-12-07. All 386 old invoices (Jul–Oct 2024) were made from a manual payment ("Manual Payment", one line, prepaid); 377 have exactly the payment's amount. No invoices were made from calls. The new system makes the same invoice from a payment: same fields, tax, currency, precision and number style (`IN` + date + count). Calls are not on invoices, so the call price check (99.36–100% the same) covers the money side |
 | 11 | Fresh install on the live server with an **empty database** (structure and basic lists only, first admin), tested here first | 🔵 | Empty database ✅ and production mode ✅ (`compose.prod.yaml`, HTTPS) and daily backups ✅, firewall ✅ (server firewall, SIP password guard) and install scripts ✅ (`scripts/copy-to-server.sh`, `scripts/server-install.sh`) built and tested here (2026-12-07/08); still to do on the real server: run the install there. Replaces the old moving-day plan (`docs/MOVING-DAY.md`, no longer used). Guide: `docs/INSTALL.md` |
-| 12 | First test: a few test accounts and real calls through the provider on the live server | ⏳ | After the server and provider are in |
+| 12 | First test: a few test accounts and real calls through the provider on the live server | ⏳ | After the server and provider are in. Before that: `sudo scripts/test-live-call.sh` checks calls and billing with a pretend provider (passes on this Mac) |
 
 ## Settings to switch on at go-live (no work, only settings)
 

@@ -107,9 +107,13 @@ all containers healthy; login page over HTTPS; http goes on to https; engine job
 outside but reachable for the engine; 16 main pages open with no JavaScript errors and no missing
 files (server time 0.04–0.40 s); Asterisk answers SIP on port 5060; a backup from Settings works.
 
-Not tested yet: a real Let's Encrypt certificate (needs the domain), a real call through this stack
-(engine and Asterisk are the same images as in development, where calls are tested), real visitor
-IPs (Docker on the Mac always shows its own address).
+Test calls through this stack (2026-12-08): `scripts/test-live-call.sh` (section 5) passed 8 runs in a
+row on a fresh install: answered call billed correctly (customer 0.02/min, provider 0.01/min, balance
+lowered), a number without a price refused (code 203), a customer with balance 0 refused (code 211),
+and the call shown in the web app's Last calls page (0.65 s). Engine route decision about 5 ms per call.
+
+Not tested yet: a real Let's Encrypt certificate (needs the domain), real call audio, a real provider
+and phone, real visitor IPs (Docker on the Mac always shows its own address).
 
 ## 3. Daily backups ✅ (built and tested on this Mac 2026-12-07)
 
@@ -247,7 +251,11 @@ After the install:
 2. Email: put the `MOR_SMTP_*` lines into `.env` and set `MOR_MAIL_MODE=smtp`. Then run
    `scripts/set-email.sh` and `docker compose -f compose.prod.yaml up -d`.
 3. Outside backup place (`BACKUP_REMOTE`, section 3).
-4. Add the provider, then make the first test calls (`docs/GO-LIVE.md` item 12).
+4. Check calls work before the provider is in: `sudo scripts/test-live-call.sh`. It adds a test
+   customer, phone and pretend provider for a few seconds, makes 3 calls (one answered and billed, one
+   with no price, one with balance 0), checks the price, balance and call history, then removes
+   everything again. Takes about 30 s; ends with "All test calls worked."
+5. Add the provider, then make the first test calls (`docs/GO-LIVE.md` item 12).
 
 Tested on a fresh Ubuntu 24.04 test machine (steps 1–2):
 
