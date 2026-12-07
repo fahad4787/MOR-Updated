@@ -433,3 +433,22 @@
   - Checked with real test voicemails: Gmail accepted the email to the test box; the other box's
     email was saved as a file.
 
+- 2026-12-07: **Decision: the live system starts empty** (owner). It is the owner's own product, set up
+  from scratch: no customers, rates, payments, calls or settings come from the old server. The old
+  database copy stays on this Mac only for development and tests. `docs/GO-LIVE.md` updated (phones use
+  a new server name, fresh provider and numbers, first test on the live server); the moving-day plan is
+  no longer used. Next: an empty-database install, tested here, then the live-server setup.
+- 2026-12-07: **Empty database for the live server built and tested** (`docs/INSTALL.md` part 1).
+  - Product name **Ring.Guru**, company **Fixelcloud** (owner). Install puts them in the browser
+    title, the company name under emails, and the copyright line.
+  - `db/fresh/make-fresh.sh` makes `db/fresh/fresh-install.sql.gz`: all 178 tables and 429 indexes,
+    built-in lists only (destinations, countries, currencies, codecs, roles, translations, …),
+    one admin, one empty tariff, one LCR. Old company names, email addresses, server IP and
+    passwords are removed; the script stops if any are found.
+  - `db/fresh/install.sh` loads it into a new database and sets the admin password and names from
+    the command line (never a default password).
+  - Tested on a second database with its own web app and the call engine: log-in, 16 main pages,
+    a new customer and phone through the normal forms, a test call answered and billed correctly.
+    The test database was removed afterwards.
+  - Next for the live server: production mode with HTTPS, daily backups, firewall, install steps.
+    Later: the web pages and logo still say MOR (rebrand to Ring.Guru).

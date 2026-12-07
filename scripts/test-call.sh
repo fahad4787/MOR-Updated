@@ -14,7 +14,7 @@ TALK_MS="${2:-3000}"
 BALANCE="${3:-1}"
 [[ "$BALANCE" =~ ^-?[0-9]+(\.[0-9]+)?$ ]] || { echo "balance must be a number"; exit 1; }
 
-mysql_root() { docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mor-next-mysql-1 mysql -uroot mor "$@"; }
+mysql_root() { docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mor-next-mysql-1 mysql -uroot "${DB_NAME:-mor}" "$@"; }
 
 echo "== test data"
 { printf "SET @test_secret = '%s';\n" "$MOR_TEST_DEVICE_SECRET"; cat db/fixtures/test_call_setup.sql; echo "UPDATE users SET balance = $BALANCE WHERE id = 900001;"; } | mysql_root

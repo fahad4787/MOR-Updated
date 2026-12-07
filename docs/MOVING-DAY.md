@@ -1,4 +1,7 @@
-# Moving day plan
+# Moving day plan (no longer used)
+
+> **Not used (owner, 2026-12-07):** the live system starts empty as the owner's own product.
+> Nothing moves from the old server. Kept only as a record. Live setup: `docs/INSTALL.md`.
 
 How customers move from the old server to the new one, with a way back. Practise it once on the new
 server before the real day (step B). Items to get or decide first: `docs/GO-LIVE.md`.
