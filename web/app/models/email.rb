@@ -265,7 +265,6 @@ class Email < ActiveRecord::Base
               else
                 if user.usertype == 'admin'
                   status = _('Something_is_wrong_please_consult_help_link')
-                  status += "<a id='exception_info_link' href='http://wiki.kolmisoft.com/index.php/Configuration_from_GUI#Emails' target='_blank'><img alt='Help' src='#{Web_Dir}/images/icons/help.png' title='#{_('Help')}' /></a>".html_safe
                 else
                   status = "#{_('There_were_errors')}. #{_('Contact_Administrator')}"
                 end

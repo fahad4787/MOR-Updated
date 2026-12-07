@@ -121,7 +121,6 @@ class AstQueuesController < ApplicationController
   def edit
     @page_title = _('Queue_edit')
     @page_icon = 'group.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Call_Queues'
 
     queue_id = @queue.id
     @dialplan = Dialplan.where(data1: queue_id, dptype: 'queue').first
@@ -191,7 +190,6 @@ class AstQueuesController < ApplicationController
   def update
     @page_title = _('Queue_edit')
     @page_icon = 'group.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Call_Queues'
 
     if params[:queue].blank?
       dont_be_so_smart

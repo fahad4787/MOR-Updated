@@ -18,7 +18,6 @@ class ResellersController < ApplicationController
   def settings
     @page_title = _('Resellers_settings')
     @page_icon = 'cog.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Reseller_Settings'
     @settings = @@settings
     corected_user = accountant? ? User.find_by_id(0) : current_user
     @providers = corected_user.providers.where(hidden: 0).order(:name)

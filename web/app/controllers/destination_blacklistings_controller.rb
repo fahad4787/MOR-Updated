@@ -23,8 +23,6 @@ class DestinationBlacklistingsController < BlacklistingsCsvController
   def destination_number_list
     @page_title = _('Destination_dst')
     @page_icon = 'details.png'
-    @help_link =
-      'http://wiki.kolmisoft.com/index.php/Dynamic_Blacklist_Functionality'
 
     @options = session[:number_dst_list] || {}
     search_params(params)
@@ -109,8 +107,6 @@ class DestinationBlacklistingsController < BlacklistingsCsvController
   def destination_prefix_list
     @page_title = _('Destinatio_prefix_scores')
     @page_icon = 'details.png'
-    @help_link =
-      'http://wiki.kolmisoft.com/index.php/Dynamic_Blacklist_Functionality'
 
     @options = session[:dst_prefix_list] || {}
     search_params(params)

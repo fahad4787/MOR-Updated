@@ -17,14 +17,12 @@ class BackupsController < ApplicationController
   def backup_manager
     @page_title = _('Backup_manager')
     @page_icon = 'database_save.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Backup_system'
     @backups = Backup.order("backuptime ASC").all
   end
 
   def backup_new
     @page_title = _('Backup_new')
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Backup_system'
     @back = Backup.new
   end
 

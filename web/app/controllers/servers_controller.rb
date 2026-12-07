@@ -28,7 +28,6 @@ class ServersController < ApplicationController
   def list
     @page_title = _('Servers')
     @page_icon = 'server.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Multi_Server_support'
     # @servers = Server.order(:id).all
     @servers = Server.select('servers.*, devices.ipaddr')
                      .joins("LEFT JOIN devices ON devices.name LIKE CONCAT('mor_server_', servers.id)")
@@ -39,7 +38,6 @@ class ServersController < ApplicationController
   def server_providers
     @page_title = _('Server_providers')
     @page_icon = 'provider.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Multi_Server_support'
 
     @providers = Provider.where(hidden: 0)
     @new_prv = []
@@ -49,7 +47,7 @@ class ServersController < ApplicationController
       end
       @providers = @new_prv
     end
-    session[:back] = params
+    session[:back] = params.to_unsafe_h  # plain copy: Rails 7.2 params hold the request and cannot be saved
   end
 
   def add_provider_to_server
@@ -80,14 +78,12 @@ class ServersController < ApplicationController
   def new
     @page_title = _('Server_new')
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Multi_Server_support'
     @server = Server.new
   end
 
   def edit
     @page_title = _('Server_edit')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Multi_Server_support'
 
     @server = Server.select('servers.*, devices.ipaddr')
                     .joins("LEFT JOIN devices ON devices.name LIKE CONCAT('mor_server_', servers.id)")
@@ -312,7 +308,6 @@ class ServersController < ApplicationController
   end
 
   def server_test
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Multi_Server_support'
     server_type = @server.server_type.to_sym
     if (@server.core.to_i == 0) || (server_type == :sip_proxy)
       dont_be_so_smart
@@ -324,8 +319,7 @@ class ServersController < ApplicationController
       begin
         ami_status = @server.ami_cmd('core show version') if server_type == :asterisk
       rescue
-        flash_help_link = 'http://wiki.kolmisoft.com/index.php/GUI_Error_-_SystemExit'
-        flash[:notice] = _('Cannot_connect_to_asterisk_server') + "<a href='#{flash_help_link}' target='_blank'><img alt='Help' src='#{Web_Dir}/images/icons/help.png' title='#{_('Help')}' />&nbsp;#{_('Click_here_for_more_info')}</a>"
+        flash[:notice] = _('Cannot_connect_to_asterisk_server')
         server_test_ok = 0
       else
         server_test_ok = 1 unless ami_status
@@ -343,7 +337,6 @@ class ServersController < ApplicationController
     end
     @page_title = _('Server_devices')
     @page_icon = 'server.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Multi_Server_support'
     # ip_auth + server_devices.server_id is null + server_devices.server_id is not that server + not server device(which were created with server creation)
     @devices = Device.select('devices.*, server_devices.server_id AS serv_id')
                      .joins("LEFT JOIN server_devices ON (server_devices.device_id = devices.id AND  server_devices.server_id = #{params[:id].to_i}) LEFT JOIN users ON (users.id = devices.user_id)").where("device_type != 'SIP' AND users.owner_id = #{current_user.id} AND server_devices.server_id is null AND user_id != -1 AND name not like 'mor_server_%'")

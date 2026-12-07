@@ -21,7 +21,6 @@ class NumberPoolsController < ApplicationController
   def pool_list
     @page_title = _('Number_Pools')
     @page_icon = 'number_pool.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Number_Pool'
 
     number_pool_session = session[:number_pool_list]
     @options = number_pool_session ? number_pool_session : {}
@@ -72,7 +71,6 @@ class NumberPoolsController < ApplicationController
   def pool_new
     @page_title = _('New_number_pool')
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Number_Pool'
   end
 
   def pool_create
@@ -90,7 +88,6 @@ class NumberPoolsController < ApplicationController
   def pool_edit
     @page_title = _('number_pool_edit')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Number_Pool'
   end
 
   def pool_update
@@ -122,7 +119,6 @@ class NumberPoolsController < ApplicationController
   def number_list
     @page_title = _('Number_Pools')
     @page_icon = 'details.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Number_Pool'
 
     number_pool_owner = NumberPool.where(id: params[:id]).first.owner_id
     if number_pool_owner != (accountant? ? 0 : current_user_id)
@@ -199,7 +195,6 @@ class NumberPoolsController < ApplicationController
   def number_import
     @page_title = _('Number_import')
     @page_icon = 'details.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Number_Pool'
 
     @step = 1
     @step = params[:step].to_i if params[:step]
@@ -325,7 +320,6 @@ class NumberPoolsController < ApplicationController
   def bad_numbers
     @page_title = _('Bad_numbers_from_file')
     @page_icon = 'details.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Number_Pool'
 
     @rows = []
     File.open("/tmp/bad_numbers.txt", "r").each_line { |bad_number| @rows << bad_number }

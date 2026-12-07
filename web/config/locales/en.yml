@@ -379,7 +379,7 @@ en:
     Authorization_by_pin_dialplan: "Authorization by PIN Dial Plan"
     Authuser: Authuser
     Auto_Dialer: "Auto Dialer"
-    Auto_assign_destinations_to_dg_warning: "This step is dangerous! Make sure you know what you are doing.<br><br>As system can NOT always guess correctly which Destination belongs to which Destination Group, it is great risk that some Destinations will not be assigned correctly.<br><br>There is no real correct way to assign Destinations to Destination Groups. All depends on situation.<br><br> Incorrect assignment can lead to billing errors. <br><br>More info: http://wiki.kolmisoft.com/index.php/Integrity_Check"
+    Auto_assign_destinations_to_dg_warning: "This step is dangerous! Make sure you know what you are doing.<br><br>As system can NOT always guess correctly which Destination belongs to which Destination Group, it is great risk that some Destinations will not be assigned correctly.<br><br>There is no real correct way to assign Destinations to Destination Groups. All depends on situation.<br><br> Incorrect assignment can lead to billing errors. "
     Autodialer_campaigns_restriction: "This is a limited version. You can have only 1 Campaign."
     Autodialer_numbers_restriction: "This is a limited version. You can have only 10 Numbers."
     Autofill: Autofill
@@ -1677,9 +1677,7 @@ en:
     Enter_voucher_number: "Enter voucher number"
     Erp_settings: "ERP settings"
     Error: Error
-    Error_Please_Try_Again_Later: "Could not connect to Kolmisoft Currencies service and update exchange rates, please try again later or disable updating"
-    Currency_not_updated_not_authenticated_server: 'Currencies were not updated, because this Server installation was not authenticated in Kolmisoft System'
-    Kolmisoft: 'Kolmisoft'
+    Error_Please_Try_Again_Later: "Something went wrong. Please try again later."
     Error_While_Creating_Timeperiod: "Error while creating Time Period"
     Error_calls: "Error Calls"
     Error_code: "Error Code"
@@ -2508,7 +2506,7 @@ en:
     Must_set_either_ip_auth_either_dynamic_host: "Must set either ip auth either dynamic host"
     Must_specify_host_if_ip_authentication_and_not_dynamic: "You must specify proper host name in case it is dynamic and IP authentication is used"
     Must_specify_host_if_ip_authentication_enabled: "You must specify proper host name in case IP authentication is used"
-    MySQL_permission_problem_contact_Kolmisoft_to_solve_it: "MySQL permission problem. Contact Kolmisoft to solve it."
+    MySQL_permission_problem_contact_administrator: "MySQL permission problem. Contact your system administrator."
     Mysql_On_Remote_Server: "MySQL is located on remote server"
     NO_ANSWER: "NO ANSWER"
     NPANXX: NPANXX
@@ -2830,7 +2828,7 @@ en:
     PayPal_Standard: "PayPal Standard"
     PayPal_Test: Test
     PayPal_User_Pays_Transfer_Fee: "User pays transfer fee"
-    PayPal_Warning: "PayPal is not safe to use! For more details check this <a href=\"http://wiki.kolmisoft.com/index.php/PayPal#WARNING\" target=\"_blank\">link</a>"
+    PayPal_Warning: "PayPal is not safe to use!"
     Pay_sms_receiver: "Pay SMS Receiver"
     Payment_Confirmation: "Payment confirmation by you"
     Payment_Details: "Payment Details"
@@ -4031,7 +4029,6 @@ en:
     Update_Failed: "Update failed"
     Update_Task: "Update Task"
     Update_comment: "Update a comment"
-    Update_currencies_from_web: "Update all Currencies from Kolmisoft"
     Update_destination_groups: "Update Destination Groups"
     Update_destination_names_from_file: "Update Destination Names from file"
     Update_directions_based_on_country_code: "Update Directions for Destinations based on Country Code"
@@ -4316,7 +4313,6 @@ en:
     YOU_HAVEA_REMINDER: "YOU HAVE A REMINDER"
     Yahoo: Yahoo
     Yahoo_could_not_find_currency: "Error updating currency. finances.yahoo.com cannot find exchange rate for this currency."
-    currency_service_provider_could_not_find_currency: "Error updating currency. Kolmisoft Currencies service cannot find exchange rate for this currency."
     Year: Year
     Yearly: Yearly
     Yes_with_ANI: "Yes with ANI"
@@ -6566,11 +6562,6 @@ en:
     Download_last_Assigned_Destinations_report: 'Download last Assigned Destinations report'
     DID_quantity: 'DIDs quantity'
     send_email_to_user_after_manual_payment: 'Send Email to User after API/Manual Payment'
-    Tariff_Templates_could_not_be_retrieved_because_this_Server_installation_was_not_authenticated_in_Kolmisoft_System_Please_contact_Kolmisoft_Support: 'Tariff Templates could not be retrieved, because this Server installation was not authenticated in Kolmisoft System. Please contact Kolmisoft Support.'
-    Tariff_Templates_could_not_be_retrieved_please_refresh_the_page_and_try_again_If_problem_persist_please_contact_Kolmisoft_Support: 'Tariff Templates could not be retrieved, please refresh the page and try again. If problem persist, please contact Kolmisoft Support.'
-    Tariff_Conversion_was_not_successful_because_this_Server_installation_was_not_authenticated_in_Kolmisoft_System_Please_contact_Kolmisoft_Support: 'Tariff Conversion was not successful, because this Server installation was not authenticated in Kolmisoft System. Please contact Kolmisoft Support.'
-    Tariff_Conversion_was_not_successful_because_this_Server_installation_does_not_have_any_active_Service_Plan_in_Kolmisoft_System_Please_contact_Kolmisoft_Support: 'Tariff Conversion was not successful, because this Server installation does not have any active Service Plan in Kolmisoft System. Please contact Kolmisoft Support.'
-    External_Server_error_please_try_again_If_problem_persist_please_contact_Kolmisoft_Support: 'External Server error, please try again. If problem persist, please contact Kolmisoft Support.'
     Usereqphone: 'Usereqphone'
     Send_usereqphone_in_the_SIP_URI_RFC_3261: 'Send user=phone in the SIP URI (RFC 3261)'
     Download_Statement_of_Account: 'Download Statement of Account'

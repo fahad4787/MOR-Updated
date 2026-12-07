@@ -1,0 +1,21 @@
+# Connection settings come from environment variables (set in compose.yaml / .env).
+default: &default
+  adapter: mysql2
+  encoding: utf8mb3
+  collation: utf8mb3_general_ci
+  host: <%= ENV.fetch('DB_HOST', '127.0.0.1') %>
+  port: <%= ENV.fetch('DB_PORT', 3306) %>
+  database: <%= ENV.fetch('DB_NAME', 'mor') %>
+  username: <%= ENV.fetch('DB_USER', 'mor') %>
+  password: <%= ENV['DB_PASSWORD'] %>
+  pool: 10
+  variables:
+    sql_mode: NO_ENGINE_SUBSTITUTION
+
+development:
+  <<: *default
+test:
+  <<: *default
+  database: mor_test
+production:
+  <<: *default

@@ -21,7 +21,6 @@ class EmailsController < ApplicationController
   def new
     @page_title = _('New_email')
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Email_variables'
     @email = Email.new
     #   @user = User.find(session[:user_id])
   end
@@ -47,7 +46,6 @@ class EmailsController < ApplicationController
 
   # In before filter : @email, @user
   def edit
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Email_variables'
     @page_title = _('Edit_email') + ': ' + @email.name
     @page_icon = 'edit.png'
     ['subject', 'body'].each { |attribute|
@@ -72,7 +70,7 @@ class EmailsController < ApplicationController
         redirect_to action: :emeils_callcenter
       end
     else
-      flash[:notice] = _('Email_was_not_updated') + ': ' + _('Wrong_email_variables') + " <a href='http://wiki.kolmisoft.com/index.php/Email_variables'>wiki</a>"
+      flash[:notice] = _('Email_was_not_updated') + ': ' + _('Wrong_email_variables')
       render action: :edit, id: params[:id], ccc: @ccc
     end
   end
@@ -252,7 +250,6 @@ class EmailsController < ApplicationController
     else
       if session[:usertype] == 'admin'
         flash[:notice] = _('Something_is_wrong_please_consult_help_link')
-        flash[:notice] += "<a id='exception_info_link' href='http://wiki.kolmisoft.com/index.php/Configuration_from_GUI#Emails' target='_blank'><img alt='Help' src='#{Web_Dir}/images/icons/help.png' title='#{_('Help')}' /></a>".html_safe
       else
         flash[:notice] = "#{_('There_were_errors')}. #{_('Contact_Administrator')}"
       end

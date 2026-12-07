@@ -19,7 +19,7 @@
     <td align='left' id="id_<%= @group.id %>"><%= @group.id %></td>
     <td align="center" id='status_<%= @group.id %>'><%= f.check_box :status, {}, 'enabled', 'disabled' %></td>
     <td align='left' id='name_<%= @group.id %>'><%= f.text_field :name, class: 'input', size: 20 %></td>
-    <td align='center' id="contacts_<%= @group.id %>" align='center'><%= link_to image_tag('http://www.kolmisoft.com/packets/icons/silk_complete/images/vcard.png') + " (#{count_group_contacts(@group.id)})", {action: 'group_contacts', id: @group.id}, {} %></td>
+    <td align='center' id="contacts_<%= @group.id %>" align='center'><%= link_to image_tag('icons/vcard.png') + " (#{count_group_contacts(@group.id)})", {action: 'group_contacts', id: @group.id}, {} %></td>
     <td align="left" id='email_schedule_<%= @group.id %>'><%= f.collection_select :email_schedule_id, @schedules, :id, :name, {include_blank: (@schedules.size == 0 ? _('no_schedules_available') : _('select_schedule'))} %></td>
     <!--<td align="right" id='max_emails_<%#= @group.id %>'><%#= f.text_field :max_emails_per_month, class: 'input', size: 8 %></td>-->
     <!--<td align='right' id="emails_this_month_<%#= @group.id %>" align="right"><%#= @group.emails_this_month %></td>-->

@@ -151,7 +151,7 @@
             <% if action['action'].to_s == 'hacking_attempt' %>
                 <td id="type_<%= action['id'] %>" <%= tooltip(_('Hacking_Attempt'), _('Hacking_Attempt_Explanation')) %>>
                   <%= b_help %>
-                  <a href="http://wiki.kolmisoft.com/index.php/Action_log#hacking_attempt"><%= h(action['action'].to_s) %></a>
+                  <%= h(action['action'].to_s) %>
                 </td>
             <% else %>
                 <td id="type_<%= action['id'] %>">

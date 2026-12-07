@@ -175,7 +175,6 @@ class PermissionsController < ApplicationController
   end
 
   def help_link
-    @help_link = 'http://wiki.kolmisoft.com/index.php/'
     if params[:group_type].to_s == 'reseller'
       @help_link << 'Reseller_permissions'
     else

@@ -21,7 +21,6 @@ gem 'net-ssh', '~> 7.2'
 gem 'amoeba', '~> 3.3'
 gem 'montrose', '~> 0.16'
 gem 'recaptcha', '~> 5.17', require: 'recaptcha'
-gem 'bugsnag', '~> 6.27'
 
 # PDF invoices (was prawn 0.12 + prawnto; ported later)
 gem 'prawn', '~> 2.5'

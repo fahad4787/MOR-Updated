@@ -586,7 +586,7 @@ class Did < ActiveRecord::Base
     cond << 'dids.dialplan_id = ?' and var << search_dialplan if search_dialplan.length > 0
     cond << 'dids.language = ? ' and var << search_language if search_language != 'all'
     if search_status.length > 0
-      if admin && %w[free].include?(search_status) # Why thou?: (http://trac.kolmisoft.com/trac/ticket/3842)
+      if admin && %w[free].include?(search_status)
         cond << '(dids.status = "free" AND reseller_id = 0)'
       elsif admin && search_status == 'reserved'
         cond << '((dids.status = "reserved") OR (dids.status = "free" AND reseller_id > 0))'

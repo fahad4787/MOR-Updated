@@ -111,7 +111,6 @@ class CardgroupsController < ApplicationController
     session_acc_callingcard_manage = session[:acc_callingcard_manage].to_i
     @allow_manage = !(accountant? && (session_acc_callingcard_manage == 0 || session_acc_callingcard_manage == 1))
     @page_title, @page_icon = _('Card_group_details'), 'details.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Calling_Card_Groups'
 
     variables_by_cardgroup
 
@@ -400,7 +399,6 @@ class CardgroupsController < ApplicationController
   def gmp_list
     @page_title = _('Ghost_minutes_percents')
     @page_icon = 'view.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Ghost_Minute_Percent_per_Destination_for_Calling_Card_Group'
 
     @cg = Cardgroup.where(id: params[:id]).first
     cg_id = @cg.id
@@ -461,7 +459,6 @@ class CardgroupsController < ApplicationController
   def gmp_edit
     @page_title = _('Ghost_minutes_percent_edit')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Ghost_Minute_Percent_per_Destination_for_Calling_Card_Group'
 
     @cg = @gmp.cardgroup
     unless @cg
@@ -541,7 +538,6 @@ class CardgroupsController < ApplicationController
 
   def aggregate
     @page_title = _('Aggregate')
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Calling_Card_aggregate'
     @show_currency_selector = 1
     change_date
     user_id = corrected_user_id
@@ -752,7 +748,6 @@ class CardgroupsController < ApplicationController
 
   def set_cardgroups_page
     @page_title = _('Card_groups')
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Calling_Card_Groups'
   end
 
   def find_gmp

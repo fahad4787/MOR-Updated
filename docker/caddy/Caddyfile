@@ -1,0 +1,31 @@
+# Front door of the live web interface (compose.prod.yaml).
+# Caddy gets and renews a free HTTPS certificate (Let's Encrypt) for MOR_WEB_HOST by itself; the
+# domain's DNS must point at this server and ports 80 and 443 must be open. http:// is sent on to https://.
+# MOR_WEB_HOST=localhost (test on this Mac): Caddy makes its own local certificate instead.
+{$MOR_WEB_HOST} {
+	encode zstd gzip
+
+	# Jobs the call engine runs on the web app (old cron + wget): only from inside the server
+	# (http://web:3000), never from the internet.
+	@internal path /callc/hourly_actions* /callc/daily_actions* /callc/monthly_actions* /callc/pay_subscriptions* /callc/device_extlines*
+	respond @internal "Not found" 404
+
+	# Server files that were never meant to be on the web.
+	@hidden path /*.sh /*.sql /*.log /config/* /log/* /tmp/*
+	respond @hidden "Not found" 404
+
+	reverse_proxy web:3000
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

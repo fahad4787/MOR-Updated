@@ -7,7 +7,6 @@
 !.env.example
 *.pem
 *.key
-web/config/database.yml
 web/config/secrets.yml
 web/config/master.key
 
@@ -17,7 +16,7 @@ web/config/master.key
 !db/migrations/*.sql
 *.sql.gz
 db/data/
-recordings/
+/recordings/
 *.wav
 *.gsm
 

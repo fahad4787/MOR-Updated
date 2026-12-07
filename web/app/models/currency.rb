@@ -108,72 +108,11 @@ class Currency < ActiveRecord::Base
     end
   end
 
-  # Action is called from daily_actions and from GUI -> Settings
-  # If it is called from daily_actions there will be no session, so user.current is undefined.
-  def self.update_currency_rates(update_currency_id = -1)
-    notice = true
-    default_currency = Currency.get_default.name
-    currencies = Currency.where(update_currency_id.to_i > 0 ? {id: update_currency_id} : 'curr_update = 1 AND id != 1').all.pluck(:name).join(',')
-
-    # The rates came from Kolmisoft's support server, which only answers licensed MOR servers.
-    # Not called unless MOR_KOLMISOFT_CURRENCY=on (owner to choose another rate source).
-    unless ENV['MOR_KOLMISOFT_CURRENCY'].to_s == 'on'
-      MorLog.my_debug('Currency rates not updated: Kolmisoft rate source is turned off (MOR_KOLMISOFT_CURRENCY)')
-      return currencies.present? ? false : notice
-    end
-
-    if currencies.present?
-      require 'net/http'
-      source = "https://support.kolmisoft.com/api/currency_exchange_rate?base_currency=#{default_currency}&currencies=#{currencies}"
-
-      3.times do
-        MorLog.my_debug('API to CRM currency_exchange_rate', true)
-        MorLog.my_debug("  Request URL: #{source}")
-        begin
-          @result = JSON.parse(Net::HTTP.get_response(URI.parse(source)).body)
-          MorLog.my_debug("  JSON Response: #{@result}")
-          break if @result && (@result['success'].to_i == 1 || (@result['success'].to_i == 0 && @result['error_message'].to_s == 'Server not authenticated'))
-        rescue => exception
-          MorLog.my_debug("  EXCEPTION: #{exception}")
-          sleep 3
-          next
-        end
-      end
-
-      if @result && @result['success'].to_i == 1
-        @result['currency_exchange_rate'].each do |currency_name, exchange_rate|
-          currency = Currency.where(name: currency_name).first
-          next if currency.blank?
-
-          if exchange_rate != 0
-            currency.exchange_rate = exchange_rate.to_d
-            currency.save
-          else
-            Action.add_action_hash(User.current ? User.current.id : 0, {target_id: currency.id, target_type: 'currency', action: 'failed_to_update_currency', data: currency.exchange_rate})
-          end
-        end
-
-        Action.add_action(User.current ? User.current.id : 0, 'Currency updated', update_currency_id)
-      elsif @result && @result['success'].to_i == 0 && @result['error_message'].to_s == 'Server not authenticated'
-        Action.add_action(User.current ? User.current.id : 0, 'Failed to update currency, because this Server installation was not authenticated in Kolmisoft System', update_currency_id)
-        notice = nil
-      else
-        Action.add_action(User.current ? User.current.id : 0, 'Failed to update currency', update_currency_id)
-        notice = false
-      end
-    end
-
-    notice
-  end
-
-  def update_rate
-    begin
-      transaction do
-        Currency.update_currency_rates(self.id)
-      end
-    rescue => e
-      return false
-    end
+  # Exchange rates are entered by hand (Settings → Currencies → Edit). The old system fetched them
+  # from its vendor's licence server; that source is not used. Kept so callers (changing the
+  # default currency) work unchanged.
+  def self.update_currency_rates(_update_currency_id = -1)
+    true
   end
 
   def Currency.check_first_for_active

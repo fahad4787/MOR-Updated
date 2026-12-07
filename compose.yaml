@@ -89,6 +89,12 @@ services:
       # calls_old (old mor_archive_old_calls): on | dry (only count) | off. Off here because this
       # local copy would move 1.5 million real calls; switch on for the live server.
       ARCHIVE_OLD_CALLS: "off"
+      # SIP password guessing: block an IP after SIP_GUARD_LIMIT failed logins in SIP_GUARD_MINUTES
+      # (Settings -> Blocked IPs). SIP_GUARD_TRUST: never blocked (default: private networks).
+      SIP_GUARD: ${SIP_GUARD:-on}
+      SIP_GUARD_LIMIT: ${SIP_GUARD_LIMIT:-20}
+      SIP_GUARD_MINUTES: ${SIP_GUARD_MINUTES:-10}
+      SIP_GUARD_TRUST: ${SIP_GUARD_TRUST:-}
     volumes:
       - asterisk-generated:/etc/asterisk/generated
     healthcheck:
@@ -165,9 +171,6 @@ services:
     volumes:
       - ./asterisk:/etc/asterisk:ro
       - asterisk-generated:/etc/asterisk/generated:ro
-      - ./asterisk/sounds/mor:/var/lib/asterisk/sounds/mor:ro   # old MOR voice prompts (feature codes)
-      # Asterisk 24 looks for "mor/ivr_voices/x" in en/mor/ivr_voices/ (1.8 also tried mor/ivr_voices/en/)
-      - ./asterisk/sounds/mor/ivr_voices/en:/var/lib/asterisk/sounds/en/mor/ivr_voices:ro
       - voicemail:/var/spool/asterisk/voicemail                 # voicemail messages and greetings
       - ./web/tmp/mail:/var/spool/mor-mail                      # voicemail emails not sent (file / test mode)
     environment:

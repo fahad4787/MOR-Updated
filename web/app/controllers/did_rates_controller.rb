@@ -24,7 +24,6 @@ class DidRatesController < ApplicationController
   def index
     @page_title = _('Did_rates')
     @page_icon = 'coins.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/DID_Billing'
 
     @did.check_did_rates
 
@@ -44,7 +43,6 @@ class DidRatesController < ApplicationController
     @did = @did_rate.did
     @page_title = _('Edit_Did_rates') + ': ' + @did.did
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/DID_Billing'
   end
 
   def update

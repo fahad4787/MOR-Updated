@@ -11,14 +11,12 @@ class CronActionsController < ApplicationController
   def index
     @page_title = _('Cron_settings')
     @page_icon = 'clock.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Cron_actions'
     @cron_settings = current_user.cron_settings.all
   end
 
   def new
     @page_title = _('New_Cron_setting')
     @page_icon = 'clock.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Cron_actions'
 
     time_now = Time.now
     @cron_setting = CronSetting.new(user_id: current_user_id, valid_from: time_now, valid_till: time_now)
@@ -48,7 +46,6 @@ class CronActionsController < ApplicationController
   def edit
     @page_title = _('Edit_Cron_Setting')
     @page_icon = 'clock.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Cron_actions'
 
     find_data_for_cron
   end

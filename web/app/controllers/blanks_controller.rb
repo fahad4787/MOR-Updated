@@ -140,7 +140,6 @@ class BlanksController < ApplicationController
   end
 
   def init_help_link
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Main_Page'
   end
 
   def blank_attributes

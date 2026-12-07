@@ -18,7 +18,7 @@
       <td id="id_<%= group.id %>"><%= group.id %></td>
       <td id="status_<%= group.id %>" align="center"><%= link_to (group.status == 'enabled' ? b_check({title: 'Group will be used'}) : b_cross({title: 'Group will not be used'})), action: 'group_toggle', id: group.id %></td>
       <td id="name_<%= group.id %>"><%= group.name %></td>
-      <td id="contacts_<%= group.id %>" align='center'><%= link_to image_tag('http://www.kolmisoft.com/packets/icons/silk_complete/images/vcard.png') + " (#{count_group_contacts(group.id)})", {action: 'group_contacts', id: group.id}, {} %></td>
+      <td id="contacts_<%= group.id %>" align='center'><%= link_to image_tag('icons/vcard.png') + " (#{count_group_contacts(group.id)})", {action: 'group_contacts', id: group.id}, {} %></td>
       <td id="email_schedule_<%= group.id %>" align="left"><%= nice_group_schedule(group.email_schedule)  %></td>
       <!--<td id="max_emails_month_<%#= group.id %>" align="right"><%#= group.max_emails_per_month %></td>-->
       <!--<td id="emails_this_month_<%#= group.id %>" align="right"><%#= group.emails_this_month %></td>-->

@@ -378,7 +378,7 @@ zh:
     Authorization_by_pin_dialplan: "PIN撥號計劃授權"
     Authuser: "認證用戶"
     Auto_Dialer: "自動撥號器-此插件允許自動呼叫一組號碼,並在應答時將預先錄製的消息回放到呼叫的接收端"
-    Auto_assign_destinations_to_dg_warning: "這一步很危險!請確保您知道自己在做什麼.<br><br>由於系統無法始終正確猜出哪個目的地屬於哪個目的地組,因此很有可能無法正確分配某些目的地.<br><br>沒有真正正確的方法將目標分配給目的地.一切都取決於情況.<br><br>錯誤的分配可能導致計費錯誤.<br><br>更多信息:http://wiki.kolmisoft.com/index.php/Integrity_Check"
+    Auto_assign_destinations_to_dg_warning: "這一步很危險!請確保您知道自己在做什麼.<br><br>由於系統無法始終正確猜出哪個目的地屬於哪個目的地組,因此很有可能無法正確分配某些目的地.<br><br>沒有真正正確的方法將目標分配給目的地.一切都取決於情況.<br><br>錯誤的分配可能導致計費錯誤."
     Autodialer_campaigns_restriction: "這是一個限製版本.您只能有一個廣告系列."
     Autodialer_numbers_restriction: "這是限量版.您只能擁有10個數字"
     Autofill: "自動填充"
@@ -1671,9 +1671,6 @@ zh:
     Enter_voucher_number: "輸入點數卡號碼"
     Erp_settings: "ERP設置"
     Erro: "錯誤"
-    Error_Please_Try_Again_Later: "無法連接到Kolmisoft貨幣服務並更新匯率,請稍後再試或禁用更新"
-    Currency_not_updated_not_authenticated_server: '貨幣未更新,因為此服務器安裝未在Kolmisoft System中進行身份驗證'
-    Kolmisoft: 'Kolmisoft'
     Error_While_Creating_Timeperiod: "創建時間段時出錯"
     Error_calls: "錯誤調用"
     Error_code: "錯誤代碼"
@@ -2502,7 +2499,6 @@ zh:
     Must_set_either_ip_auth_either_dynamic_host: "必須設置ip auth或動態主機"
     Must_specify_host_if_ip_authentication_and_not_dynamic: "如果它是動態的並且使用了IP身份驗證,則必須指定正確的主機名"
     Must_specify_host_if_ip_authentication_enabled: "如果使用IP身份驗證,您必須指定正確的主機名"
-    MySQL_permission_problem_contact_Kolmisoft_to_solve_it: "MySQL權限問題.請聯繫Kolmisoft解決它."
     Mysql_On_Remote_Server: "MySQL位於遠程服務器上"
     NO_ANSWER: "沒有回答"
     NPANXX: 'NPANXX'
@@ -2824,7 +2820,6 @@ zh:
     PayPal_Standard: "PayPal標準"
     PayPal_Test: "測試"
     PayPal_User_Pays_Transfer_Fee: "用戶支付轉賬費"
-    PayPal_Warning: '使用PayPal是不安全的!有關詳細信息,請查看此<a href=\"http://wiki.kolmisoft.com/index.php/PayPal#WARNING\"target=\"_blank\">鏈接</A>'
     Pay_sms_receiver: "支付SMS接收器"
     Payment_Confirmation: "您的付款確認"
     Payment_Details: "付款細節"
@@ -4023,7 +4018,6 @@ zh:
     Update_Failed: "更新失敗"
     Update_Task: "更新任務"
     Update_comment: "更新評論"
-    Update_currencies_from_web: "更新Kolmisoft的所有貨幣"
     Update_destination_groups: "更新目標組"
     Update_destination_names_from_file: "從文件更新目標名稱"
     Update_directions_based_on_country_code: "根據國家/地區代碼更新目的地的路線"
@@ -6552,11 +6546,6 @@ zh:
     Download_last_Assigned_Destinations_report: '下載最後分配的目的地報告'
     DID_quantity: 'DIDs quantity'
     send_email_to_user_after_manual_payment: 'API/手動付款後向用戶發送電子郵件'
-    Tariff_Templates_could_not_be_retrieved_because_this_Server_installation_was_not_authenticated_in_Kolmisoft_System_Please_contact_Kolmisoft_Support: '無法檢索Tariff模板,因為此服務器安裝未在Kolmisoft System中進行身份驗證.請聯繫Kolmisoft支持'
-    Tariff_Templates_could_not_be_retrieved_please_refresh_the_page_and_try_again_If_problem_persist_please_contact_Kolmisoft_Support: '無法檢索關稅模板,請刷新頁面然後重試.如果問題仍然存在,請聯繫Kolmisoft支持'
-    Tariff_Conversion_was_not_successful_because_this_Server_installation_was_not_authenticated_in_Kolmisoft_System_Please_contact_Kolmisoft_Support: '關稅轉換未成功,因為此服務器安裝未在Kolmisoft System中進行身份驗證.請聯繫Kolmisoft支持'
-    Tariff_Conversion_was_not_successful_because_this_Server_installation_does_not_have_any_active_Service_Plan_in_Kolmisoft_System_Please_contact_Kolmisoft_Support: '關稅轉換未成功,因為此服務器安裝在Kolmisoft系統中沒有任何有效的服務計劃.請聯繫Kolmisoft支持'
-    External_Server_error_please_try_again_If_problem_persist_please_contact_Kolmisoft_Support: '外部服務器錯誤,請再試一次.如果問題仍然存在,請聯繫Kolmisoft支持'
     Usereqphone: 'Usereqphone'
     Send_usereqphone_in_the_SIP_URI_RFC_3261: '在SIP URI中發送用戶=電話(RFC 3261)'
     Download_Statement_of_Account: '下載賬戶報表'

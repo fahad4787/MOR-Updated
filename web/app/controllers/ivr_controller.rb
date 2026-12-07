@@ -35,7 +35,6 @@ class IvrController < ApplicationController
   def index
     @page_title = _('IVRs')
     @page_icon = 'play.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/IVR_system'
     current_user.id = current_user.correct_id
     @total_ivrs = current_user.ivrs.size
 
@@ -79,7 +78,6 @@ class IvrController < ApplicationController
   def edit
     @page_title = _('Edit_IVR')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/IVR_system'
     current_user.id = current_user.correct_id
     @ivr_voices = current_user.ivr_voices.first
     @ivr_sound_files = current_user.ivr_sound_files.first

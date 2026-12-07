@@ -17,7 +17,6 @@ class DestinationGroupsController < ApplicationController
 
   def list
     @page_title = _('Destination_groups')
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Destinations_Groups'
 
     @st = 'A'
     @st = params[:st].upcase if params[:st]
@@ -351,7 +350,6 @@ class DestinationGroupsController < ApplicationController
   def bulk_management_confirmation
     @page_title = _('Bulk_management')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Destinations_Groups'
 
     @saved[:prefix_2] = params[:prefix].to_s if @saved && params[:prefix]
 
@@ -581,7 +579,6 @@ class DestinationGroupsController < ApplicationController
   def bulk_rename_confirm
     @page_title = _('Bulk_management')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Destinations_Groups'
     @prefix = params[:prefix]
     @saved[:prefix_1] = params[:prefix].to_s if params[:prefix]
 
@@ -612,7 +609,6 @@ class DestinationGroupsController < ApplicationController
   def bulk
     @page_title = _('Bulk_management')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Destinations_Groups'
 
     if @saved && params[:prefix]
       @saved[:prefix_2] = params[:prefix].to_s
@@ -667,7 +663,6 @@ class DestinationGroupsController < ApplicationController
     @dg = Destinationgroup.where(['id=?', params[:id]]).first
     @page_title = _('Bulk_management')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Destinations_Groups'
     unless @dg
       flash[:notice] = _('Destinationgroup_was_not_found')
       redirect_to action: :bulk, params: params

@@ -452,3 +452,79 @@
     The test database was removed afterwards.
   - Next for the live server: production mode with HTTPS, daily backups, firewall, install steps.
     Later: the web pages and logo still say MOR (rebrand to Ring.Guru).
+- 2026-12-07: **Check of every web page in Chrome** (owner asked, local test copy):
+  - All 139 menu links of the admin menu opened: every one answered OK, none showed an error page.
+  - All 134 pages loaded with their scripts: no JavaScript errors. One missing picture fixed (the
+    flag of "Eurosat Satellite" in the country list was missing on the old server too; now uses the EU flag).
+  - Main screens opened by hand (users, phones, tariffs, last calls with search, LCRs, providers,
+    DIDs, payments, directions, settings): no browser errors.
+  - For the owner to decide (not broken by us, see the chat of 2026-12-07): IVR voices page refuses to
+    open (IVR was skipped); "Tariff conversion" waits about 7 s for Kolmisoft's server, then says it
+    could not load templates; "Rerating" says not built yet.
+  - Slow but known: Statistics → First activity and Resellers (all-time reports, 1.6–2.1 s, recorded in
+    `docs/PERFORMANCE.md`); DIDs list 1.1–1.4 s only in development mode (0.4–0.5 s in production mode).
+- 2026-12-07: **Nothing tied to Kolmisoft or the old project any more** (owner asked).
+  - Removed from the web app: every call to Kolmisoft's servers (tariff conversion service and its
+    page, daily currency rates, cloud archive credentials), crash reports to Kolmisoft and Bugsnag,
+    about 160 "?" help links and the "Manual" link to Kolmisoft's wiki, the licence nag message, and
+    Kolmisoft-only translation texts. Error messages now say the reason in plain words. The list is
+    in `docs/SKIPPED.md`.
+  - Call engine: the 4 Kolmisoft voice prompts for feature codes (call forwarding on/off, "enter
+    number", "goodbye") are now Asterisk's own free prompts. Tested with real test calls: all 6
+    forwarding codes (*72 *52 *90 on, *73 *53 *91 off) set and clear forwarding and play the new
+    prompts. Engine tests pass.
+  - Logo: a simple **Ring.Guru** logo; the old company's logo and the Kolmisoft/MOR logos were deleted
+    (`db/migrations/007_ringguru_logo.sql` replaces the old `004_logo_file.sql`). A real logo can be
+    uploaded in Settings → Setup.
+  - Footer: the old "Mlk X14" label (setting "Version") is now "Ring.Guru", so it reads "Ring.Guru by
+    Fixelcloud"; a fresh install sets it to the product name too.
+  - Local test copy of the database: company name Fixelcloud, browser title Ring.Guru, the old
+    company's addresses, support emails and email-template signatures removed
+    (`db/migrations/008_own_company_details.sql`); hang-up reason texts no longer point to Kolmisoft
+    (`009_hangup_texts.sql`). Old customers stay as test data (one still has an old address as its
+    low-balance alert).
+  - Empty live database rebuilt: its check now also stops on the word "Kolmisoft"; no web addresses
+    left in it. 178 tables, 429 indexes.
+  - Checked: all 61 changed Ruby files and 16 page templates compile; after a fresh log-in 15 main pages
+    open with the new name and logo and no old names or errors; a search of the whole project (outside
+    `reference/` and the docs that describe the old system) finds no "Kolmisoft", "Teleform" or old
+    server name. Not changed: the web code is still based on Kolmisoft's MOR code (rights confirmed by
+    the owner), and some page texts still say "MOR" (rename only when the owner decides).
+- 2026-12-07: **Add-ons stay visible for now** (owner). The skipped add-ons (Auto Dialer, Callback,
+  Calling Cards, Call Shop, SMS, Resellers) keep their menu entries and their ON/OFF status in the start
+  page's ADDONS box. With the frontend update, a guide window explaining each add-on will be added
+  (`docs/PLAN.md`, step D). Nothing in the app was changed for this.
+- 2026-12-07: **Production setup built and tested here** (`docs/INSTALL.md`, section 2).
+  `compose.prod.yaml` starts the live stack: web app in production mode behind HTTPS (Caddy, automatic
+  certificate), MySQL only reachable on the server itself, engine jobs blocked from the internet, secure
+  login cookie, safer database writes, automatic restarts, limited log size. Tested on this Mac with the
+  empty database: all parts healthy, 16 main pages without errors, SIP answers, backups work.
+  Not yet tested: real certificate (needs the domain) and a real call on the live stack.
+- 2026-12-07: **Fixed: some pages lost messages and settings.** Since the Rails upgrade, 5 pages that save
+  form values in the login session (Providers, Provider billing, Servers, LCR edit, Dynamic blacklisting
+  settings) made the whole session fail to save for that page. Fixed on those pages, plus a general
+  safeguard for all old code (`web/config/initializers/legacy_params_session.rb`).
+- `scripts/check-browser.mjs` takes extra Chrome options (`CHROME_EXTRA`), e.g. to test the local HTTPS copy.
+- 2026-12-07: **Daily backups built and tested here** (`docs/INSTALL.md`, section 3). Every night the
+  live server saves the database, voicemail, logo, invoice templates, HTTPS certificates and settings;
+  kept 14 days, optionally copied (encrypted) to an outside place. `scripts/restore-server.sh` puts a
+  backup back after saving the current state first. Tested: backup, restore, timer, clean-up, damaged
+  and failed backups. Takes 24 s for the full old data without slowing calls. Still needed from the
+  owner: where the outside copy should go (`docs/GO-LIVE.md` item 3).
+- 2026-12-07: **Firewall built and tested here** (`docs/INSTALL.md`, section 4). `scripts/server-firewall.sh`
+  closes every port of the live server except SSH, web, SIP and call audio, and slows SSH password
+  guessing to 6 tries a minute (optional: SSH only from your own addresses). New in the engine: a SIP
+  password guard. An address that fails 20 SIP logins in 10 minutes is blocked automatically and shows on
+  Settings → Blocked IPs, where Unblock works as before. Tested with the real Asterisk and in a test
+  Ubuntu machine; calls are not slower. Still to test on the live server: the firewall's start-up service
+  and the SSH safety question.
+- 2026-12-08: **Install scripts built and tested here** (`docs/INSTALL.md`, section 5). Two commands
+  set up the live server: `scripts/copy-to-server.sh root@<server>` on the Mac, then
+  `sudo scripts/server-install.sh` on the server. The install script:
+  - installs Docker and makes all passwords;
+  - builds and starts everything with the empty database, and shows the admin password once;
+  - offers the firewall.
+  The same two commands also do updates; running them again keeps settings and data.
+  Tested in a fresh Ubuntu 24.04 machine (Docker install, settings) and on this Mac (full install, HTTPS
+  login, a second run changing nothing). Fixed on the way: two files the web app needs were left out of
+  git by mistake. Next: run it on the real server (needs the server and the web address).

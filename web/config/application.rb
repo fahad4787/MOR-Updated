@@ -58,6 +58,7 @@ module Mor
 
     config.session_store :mem_cache_store,
                          key: '_mor_session', expire_after: 1.day,
+                         secure: ENV['MOR_HTTPS'] == '1', httponly: true, same_site: :lax,
                          memcache_server: ENV.fetch('MEMCACHE_SERVERS', 'localhost:11211')
     config.cache_store = :mem_cache_store, ENV.fetch('MEMCACHE_SERVERS', 'localhost:11211')
 

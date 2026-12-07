@@ -534,10 +534,10 @@ module UniversalHelpers
     end
   end
 
-  def addon_dashboard(text, status, link)
+  def addon_dashboard(text, status)
     status_text = status ? 'ON' : 'OFF'
     table = ''
-    table << "<td nowrap='true' class='addon_#{status_text}'><a target='_blank' href='#{link}'>#{_(text)}</a></td>"
+    table << "<td nowrap='true' class='addon_#{status_text}'>#{_(text)}</td>"
     table << "<td nowrap='true' style='float: right' class='addon_#{status_text}'>#{status_text}</td>"
     table.html_safe
   end

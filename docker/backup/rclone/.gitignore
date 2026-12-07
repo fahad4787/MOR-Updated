@@ -1,0 +1,4 @@
+# rclone.conf holds the password of the outside backup place: never commit it.
+*
+!.gitignore
+!README.md

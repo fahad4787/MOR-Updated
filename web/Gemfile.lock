@@ -87,8 +87,6 @@ GEM
     base64 (0.3.0)
     benchmark (0.5.0)
     bigdecimal (3.3.1)
-    bugsnag (6.30.0)
-      concurrent-ruby (~> 1.0)
     builder (3.3.0)
     cgi (0.5.2)
     concurrent-ruby (1.3.8)
@@ -321,7 +319,6 @@ DEPENDENCIES
   amoeba (~> 3.3)
   base64
   bigdecimal
-  bugsnag (~> 6.27)
   connection_pool (~> 2.4)
   csv
   dalli (~> 3.2)

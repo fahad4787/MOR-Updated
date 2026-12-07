@@ -182,7 +182,6 @@ class CdrController < ApplicationController
     @step = params[:step].try(:to_i) || 1
     @page_title = _('CDR_Rerating')
     @page_icon = 'coins.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/CDR_Rerating'
     @rerating_available = BackgroundTask.available?(1)
     flash.now[:notice] = _('Background_task_not_available') unless @rerating_available
 

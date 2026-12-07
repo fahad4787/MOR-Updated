@@ -357,7 +357,6 @@ class FunctionsController < ApplicationController
   def pbx_functions
     @page_title = _('External_DIDs')
     @page_icon = 'application_view_detail.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/PBX_Function_External_DID'
 
     @options = session[:pbx_functions_order_by_options] ? session[:pbx_functions_order_by_options] : {}
 
@@ -383,7 +382,6 @@ class FunctionsController < ApplicationController
   def pbx_function_edit
     @page_title = _('External_DID_edit')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/PBX_Function_External_DID'
     @pbxfunctions = Pbxfunction.get_pbx_functions(reseller?)
     @options = {}
     @options[:default_pool] = 1
@@ -399,7 +397,6 @@ class FunctionsController < ApplicationController
   def pbx_function_update
     @page_title = _('External_DID_edit')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/PBX_Function_External_DID'
     errors = 0
     current_user_id = current_user.correct_id
     if current_user_id != @dialplan.user_id.to_i
@@ -475,7 +472,6 @@ class FunctionsController < ApplicationController
   def pbx_function_add
     @page_title = _('External_DIDs')
     @page_icon = 'application_view_detail.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/PBX_Function_External_DID'
 
     pbxfunction = Pbxfunction.find(params[:type_id])
     pf_type = pbxfunction.pf_type
@@ -510,7 +506,6 @@ class FunctionsController < ApplicationController
   def pbx_function_destroy
     @page_title = _('External_DIDs')
     @page_icon = 'application_view_detail.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/PBX_Function_External_DID'
 
     if Did.where('dialplan_id =  ?', params[:id].to_i).count == 0
       pbx_function_delete_extline(@dialplan)
@@ -625,7 +620,7 @@ class FunctionsController < ApplicationController
           @server.id
       )
     rescue SystemExit
-      flash[:notice] = _('Cannot_connect_to_asterisk_server') + "<a href='http://wiki.kolmisoft.com/index.php/GUI_Error_-_SystemExit' target='_blank'><img alt='Help' src='#{Web_Dir}/images/icons/help.png' title='#{_('Help')}' />&nbsp;#{_('Click_here_for_more_info')}</a>"
+      flash[:notice] = _('Cannot_connect_to_asterisk_server')
       redirect_to(action: :call_tracing_user, user: @user.id,
                   device: params[:device], destination: params[:destination],
                   source: params[:source], server: params[:server],
@@ -657,7 +652,6 @@ class FunctionsController < ApplicationController
   def login_as
     @page_title = _('Login_as')
     @page_icon = 'key.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Login_as'
 
     @users = User.select("*, #{SqlExport.nice_user_sql}").where("hidden = 0 AND owner_id = 0 AND id != #{current_user.id}").order('nice_user ASC')
   end
@@ -694,7 +688,6 @@ class FunctionsController < ApplicationController
   def settings
     @page_title = _('Settings')
     @page_icon = 'cog.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Configuration_from_GUI'
 
     @countries = Direction.order('name ASC')
 
@@ -780,8 +773,7 @@ class FunctionsController < ApplicationController
     if @num == "#{_('Email_sent')}"
       flash[:status] = @num
     else
-      info_link = 'http://wiki.kolmisoft.com/index.php/Configuration_from_GUI#Emails'
-      flash[:notice] = (session[:usertype] == 'admin') ? notice_with_info_help(@num + '.', info_link) : "#{@num}. #{_('Incorrect_Email_settings')}"
+      flash[:notice] = (session[:usertype] == 'admin') ? "#{@num}. #{_('Incorrect_Email_settings')}" : "#{@num}. #{_('Incorrect_Email_settings')}"
     end
 
     if session[:usertype] == 'admin'
@@ -1497,7 +1489,6 @@ class FunctionsController < ApplicationController
     @page_title = _('VoiceMail_Settings')
     @page_icon = 'voicemail.png'
 
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Voicemail'
 
     selected_device = Confline.get_value('VM_Server_Device_ID').to_i
     @devices = Device.where("user_id >= 0 AND (hide_from_user = 0 OR id = ?) AND name not like 'mor_server_%'", selected_device).order('username ASC')
@@ -1574,7 +1565,6 @@ class FunctionsController < ApplicationController
   def settings_payments
     @page_title = _('Payment_Settings')
     @page_icon = 'cog.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Payments_configuration'
 
     @countries = Direction.order(:name)
 
@@ -1719,7 +1709,6 @@ class FunctionsController < ApplicationController
   def calling_cards_settings
     @page_title = _('CC_settings')
     @page_icon = 'cog.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Calling_Cards_Settings'
   end
 
   # ===== Recordings =====
@@ -1845,7 +1834,6 @@ class FunctionsController < ApplicationController
   def translations
     @page_title = _('Translations')
     @page_icon = 'world.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Translations'
     @items = current_user.load_user_translations
   end
 
@@ -2227,7 +2215,6 @@ class FunctionsController < ApplicationController
   def integrity_check
     @page_title = _('Integrity_Check')
     @page_icon = 'lightning.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Integrity_Check'
     @default_user_warning = false
 
     @destinations_without_dg = Destination.where('destinationgroup_id = 0').order('direction_code ASC')
@@ -2846,7 +2833,6 @@ class FunctionsController < ApplicationController
 
     @page_title = _('Callback_settings')
     @page_icon = 'cog.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Callback#Callback_Settings'
     @servers = Server.order('id ASC').all
     @ivrs = Ivr.order('name ASC').all
   end
@@ -2973,7 +2959,6 @@ class FunctionsController < ApplicationController
 
     @page_title = _('CCL_Settings')
     @page_icon = 'cog.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/'
 
     unless admin?
       redirect_to(action: :main) && (return false)
@@ -3005,7 +2990,6 @@ class FunctionsController < ApplicationController
   def background_tasks
     @page_title = _('Background_tasks')
     @page_icon = 'cog.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Background_Tasks'
 
     clean_params = params.to_unsafe_h.symbolize_keys.reject { |key,_| [:controller, :action].member? key }
     @options = Hash.new.merge(clean_params)

@@ -43,16 +43,6 @@ class DidsController < ApplicationController
     current_user_usertype = current_user.usertype
     @page_title = _('DIDs')
     @page_icon = 'did.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/DID_Management'
-    @iwantto_links = [
-      ['Learn_more_about_DIDs', 'http://wiki.kolmisoft.com/index.php/MOR_Manual#DIDs'],
-      ['Understand_DID_billing', 'http://wiki.kolmisoft.com/index.php/DID_Billing'],
-      ['Check_DIDs_assigned_to_me', 'http://wiki.kolmisoft.com/index.php/Personal_DIDs'],
-      ['Configure_DID_to_ring_some_Device', 'http://wiki.kolmisoft.com/index.php/Personal_DIDs'],
-      ['Forward_DID_to_external_number', 'http://wiki.kolmisoft.com/index.php/Forward_DID_to_External_Number'],
-      ['Charge_DID_on_a_monthly_basis', 'http://wiki.kolmisoft.com/index.php/How_to_charge_DID_on_a_monthly_basis'],
-      ['Block_DID', 'http://wiki.kolmisoft.com/index.php/DID_Blocking']
-    ]
     default_options = {page: 1, order_by: 'ID', order_desc: 1}
     params_page = params[:page]
     params_order = params[:order_desc]
@@ -207,7 +197,6 @@ class DidsController < ApplicationController
     @did = Did.new
     @page_title = _('New_did')
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/DID_Management#Add_new_DID.28s.29'
     @options = session[:new_dids_creation] || Hash.new(nil)
     form_data
 
@@ -285,7 +274,6 @@ class DidsController < ApplicationController
   def confirm_did
     @page_title = _('New_did')
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/E.164'
     good_params = params.except('file')
     session[:new_dids_creation] = good_params
     @provider = nil
@@ -340,7 +328,6 @@ class DidsController < ApplicationController
 
     @page_title = "#{_('DID_edit')}: #{@did.did}"
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/DID_Management#Settings'
     form_data
     @back_controller = 'dids'
     @back_action = 'list'
@@ -950,7 +937,6 @@ class DidsController < ApplicationController
 
     @page_title = _('Bulk_management')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/DID_Management#DID_bulk_management'
 
     # @from=params[:from] if params[:from]
     # @till=params[:till] if params[:till]
@@ -1041,7 +1027,6 @@ class DidsController < ApplicationController
   def dids_interval_add_to_user
     @page_title = _('Dids_interval_add_to_user')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/DID_Management'
 
     @devices = []
   end
@@ -1210,14 +1195,12 @@ class DidsController < ApplicationController
     @sound_files = IvrSoundFile.includes(:ivr_voice).where(user_id: correct_owner_id).all
     form_data
     @providers = Provider.where("hidden = 0 AND user_id = #{correct_owner_id}").order("name ASC")
-    @help_link = 'http://wiki.kolmisoft.com/index.php/DID_Management'
   end
 
   # @dids, @from, @till, (@user, @device) in before filter
   def dids_interval_rates
     @page_title = _('Dids_interval_rates')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/DID_Management'
 
     @tariffs = Tariff.where(owner_id: correct_owner_id, purpose: %w[provider user_wholesale]).order(:name)
     @allow_tariff_change = !accountant? || session[:acc_tariff_manage].to_i > 0
@@ -1340,14 +1323,12 @@ class DidsController < ApplicationController
     @page_title = _('Dids_interval_delete')
     @page_icon = 'edit.png'
     @providers = Provider.where(['hidden=?', 0]).order('name ASC')
-    @help_link = 'http://wiki.kolmisoft.com/index.php/DID_Management'
   end
 
   # @dids, @from, @till, (@user, @device) in before filter
   def dids_interval_assign_dialplan
     @page_title = _('Dids_interval_assign_to_dialplan')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/DID_Management'
 
     user_id = accountant? ? 0 : current_user.id
     @ccdps = Dialplan.where(dptype: 'callingcard', user_id: user_id).order('name ASC').all
@@ -1461,7 +1442,6 @@ class DidsController < ApplicationController
       else
         @page_title = _('DID_edit') + ': ' + @did.did
         @page_icon = 'edit.png'
-        @help_link = 'http://wiki.kolmisoft.com/index.php/DID_Management#Settings'
         @free_devices = @did.user.devices.where(istrunk: 0)
         @did_route_to_server = !@did.external_server.to_s.blank?
         @available_trunks = @did.user.devices.where(istrunk: 1)
@@ -1503,7 +1483,6 @@ class DidsController < ApplicationController
     @page_title = _('DIDs_report')
     @page_icon = 'did.png'
     @show_currency_selector = 1
-    @help_link = 'http://wiki.kolmisoft.com/index.php/DIDs_Report'
 
     change_date
     did_summary_options
@@ -2078,7 +2057,6 @@ class DidsController < ApplicationController
   end
 
   def format_active_dates
-    @help_link = 'http://wiki.kolmisoft.com/index.php/DID_Management#Add_new_DID.28s.29'
     form_data
     @ivrs = Ivr.where(user_id: current_user.id)
     active_from = format_active_date(:active_from)

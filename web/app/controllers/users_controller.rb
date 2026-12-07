@@ -126,7 +126,6 @@ class UsersController < ApplicationController
   def list
     @page_title = _('Users')
     @page_icon = 'vcard.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Users'
     @default_currency = Currency.first.try(:name)
     @roles = Role.where(["name !='guest' AND name !='admin'"])
 
@@ -283,7 +282,6 @@ class UsersController < ApplicationController
   def new
     @page_title = _('New_user')
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/User_Details'
 
     check_for_accountant_create_user
     find_lcrs
@@ -629,7 +627,6 @@ class UsersController < ApplicationController
 
     @page_title = _('users_settings') + ': ' + nice_user(@user)
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/User_Details'
     @i = @user.get_invoices_status
 
     find_lcrs
@@ -1809,7 +1806,6 @@ class UsersController < ApplicationController
   def users_postpaid_and_allowed_loss_calls
     @page_title = _('User_is_set_to_postpaid_and_allowed_loss_calls')
     @page_icon = 'vcard.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Loss_Making_Calls'
     @users_postpaid_and_loss_calls = User.where(postpaid: 1, allow_loss_calls: 1).to_a
 
     # order
@@ -1825,9 +1821,7 @@ class UsersController < ApplicationController
   end
 
   def default_user_errors_list
-    @page_title, @page_icon, @help_link = [_('Default_users_are_set_to_postpaid_and_allowed_loss_calls'),
-                                           'vcard.png',
-                                           'http://wiki.kolmisoft.com/index.php/Loss_Making_Calls']
+    @page_title, @page_icon = _('Default_users_are_set_to_postpaid_and_allowed_loss_calls'), 'vcard.png'
 
     ownr = Confline.get_default_user_pospaid_errors
     ids = []

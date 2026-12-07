@@ -690,8 +690,6 @@ class CallcController < ApplicationController
   def daily_actions
     if active_heartbeat_server # to be sure to run this only once per day
       periodic_action('daily', @@daily_action_cooldown) do
-        # ==================== get Currency rates from yahoo.com ==============
-        update_currencies
         # ==================== Update Daily Currencies from Currencies ========
         daily_currencies = DailyCurrency.where(added: Time.now.strftime('%F')).first || DailyCurrency.new
         daily_currencies.currencies_update
@@ -1324,24 +1322,6 @@ class CallcController < ApplicationController
         MorLog.my_debug("Found table : #{table['table_name']}", 1)
         Tariff.clean_after_import(table['table_name'])
       end
-    end
-  end
-
-  def update_currencies
-    begin
-      Currency.transaction do
-        my_debug('Trying to update currencies')
-        notice = Currency.update_currency_rates
-        if notice
-          my_debug('Currencies updated')
-        else
-          my_debug('Currencies NOT updated.')
-        end
-      end
-    rescue => exception
-      my_debug(exception)
-      my_debug('Currencies NOT updated')
-      return false
     end
   end
 

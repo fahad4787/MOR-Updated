@@ -1,0 +1,45 @@
+<% can_write = !accountant? || (accountant? && accountant_can_write?('recordings_manage')) %>
+<% if can_write %>
+  <fieldset class="no-border">
+<% else %>
+  <fieldset disabled class="no-border">
+<% end %>
+  <table class="maintable" style="width: 100%; max-width: 850px">
+    <tr>
+      <th style="white-space: nowrap; text-align: left"><%= _('Email') %></th>
+      <th style="white-space: nowrap; text-align: left"><%= _('Destination_Group') %></th>
+      <th style="white-space: nowrap; text-align: center"><%= _('Calls_Quantity') %></th>
+      <% if can_write %>
+        <th></th>
+      <% end %>
+    </tr>
+    <% @recordings_quality_tests.each_with_index do |quality_test, index| %>
+        <tr class="row<%= (index % 2 + 1).to_s %>">
+          <td id="email_<%= quality_test.id %>" style="white-space: nowrap">
+            <%= quality_test.email %>
+          </td>
+          <td id="destination_group_<%= quality_test.id %>" style="white-space: nowrap">
+            <%= quality_test.destinationgroup.try(:name) %>
+          </td>
+          <td id="calls_quantity_<%= quality_test.id %>" style="white-space: nowrap; text-align: center">
+            <%= "#{quality_test.find_matching_recordings.size.to_i}/#{quality_test.calls_quantity}" %>
+          </td>
+          <% if can_write %>
+            <td id="delete_<%= quality_test.id %>" style="white-space: nowrap; text-align: center">
+              <%= link_to b_delete, {action: :quality_test_destroy, id: quality_test.id}, {data: {confirm: _('are_you_sure')}, method: :post, id: "delete_link_#{quality_test.id}"} %>
+            </td>
+          <% end %>
+        </tr>
+    <% end %>
+    <%= form_for @recordings_quality_test, url: {action: :quality_test_add}, html: {id: 'quality_test_form'} do |quality_test| %>
+        <tr style="background-color: #E7E9EA">
+          <td align="left"><%= quality_test.text_field :email, value: (params[:recordings_quality_test][:email] ? @recordings_quality_test.email : current_user.try(:email).to_s), class: 'input', size: 20, maxlength: 255 %></td>
+          <td align="left"><%= quality_test.select(:destination_group_id, options_for_select(Destinationgroup.order(:name).map { |destination_group| [destination_group.name, destination_group.id]}, @recordings_quality_test.destination_group_id)) %></td>
+          <td align="center"><%= quality_test.text_field :calls_quantity, class: 'input', size: 10, maxlength: 11 %></td>
+          <% if can_write %>
+            <td align="center" style="white-space: nowrap"><%= link_to b_add, '#', onclick: "$j('#quality_test_form').submit()" %></td>
+          <% end %>
+        </tr>
+    <% end %>
+  </table>
+</fieldset>

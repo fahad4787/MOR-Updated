@@ -224,7 +224,7 @@ class Provider < ActiveRecord::Base
     self.device.update_codecs if self.device
   end
 
-  # uses 'sip reload keeprt' command (added by Kolmisoft) to reload sip configuration, apply all changes to provider registration
+  # uses 'sip reload keeprt' command (custom command of the old Asterisk) to reload sip configuration, apply all changes to provider registration
   # but keeping realtime peers intact, e.g. sip show peers will show all previously registered peers
   def sip_reload_keeprt
     exceptions = []

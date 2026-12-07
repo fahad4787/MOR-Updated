@@ -6,7 +6,7 @@ class TariffsController < ApplicationController
   include UniversalHelpers
   layout 'callc'
 
-  before_action :check_post_method, only: [:destroy, :create, :update, :rate_destroy, :ratedetail_update, :ratedetail_destroy, :ratedetail_create, :artg_destroy, :user_rate_update, :user_rate_delete, :user_rates_update, :user_rate_destroy, :day_destroy, :day_update, :update_tariff_for_users, :delete_all_rates, :update_rates_by_destination_mask, :update_action_retail_rates, :conversion_request]
+  before_action :check_post_method, only: [:destroy, :create, :update, :rate_destroy, :ratedetail_update, :ratedetail_destroy, :ratedetail_create, :artg_destroy, :user_rate_update, :user_rate_delete, :user_rates_update, :user_rate_destroy, :day_destroy, :day_update, :update_tariff_for_users, :delete_all_rates, :update_rates_by_destination_mask, :update_action_retail_rates]
   before_action :check_localization
   before_action :authorize, except: [:destinations_csv]
   before_action :check_if_can_see_finances, only: [:new, :create, :list, :edit, :update, :destroy, :rates_list, :import_csv, :delete_all_rates, :make_user_tariff, :make_user_tariff_wholesale]
@@ -169,7 +169,6 @@ def update_rates
 
   @page_icon = 'pencil.png'
   @page_title = _('update_rates_by_destination_mask')
-  @help_link = 'http://wiki.kolmisoft.com/index.php/Rates_Update'
 
   @rate_updater = Tariff::RateUpdater.new
   end
@@ -177,7 +176,6 @@ def update_rates
   def update_rates_by_destination_mask
     @page_icon = 'pencil.png'
     @page_title = _('update_rates_by_destination_mask')
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Rates_Update'
 
     @rate_updater = Tariff::RateUpdater.new(
       dg_name: params[:dg_name].to_s,
@@ -831,7 +829,6 @@ def update_rates
     space = "&nbsp;&nbsp;&nbsp;-&nbsp;&nbsp;&nbsp;"
     @page_title = (_('Import_CSV') + space + _('Step') + ': ' + @step.to_s + space + @step_name).html_safe
     @page_icon = 'excel.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Rate_import_from_CSV'
 
     tariff_id = @tariff.id
 
@@ -1695,7 +1692,6 @@ def update_rates
   def user_rates_detailed
     @page_title = _('Personal_rates')
     @page_icon = 'view.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Advanced_Rates'
 
     if (Confline.get_value("Show_Advanced_Rates_For_Users", current_user.owner_id).to_i != 1 || session[:show_rates_for_users].to_i != 1) && @common_use_provider.blank?
       dont_be_so_smart
@@ -1820,7 +1816,6 @@ def update_rates
   def day_setup
     @page_title = _('Day_setup')
     @page_icon = 'date.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Day_setup'
     @days = Day.order("date ASC")
   end
 
@@ -1866,7 +1861,6 @@ def update_rates
   def day_edit
     @page_title = _('Day_edit')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Day_setup'
 
     @day = Day.where(id: params[:id]).first
     unless @day
@@ -2416,91 +2410,6 @@ def update_rates
     redirect_to(action: 'list') && (return false)
   end
 
-  def conversion
-    unless admin?
-      dont_be_so_smart
-      (redirect_to :root) && (return false)
-    end
-
-    require 'net/http'
-    source = 'https://support.kolmisoft.com/api/tariff_templates'
-
-    # mor-next: one try with short timeouts. The old 3 tries with default timeouts kept the page
-    # loading for over 90 s when Kolmisoft's server did not answer.
-    1.times do
-      MorLog.my_debug('API to CRM tariff_templates', true)
-      MorLog.my_debug("  Request URL: #{source}")
-      begin
-        uri = URI.parse(source)
-        rsp = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 5, read_timeout: 10) { |h| h.get(uri.request_uri) }
-        @result = JSON.parse(rsp.body)
-        MorLog.my_debug("  JSON Response: #{@result}")
-        break if @result && ['ok', 'not authorized'].include?(@result['status'].to_s)
-      rescue => exception
-        MorLog.my_debug("  EXCEPTION: #{exception}")
-        sleep 2
-        next
-      end
-    end
-
-    if @result && @result['status'] == 'ok'
-      @tariff_templates = @result['tariff_templates'].map do |tariff_template|
-        [tariff_template['name'], tariff_template['tariff_template_id']]
-      end
-      @tariff_templates.sort! { |template1, template2| template1[0] <=> template2[0] }
-    elsif @result && @result['status'] == 'not authorized'
-      flash[:notice] = _('Tariff_Templates_could_not_be_retrieved_because_this_Server_installation_was_not_authenticated_in_Kolmisoft_System_Please_contact_Kolmisoft_Support')
-    else
-      flash[:notice] = _('Tariff_Templates_could_not_be_retrieved_please_refresh_the_page_and_try_again_If_problem_persist_please_contact_Kolmisoft_Support')
-    end
-
-    @page_title = _('Conversion')
-    @page_icon = 'view.png'
-
-    @tariff_templates = [[]] if @tariff_templates.blank?
-    session[:tariff_templates] = @tariff_templates
-    @tariff_template_id = session[:tariff_template_id].blank? ? @tariff_templates[0] : session[:tariff_template_id]
-    @column_separator = Confline.get_value('CSV_Separator', 0).to_s
-    @decimal_separator = Confline.get_value('CSV_Decimal', 0).to_s
-    @email = Confline.get_value('Conversion_email').to_s.blank? ? current_user.email({first_possible: true}) : Confline.get_value('Conversion_email').to_s
-  end
-
-  def conversion_request
-    @tariff_template_id = params[:tariff_template_id].to_i
-    session[:tariff_template_id] = @tariff_template_id
-    @file = params[:file]
-    @column_separator = params[:column_separator].to_s.strip
-    @decimal_separator = params[:decimal_separator].to_s.strip
-    @email = params[:email].to_s.strip
-
-    if validate_conversion_request_params
-      require 'net/http'
-      require 'base64'
-
-      source = 'https://support.kolmisoft.com/api/tariff_conversion'
-      request_data = {
-          tariff_template_id: @tariff_template_id, email: @email,
-          column_separator: @column_separator, decimal_separator: @decimal_separator,
-          filename: sanitize_filename(@file.original_filename),
-          base64encoded: Base64.encode64(@file.read)
-      }
-
-      response = JSON.parse(Net::HTTP.post_form(URI.parse(source), request_data).body) rescue {'status' => _('External_Server_error_please_try_again_If_problem_persist_please_contact_Kolmisoft_Support')}
-      if response && response['status'] == 'ok'
-        flash[:status] = _('Tariff_Conversion_was_successfully_submitted')
-        Confline.set_value('Conversion_email', @email)
-        redirect_to(action: :conversion) && return
-      elsif response && response['status'] == 'not authorized'
-        flash[:notice] = _('Tariff_Conversion_was_not_successful_because_this_Server_installation_was_not_authenticated_in_Kolmisoft_System_Please_contact_Kolmisoft_Support')
-      elsif response && response['status'] == 'No Active Service Plan'
-        flash[:notice] = _('Tariff_Conversion_was_not_successful_because_this_Server_installation_does_not_have_any_active_Service_Plan_in_Kolmisoft_System_Please_contact_Kolmisoft_Support')
-      else
-        flash_array_errors_for(_('Tariff_Conversion_was_not_successful'), [response['status']])
-      end
-   end
-   render :conversion
-  end
-
   def get_active_rates_ids(condition)
     sql = "SELECT id FROM (SELECT rates.id, rates.prefix FROM rates
           LEFT JOIN destinations on rates.destination_id = destinations.id
@@ -2510,24 +2419,6 @@ def update_rates
   end
 
   private
-
-  def validate_conversion_request_params
-    errors = []
-    (errors << _('Tariff_Template_not_found')) if @tariff_template_id <= 0
-    (errors << _('invalid_email')) if @email.blank? || !Email.address_validation(@email, true)
-    (errors << _('Column_Separator_must_be_1_character_long')) if @column_separator.size != 1
-    (errors << _('Decimal_Separator_must_be_1_character_long')) if @decimal_separator.size != 1
-
-    if !@file.respond_to?(:original_filename) || !@file.respond_to?(:read) || !@file.respond_to?(:rewind) || @file.size <= 0
-      errors << _('File_not_uploaded')
-    elsif !%w[csv xls xlsx rar zip].include?(sanitize_filename(@file.original_filename).split('.').last.downcase)
-      errors << _('Invalid_File_Type')
-    elsif @file.size >= 10485760 # 10 MegaBytes
-      errors << _('File_is_too_big')
-    end
-
-    errors.present? ? (flash_array_errors_for(_('There_were_errors'), errors) && false) : true
-  end
 
   def get_amounts_for_retail_tariff(params)
     @add_amount = 0
@@ -2830,7 +2721,7 @@ def update_rates
           end
           Tariff.clean_after_import(session["temp_tariff_name_csv_#{tariff_id}".to_sym])
           session["temp_tariff_name_csv_#{tariff_id}".to_sym] = nil
-          flash[:notice] = _('MySQL_permission_problem_contact_Kolmisoft_to_solve_it')
+          flash[:notice] = _('MySQL_permission_problem_contact_administrator')
           redirect_to action: 'import_csv2', id: tariff_id, step: '2'
           throw :done
         end

@@ -61,6 +61,7 @@ The old server was mostly idle. Its peaks came from Asterisk (calls), not from t
 | 2026-12-03 | Same 37 reports, **20 days** (2024-10-01 to 20, 413,298 calls), no cache | Most 1.1–3.5 s; aggregates 8 s. Each pass over 400,000 calls costs about 1 s on this Mac |
 | 2026-12-03 | Index hint for date-range statistics (`FORCE INDEX` on the selective indexes: date, caller, unique id, DID) | Admin quick stats, 20 days: 4.7 s → 1.3 s; loss-making calls 3.5 s → 1.2 s; same totals. Without it MySQL merged two near-useless indexes (hang-up cause + reseller) |
 | 2026-12-03 | All-time reports (no date): Statistics → Resellers (2.1 M calls grouped by reseller and user), System stats | 1.7–2.3 s and 0.7 s. A 2-column index was tried: 1.7 s → 0.8 s; not kept, because it slows every call insert for a rarely used page |
+| 2026-12-07 | All-time report Statistics → First activity (counts every customer who ever called, 1.5 M calls, same code as the old system) | 1.6–2.1 s, development mode. Same choice as Resellers: no extra index, because it would slow every call insert for a rarely used page |
 | 2026-12-03 | Pages in Chrome (development mode), 2024-10-15 | Profit and Calls per day under 1 s; System stats 2.0 s (all time); Last calls 2.1 s, of which statistics 0.14 s and drawing the call rows 1.8 s (about 1,000 repeated settings lookups) |
 | 2026-12-03 | Last calls, one day (2024-10-15, 100 rows per page): rows now load their devices, DIDs, providers, users and destinations in one query each, and read page-wide settings (time format, full caller ID, hidden digits) once | 1,100 → 68 SQL queries per page; development 2.1 s → 0.63–0.85 s; production 0.25–0.47 s (users list unchanged at 0.77 s). Page HTML compared before/after for 3 pages (15 Oct pages 1 and 7, 20 Oct): identical except the random security tokens. Chrome: 100 rows, no console errors |
 | 2026-12-03 | Call routing decision (engine `decide`: caller, location rules, LCR providers, rates), test call through Asterisk | Answered call 27 ms (first call, cold); refused call 7 ms |
@@ -284,3 +285,31 @@ Development mode, copy of the real data (387 invoices). Times from the browser.
 | `bench-route`, outgoing call device 75, 500 runs (twice) | median 1.93 / 1.92 ms (before: about 1.96 ms) |
 | New per-call queries (EXPLAIN) | phone by extension: `extension_index`; phone by id and dial plan: `PRIMARY`; settings: `name` index |
 | Feature code (`*72` …) delete of call flow rows | full scan of `callflows` (271 rows; the old table had no index either). Only when a code is dialled, not per call |
+
+
+### Production mode, 2026-12-07
+
+Live stack (`compose.prod.yaml`) on this Mac, empty database, over HTTPS through Caddy, 2 processes × 5 threads.
+
+| What | Result |
+|---|---|
+| 16 main pages (users, devices, rates, DIDs, providers, LCR, emails, settings, stats …) | server time 0.04–0.40 s each |
+| Start page (dashboard) | about 0.4 s (first load after start up to 1.1 s) |
+| Web app image | 600 MB |
+
+With the empty database these times show the setup works; times with real data are in the sections above.
+
+### Daily server backup, 2026-12-07
+
+| What | Result |
+|---|---|
+| Full backup of the copy of the old data (1.5 M calls) | 24 s, 96 MB compressed (the app's own backup: 1 min 40 s, 55 MB bz2) |
+| `bench-route` device 75, 500 runs: before / during / after the backup | median 2.02 / 2.27 / 1.98 ms, p95 2.8 / 2.9 / 2.8 ms (no locks, calls not held up) |
+| Restore with stop and start of all services (empty database) | 23 s |
+
+### SIP password guard, 2026-12-07
+
+The engine now also listens to Asterisk's security events (one extra AMI connection, no database work
+until an address reaches the limit). Call decision (`bench-route`, 500 runs) with the guard running:
+median 1.95 ms, p95 2.46 ms (before: about 2.0 ms). The server firewall (nftables, a few rules on
+incoming packets) is in the Linux kernel and adds no measurable time.

@@ -107,7 +107,6 @@ class StatsController < ApplicationController
     @page_title = _('Calls')
     @page_icon = 'call.png'
     @show_currency_selector = 1
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Users_Calls'
     default_search = {show_hidden_users: 0}
     @user_stats_options = {search: (session[:users_stats_options][:search] || default_search)}
 
@@ -126,7 +125,6 @@ class StatsController < ApplicationController
   def all_users_detailed
     @page_title = _('All_users_detailed')
     @users = User.where('hidden = 0') # , :conditions => "usertype = 'user'") #, :limit => 6)
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Integrity_Check'
     @searching = params[:search_on].to_i == 1
     change_date
     users = []
@@ -280,7 +278,6 @@ class StatsController < ApplicationController
     @page_title = _('Last_calls')
     @page_icon = 'call.png'
     @show_currency_selector = 1
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Last_Calls'
     change_date
     search_from = limit_search_by_days
     hide_callerid = current_user.hide_callerid.to_i == 1 ? 1 : 0
@@ -527,7 +524,6 @@ class StatsController < ApplicationController
   def files
     @page_title = _('Files')
     @page_icon  = 'call.png'
-    @help_link  = 'http://wiki.kolmisoft.com/index.php/Archived_Calls_in_Files'
 
     raw_array = get_archived_calls.delete_if { |filename|
       begin
@@ -632,7 +628,6 @@ class StatsController < ApplicationController
   def old_calls_stats
     @page_title = _('Old_Calls')
     @page_icon  = 'call.png'
-    @help_link  = 'http://wiki.kolmisoft.com/index.php/Old_calls'
 
     change_date
 
@@ -849,7 +844,6 @@ class StatsController < ApplicationController
   def country_stats
     @page_title = _('Country_Stats')
     @page_icon = 'world.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Country_Stats'
     change_date
     country_stats_parse_params
 
@@ -1191,7 +1185,6 @@ in before filter : user (:find_user_from_id_or_session, :authorize_user)
   def providers
     @page_title = _('Providers_stats')
     @page_icon = 'chart_bar.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Providers_Statistics'
     @show_currency_selector = 1
 
     providers_options
@@ -1340,7 +1333,6 @@ in before filter : user (:find_user_from_id_or_session, :authorize_user)
   def loss_making_calls
     @page_title = _('Loss_making_calls')
     @page_icon = 'money_delete.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Loss_Making_Calls'
 
     select_hash = {usertype: :reseller}
     if current_user.usertype == 'accountant' && current_user.show_only_assigned_users.to_i == 1
@@ -1393,7 +1385,6 @@ in before filter : user (:find_user_from_id_or_session, :authorize_user)
   def profit
     @page_title = _('Profit')
     @page_icon = 'money.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Profit_Stats'
     @show_currency_selector = 1
 
     profit_options
@@ -1798,7 +1789,6 @@ in before filter : user (:find_user_from_id_or_session, :authorize_user)
     user.id = session[:usertype] == 'accountant' ? 0 : session[:user_id]
     @page_title = _('Active_Calls')
     @page_icon = 'call.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Active_Calls'
     active_calls_show
 
     # search
@@ -1860,7 +1850,6 @@ LEFT JOIN directions ON (directions.code = destinations.direction_code)
   def active_calls_graph
     @page_title = _('active_calls_graph')
     @page_icon = 'call.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Active%20Calls%20Graph'
     @refresh_period = session[:active_calls_refresh_interval].to_i
     @active_calls_data = ActiveCallsData.create_graph_data(user_tz)
   end
@@ -1875,7 +1864,6 @@ LEFT JOIN directions ON (directions.code = destinations.direction_code)
     @page_title = _('DIDs')
     @page_icon = 'did.png'
     @show_currency_selector = 1
-    @help_link = 'http://wiki.kolmisoft.com/index.php/STATISTICS_-_Various_-_DIDs'
     # Data for dropdowns
     @users = User.find_all_for_select(corrected_user_id)
     @providers = Provider.where("hidden = 0 #{Provider.assigned_providers_cond(current_user, ' AND')}").order('name ASC')
@@ -2271,7 +2259,6 @@ LEFT JOIN directions ON (directions.code = destinations.direction_code)
   def calls_per_day
     @page_title = _('Calls_per_day')
     @page_icon = 'chart_bar.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Calls_per_Day'
 
     change_date
     session[:hour_from], session[:minute_from], session[:hour_till], session[:minute_till] = ['00', '00', '23', '59']
@@ -2315,7 +2302,6 @@ LEFT JOIN directions ON (directions.code = destinations.direction_code)
   def first_activity
     @page_title = _('First_activity')
     @page_icon = 'chart_bar.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/First_Activity'
 
     change_date
 
@@ -2388,7 +2374,6 @@ LEFT JOIN directions ON (directions.code = destinations.direction_code)
   def action_log
     @page_title = _('Action_log')
     @page_icon = 'chart_bar.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Action_log'
     @searching = params[:search_on].to_i == 1
     @reviewed_labels = [[_('All'), -1], [_('Reviewed').downcase, 1], [_('Not_reviewed').downcase, 0]]
 
@@ -2504,7 +2489,6 @@ LEFT JOIN directions ON (directions.code = destinations.direction_code)
 
   def load_stats
     @page_title, @page_icon, @searching = _('Load_stats'), 'chart_bar.png', params[:search_on].to_i == 1
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Simultaneous_Calls_stats'
 
     if %w[accountant admin].include?(session[:usertype])
       @providers = Provider.where("hidden = 0 #{Provider.assigned_providers_cond(current_user, ' AND')}").order(:name).all
@@ -2607,7 +2591,6 @@ def server_load
     date_from   = @options[:date_from]
     @page_title = "#{_('server_load_stats')} #{_('for')} #{nice_date(date_from, 0)}"
     @page_icon  = 'chart_bar.png'
-    @help_link  = 'http://wiki.kolmisoft.com/index.php/Server_load_stats'
     @searching  = DateTime.now.strftime('%Y-%m-%d') != date_from
 
     @stats = @server.load_stats(date_from)
@@ -2623,7 +2606,6 @@ def server_load
 
     @page_title = _('Provider_Active_Calls')
     @page_icon  = 'chart_bar.png'
-    @help_link  = 'http://wiki.kolmisoft.com/index.php/Provider_Active_Calls'
     @refresh_period = session[:active_calls_refresh_interval].to_i
 
     options = {}
@@ -2826,7 +2808,6 @@ def server_load
     message += "----------------------------------------\n"
 
     # disabling for now
-    #`/usr/local/mor/sendEmail -f 'support@kolmisoft.com' -t '#{address}' -u '#{subject}' -s 'smtp.gmail.com' -xu 'crashemail1' -xp 'crashemail199' -m '#{message}' -o tls='auto'`
     MorLog.my_debug('Crash email sent')
   end
 

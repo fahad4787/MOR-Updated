@@ -28,7 +28,6 @@ class SmsautodialerController < ApplicationController
     (dont_be_so_smart and redirect_to :root) if (reseller? and current_user.reseller_right('sms_addon').to_i != 2)
     @page_title = _('SMS_Campaigns')
     @page_icon = 'phone.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/SMS_Addon_Mass_SMS'
 
     current_user_id = current_user.id
     session_campaigns_order = session[:campaigns_order]
@@ -299,7 +298,7 @@ class SmsautodialerController < ApplicationController
           rescue => exception
             MorLog.log_exception(exception, Time.now.to_i, params[:controller], params[:action])
             CsvImportDb.clean_after_import(tname, "/tmp/")
-            flash[:notice] = _('MySQL_permission_problem_contact_Kolmisoft_to_solve_it')
+            flash[:notice] = _('MySQL_permission_problem_contact_administrator')
             redirect_to action: 'import_numbers_from_file', id: campaign_id, step: '0' and return false
           end
         else

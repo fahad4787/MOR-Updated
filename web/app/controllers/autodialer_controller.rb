@@ -240,7 +240,7 @@ class AutodialerController < ApplicationController
           rescue => crash
             MorLog.log_exception(crash, Time.now.to_i, params[:controller], params[:action])
             CsvImportDb.clean_after_import(tname, '/tmp/')
-            flash[:notice] = _('MySQL_permission_problem_contact_Kolmisoft_to_solve_it')
+            flash[:notice] = _('MySQL_permission_problem_contact_administrator')
             redirect_to(action: :import_numbers_from_file, id: campaign_id, step: 0) && (return false)
           end
         else
@@ -574,8 +574,7 @@ class AutodialerController < ApplicationController
       if current_user_type.to_s == 'reseller' && current_user.reseller_right('autodialer').to_i != 2
         flash[:notice] = _('You_are_not_authorized_to_view_this_page')
       else
-        flash[:notice] = _('Deprecated_functionality') +
-        " <a href='http://wiki.kolmisoft.com/index.php/Deprecated_functionality' target='_blank'><img alt='Help' src='#{Web_Dir}/images/icons/help.png'/></a>".html_safe
+        flash[:notice] = _('Deprecated_functionality')
       end
       (redirect_to :root) && (return false)
     end

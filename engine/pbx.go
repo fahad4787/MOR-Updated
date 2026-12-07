@@ -441,7 +441,7 @@ func (e *engine) handleFeatureCode(s *agiSession) error {
 		return err
 	}
 	time.Sleep(time.Second) // as the old helper: ready to play prompts
-	goodbye := func() { _, _ = s.command(`EXEC Playback mor/ivr_voices/cc_goodbye`) }
+	goodbye := func() { _, _ = s.command(`EXEC Playback goodbye`) }
 
 	devID, _ := strconv.ParseInt(strings.TrimSpace(s.arg(0)), 10, 64)
 	code, _ := strconv.Atoi(strings.TrimSpace(s.arg(1)))
@@ -453,7 +453,7 @@ func (e *engine) handleFeatureCode(s *agiSession) error {
 
 	number := ""
 	if fc.ask {
-		res, err := s.command("GET DATA mor/ivr_voices/ent_target_attendant 10000 30")
+		res, err := s.command("GET DATA vm-enter-num-to-call 10000 30")
 		if err != nil {
 			return err
 		}
@@ -495,9 +495,9 @@ func (e *engine) handleFeatureCode(s *agiSession) error {
 	e.syncPBX()
 
 	if fc.ask {
-		_, _ = s.command(`EXEC Playback mor/ivr_voices/call_forward_activated`)
+		_, _ = s.command(`EXEC Playback call-fwd-unconditional&activated`)
 	} else {
-		_, _ = s.command(`EXEC Playback mor/ivr_voices/call_forward_cancelled`)
+		_, _ = s.command(`EXEC Playback call-fwd-unconditional&de-activated`)
 	}
 	return nil
 }

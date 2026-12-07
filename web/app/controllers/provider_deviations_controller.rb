@@ -94,7 +94,6 @@ class ProviderDeviationsController < ApplicationController
   end
 
   def generate_help_link
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Provider_Deviations'
   end
 
   # Send all warning emails to all addresses

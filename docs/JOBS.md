@@ -34,17 +34,20 @@ against the old data to see whether this server really uses it (2026-12-04).
 | `system_stats_report`, "mor date report" | Kolmisoft telemetry and licence check |
 | `support_details_cleanup`, `keep_alerts_alive` | Vendor support features |
 
-## Calls to Kolmisoft's servers
+## Calls to Kolmisoft's servers (removed 2026-12-07)
 
-The old web code asks `support.kolmisoft.com` (the vendor) for several things. These need a
-Kolmisoft licence and do not work for us:
+The old web code asked `support.kolmisoft.com` (the vendor) for several things that needed a
+Kolmisoft licence. On 2026-12-07 all of them were **removed from the code** (owner: the product must
+not depend on Kolmisoft or the old project), not only switched off:
 
-| Where | What | What we did |
+| Where | What it did | Now |
 |---|---|---|
-| Old calls page | Credentials for Kolmisoft's cloud call archive | Not asked any more unless set up by hand (the page waited 60 s) |
-| Tariffs → Conversion | Tariff templates and conversion service | One try with a 10 s limit, then the page's own "could not be retrieved" message (it hung over 90 s) |
-| Daily currency update | Exchange rates | Off: not asked unless `MOR_KOLMISOFT_CURRENCY=on`. Failed every day on the old server too; only USD is active. Owner to choose another rate source if needed |
-
+| Old calls page | Asked Kolmisoft's CRM for cloud call-archive credentials | Uses only an archive set up by hand on this system |
+| Tariffs → Conversion | Kolmisoft's paid tariff conversion service | Page and menu item removed |
+| Daily currency update | Exchange rates from Kolmisoft | Removed; rates are typed in by hand (Billing → Currencies). Only USD is in use |
+| Crash reports | Emailed every crash to Kolmisoft (and sent it to Bugsnag) | Removed; crashes are only written to the log |
+| Help links | About 160 "?" links and error notices pointing to Kolmisoft's wiki | Removed; error notices give the reason in plain words |
+| Licence messages | Nag message and hang-up reason "contact Kolmisoft" | Removed (`db/migrations/009_hangup_texts.sql`) |
 ## How the jobs run now (built 2026-12-04)
 
 | Job | Where | Schedule (UTC) | Tested on the real data copy |
@@ -82,8 +85,7 @@ subscription deleted on 10 Oct. The 6 extra charges are for users who were toppe
 (most likely blocked on 1 Oct; blocked users are skipped) and one subscription whose start date is
 now 7 Oct. Took 5 s for 147 users.
 
-**Emails**: `web/bin/sendEmail` replaces the old `/usr/local/mor/sendEmail` (same options). Mail
-to `@kolmisoft.com` (the old code mailed crash reports there) is never sent.
+**Emails**: `web/bin/sendEmail` replaces the old `/usr/local/mor/sendEmail` (same options).
 
 Settings (environment variables):
 
@@ -93,7 +95,6 @@ Settings (environment variables):
 | `MOR_SMTP_SERVER`, `MOR_SMTP_PORT`, `MOR_SMTP_LOGIN`, `MOR_SMTP_FROM`, `MOR_SMTP_PASSWORD` | `.env` | Sending account; `scripts/set-email.sh` writes them into Settings → Emails (run after every import) |
 | `MOR_MAIL_DIR`, `MOR_SENDEMAIL` | web | Folder for saved emails; path of the email program |
 | `MOR_BACKUP_SCRIPT`, `MYSQLDUMP_SSL_OPTS` | web | Backup program; TLS options for `mysqldump` |
-| `MOR_KOLMISOFT_CURRENCY` | web | `on` asks Kolmisoft for exchange rates (off by default) |
 | `MOR_IP_LOOKUP` | web | `on` sends IP addresses to ip-adress.com and place names to Google Maps (off by default) |
 | `OLD_CALLS_DELETE` | engine | `on` (default, as the old server), `dry` (count only), `off` |
 | `ARCHIVE_OLD_CALLS` | engine | `on` (default), `dry` (count only), `off` (**set to off on this Mac** in `compose.yaml`) |
@@ -102,6 +103,7 @@ Settings (environment variables):
 | `WEB_JOBS_URL` | engine | Web app address for hourly/daily/monthly actions; empty = off |
 | `FIREWALL_MODE` | firewall | `on` (default) changes the firewall; `dry` only logs the commands; `off` |
 | `FIREWALL_PERIOD`, `FIREWALL_CPS_LIMIT`, `SIP_PORT` | firewall | Seconds between rounds (15); INVITEs per second per IP (20); SIP port (5060) |
+| `SIP_GUARD`, `SIP_GUARD_LIMIT`, `SIP_GUARD_MINUTES`, `SIP_GUARD_TRUST` | engine | SIP password guard: `on`/`off`; block after 20 failed logins in 10 minutes; addresses never blocked (default private networks) |
 
 Old bugs fixed while testing: `Cron.do_jobs` was not loaded (hourly job stopped there); the
 blocked-IP country update used a column name MySQL does not allow; Rails 7 sends empty columns as
@@ -147,6 +149,13 @@ new container, so **Block** gave an error page. It now asks Ruby for the machine
 
 Same as before (not changed): an IP that belongs to a device can be entered as blocked, but it is
 never blocked (devices come first) and does not show in the list.
+
+New (2026-12-07): **SIP password guard** (`engine/sipguard.go`). The old server had no fail2ban.
+The engine listens to Asterisk's security events (failed SIP logins); an address with 20 failures in
+10 minutes is added to Blocked IPs with the reason `MOR-SIP-PASSWORD-GUESSING`, so the firewall above
+drops it and the admin sees and can Unblock it on the same page. Phones with a fixed IP and private
+networks are never blocked. The server's own firewall (only the needed ports open) is
+`scripts/server-firewall.sh`, see `docs/INSTALL.md` section 4.
 
 Not ported: `mor_blocked_countries.sh` (no country is blocked; it downloads country lists from
 ipdeny.com).
@@ -198,9 +207,7 @@ other companies). To fix later, when the live server is set up:
 | Switched off now | Setting | To fix later |
 |---|---|---|
 | Emails are saved as files in `web/tmp/mail`, never sent | `MOR_MAIL_MODE=file` | Set `MOR_MAIL_MODE=smtp` on the live server and change the SMTP password (it is stored in plain text in the settings) |
-| Crash reports to Kolmisoft are never sent | Built into `web/bin/sendEmail` (always on) | Decide where crash reports should go instead (e.g. the owner's own address) |
 | IP addresses are not sent to ip-adress.com, place names not sent to Google Maps | `MOR_IP_LOOKUP` (off) | Owner to choose: a local GeoIP database, or turn the old lookup back on, or drop it |
-| Currency rates are not asked from Kolmisoft | `MOR_KOLMISOFT_CURRENCY` (off) | Owner to choose another rate source (only USD is active today) |
 
 Also:
 

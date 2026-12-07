@@ -6,7 +6,7 @@ module AWS
   class ArchivedCallBase < ActiveRecord::Base
     self.abstract_class = true
     # Establishes connection to AWS Aurora DB on first use. The old code did it at class load, which
-    # could call Kolmisoft's CRM (support.kolmisoft.com) for credentials while the app was starting.
+    # could ask the old vendor's server for credentials while the app was starting.
     # With no Aurora config it uses the main database, as before (establish_connection(nil)).
     def self.connection_pool
       unless @aurora_checked

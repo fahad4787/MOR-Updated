@@ -5,7 +5,6 @@
 #Vitalija Vildžiūtė
 #2011-05-25
 #Version : 4
-#Kolmisoft
 
 
 require 'rubygems'

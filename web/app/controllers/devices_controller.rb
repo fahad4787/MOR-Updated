@@ -95,9 +95,7 @@ class DevicesController < ApplicationController
 
     if %w[admin accountant reseller].include?(user.usertype)
       flash[:notice] =
-        _('Deprecated_functionality') +
-        " <a href='http://wiki.kolmisoft.com/index.php/Deprecated_functionality' target='_blank'><img alt='Help' " \
-        "src='#{Web_Dir}/images/icons/help.png'/></a>".html_safe
+        _('Deprecated_functionality')
       (redirect_to :root) && (return false)
     end
 
@@ -235,7 +233,6 @@ class DevicesController < ApplicationController
 
   def show_devices
     devices_title_and_icon
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Devices'
 
     @user = User.where(['id = ? AND (owner_id = ? or users.id = ?)', params[:id], correct_owner_id, corrected_user_id])
                 .includes(:devices).first
@@ -869,10 +866,6 @@ class DevicesController < ApplicationController
           status_notice = server.check_asterisk_status
 
           if status_notice.present?
-            status_notice +=
-              "<a href='http://wiki.kolmisoft.com/index.php/GUI_Error_-_SystemExit' target='_blank'>" \
-              "<img alt='Help' src='#{Web_Dir}/images/icons/help.png' title='#{_('Help')}' />&nbsp;" \
-              "#{_('Click_here_for_more_info')}</a>" if admin?
             flash[:notice] = status_notice
             (redirect_to :root) && (return false)
           end
@@ -1154,7 +1147,6 @@ class DevicesController < ApplicationController
   def cli_new
     @page_title = 'CLI ' + _('Add')
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/CLIs'
 
     correct_current_user_id
 
@@ -1168,7 +1160,6 @@ class DevicesController < ApplicationController
   def cli_add
     @page_title = 'CLI ' + _('add')
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/CLIs'
 
     correct_current_user_id
 
@@ -1231,7 +1222,6 @@ class DevicesController < ApplicationController
   def cli_edit
     @page_title = _('CLI_edit')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/CLIs'
     @all_ivrs = Ivr.all
     @device = @cli.device
     #  check_owner_for_device(@device.user)
@@ -1249,7 +1239,6 @@ class DevicesController < ApplicationController
   def cli_update
     @page_title = _('CLI_edit')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/CLIs'
 
     @device = @cli.device
     @user = @device.user
@@ -1341,7 +1330,6 @@ class DevicesController < ApplicationController
   def clis
     @page_title = _('CLIs')
     @page_icon = 'cli.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/CLIs'
 
     # clear form
 
@@ -1467,7 +1455,6 @@ class DevicesController < ApplicationController
 
   def devices_all
     devices_title_and_icon
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Devices'
     device_all_session = session[:devices_all_options]
     default_options = {}
     @options = (!params[:clean] && device_all_session) ? device_all_session : default_options
@@ -2019,7 +2006,6 @@ class DevicesController < ApplicationController
   def default_device
     @page_title = _('Default_device')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Default_device_settings'
     session_user_id = session[:user_id]
 
     if reseller?

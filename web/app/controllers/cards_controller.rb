@@ -352,7 +352,6 @@ class CardsController < ApplicationController
   def new
     @page_title = "#{_('add_cards_to')} #{@cg.name}"
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Calling_Card_management#Card_Creation'
 
     @single_card = session[:single_card]
     @bulk_form = session[:bulk_form] || Forms::CallingCards::BulkForm.new

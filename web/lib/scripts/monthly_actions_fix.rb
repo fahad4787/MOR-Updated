@@ -5,8 +5,6 @@
 #Vitalija Vildžiūtė
 #2010-12-07
 #2756 | Version : 1
-#Kolmisoft
-#Specification : http://trac.kolmisoft.com/trac/wiki/MonthlyActionsFixSpecification
 
 #---------- check that script is not running ------------------------------------
 script_running = `ps ax | grep monthly_actions_fix.rb | grep -v grep | wc -l`

@@ -38,7 +38,6 @@ class LcrsController < ApplicationController
   def list
     @page_title = _('LCR')
     @page_icon = 'arrow_switch.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/LCR'
 
     @show_currency_selector = 1
 
@@ -78,7 +77,6 @@ class LcrsController < ApplicationController
   def new
     @page_title = _('LCR_new')
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/LCR'
 
     @lcr = Lcr.new
   end
@@ -86,7 +84,6 @@ class LcrsController < ApplicationController
   def create
     @page_title = _('LCR_new')
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/LCR'
 
     param_lcr = params[:lcr]
     @lcr = Lcr.new(param_lcr.merge!(user_id: corrected_user_id))
@@ -104,7 +101,6 @@ class LcrsController < ApplicationController
   def edit
     @page_title = _('LCR_edit')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/LCR'
 
     @options = session[:lcr_edit_options] || {}
 
@@ -118,7 +114,6 @@ class LcrsController < ApplicationController
   def update
     @page_title = _('LCR_edit')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/LCR'
 
     @old_lcr = @lcr.dup
     @lcr.no_failover = params[:lcr][:no_failover].to_i
@@ -163,7 +158,7 @@ class LcrsController < ApplicationController
         errors.uniq.each do |error|
           flash[:notice] += "<br /> * #{error}"
         end
-        session[:lcr_edit_options] = params
+        session[:lcr_edit_options] = params.to_unsafe_h  # plain copy: Rails 7.2 params hold the request and cannot be saved
         redirect_to action: :edit, id: @lcr
       end
     else
@@ -505,7 +500,6 @@ class LcrsController < ApplicationController
   def providers_sort
     @page_title = "#{_('Change_Order')}: #{@lcr.name}"
     @page_icon = 'arrow_switch.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Change_Provider_order_by_Drag%26Drop_video'
 
     if (@lcr.order.to_s != 'priority')
       dont_be_so_smart
@@ -670,7 +664,6 @@ class LcrsController < ApplicationController
   def clone_options
     @page_title = _('Copy_LCRs')
     @page_icon = 'arrow_switch.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/LCR#Copying_LCRs_between_resellers'
 
     if admin?
       @resellers = User.where(usertype: 'reseller', hidden: 0)

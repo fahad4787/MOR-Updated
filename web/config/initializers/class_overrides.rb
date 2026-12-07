@@ -4,7 +4,6 @@ class ActiveRecord::Result
   end
 end
 
-# http://trac.kolmisoft.com/trac/ticket/13140
 module ActionView
   module Helpers
     module DateHelper

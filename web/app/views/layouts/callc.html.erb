@@ -279,14 +279,11 @@
     <% end %>
   </div>
 
-  <% if (admin? && session[:hide_manual_link].to_i != 1) || (@help_link && (admin? || reseller? || accountant?) && session[:help_link].to_i == 1) %>
+  <% if (@help_link.present? && (admin? || reseller? || accountant?) && session[:help_link].to_i == 1) %>
       <div class="right-element">
         <!--Help Link-->
         <% if @help_link && (admin? || reseller? || accountant?) && session[:help_link].to_i == 1 %>
           <a href="<%= @help_link %>" target="_blank"><%= b_help_link %> Information about this page</a>
-        <% end %>
-        <% if admin? && session[:hide_manual_link].to_i != 1 %>
-          <a href="http://wiki.kolmisoft.com/index.php/MOR_Manual" target="_blank"><%= image_tag('icons/pdf.png', title: _('Manual')) %> Manual</a>
         <% end %>
       </div>
   <% end %>

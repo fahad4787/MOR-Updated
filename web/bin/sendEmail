@@ -15,7 +15,6 @@
 #   test           - like smtp, but only when every recipient is in MOR_MAIL_TEST_TO (comma list);
 #                    any other email is saved as a file, as in "file". For trying a real mail
 #                    account (e.g. Gmail) on a development copy without mailing real customers.
-# Mail to Kolmisoft (the old vendor; the old code sends crash reports there) is never sent.
 
 ENV['BUNDLE_GEMFILE'] ||= File.expand_path('../Gemfile', __dir__)
 require 'bundler/setup'
@@ -64,18 +63,15 @@ o = opts['-o'].each_with_object({}) do |kv, h|
   h[k.to_s.downcase] = v.to_s
 end
 
-vendor = /@([a-z0-9-]+\.)*kolmisoft\.com\b/i
 to = addresses(opts['-t'])
-skipped = to.select { |a| a.match?(vendor) }
-to -= skipped
-cc = addresses(opts['-cc']).reject { |a| a.match?(vendor) }
-bcc = addresses(opts['-bcc']).reject { |a| a.match?(vendor) }
+cc = addresses(opts['-cc'])
+bcc = addresses(opts['-bcc'])
 subject = opts['-u'].is_a?(String) ? opts['-u'] : ''
 
 if to.empty? && cc.empty? && bcc.empty?
-  log("not sent (#{skipped.any? ? 'only to Kolmisoft' : 'no recipient'}): #{subject}")
-  puts skipped.any? ? 'Email to Kolmisoft not sent (vendor address)' : 'ERROR => No recipient given'
-  exit(skipped.any? ? 0 : 1)
+  log("not sent (no recipient): #{subject}")
+  puts 'ERROR => No recipient given'
+  exit(1)
 end
 
 body = opts['-m'].is_a?(String) ? opts['-m'] : ''

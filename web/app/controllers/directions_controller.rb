@@ -13,7 +13,6 @@ class DirectionsController < ApplicationController
   def list
     @page_title = _('Directions')
     @page_icon = 'details.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Directions_and_Destinations'
 
     # order
     session[:directions_order_by_options] ? @options = session[:directions_order_by_options] : @options = {}
@@ -63,13 +62,11 @@ class DirectionsController < ApplicationController
     @page_title = _('Create_new_direction')
     @page_icon = 'add.png'
     @direction = Direction.new
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Directions_and_Destinations'
   end
 
   def create
     @page_title = _('Create_new_direction')
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Directions_and_Destinations'
     params[:direction].values.each { |value| value.to_s.strip! if value }
     @direction = Direction.new(params[:direction])
     @direction.code = @direction.code.to_s.upcase
@@ -85,7 +82,6 @@ class DirectionsController < ApplicationController
   def edit
     @page_title = _('Edit_direction') + ': ' + @direction.name
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Directions_and_Destinations'
   end
 
   def update

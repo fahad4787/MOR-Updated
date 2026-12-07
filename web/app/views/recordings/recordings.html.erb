@@ -1,0 +1,105 @@
+<% can_write = !accountant? || accountant_can_write?('recordings_manage') %>
+<%= form_tag :action => params[:action], id: nil do %>
+    <table class="simple bordered">
+      <tr>
+        <td>
+          <div id="search_details">
+            <%= hidden_field_tag 'search_on', 1 %>
+            <table width="100%">
+              <tr>
+                <td>
+                  <%= _('From') %>:
+                </td>
+                <td colspan="2">
+                   <%= select_datetime(Time.mktime(session[:year_from], session[:month_from], session[:day_from], session[:hour_from], session[:minute_from]), :end_year => Date.today.year+1, :prefix => "date_from", :use_month_numbers => false) %>
+                </td>
+                <td align="right"><%= link_to b_cross + _('Clear_search'), :action => :recordings, id: nil, :clear=>1  if @search.to_i == 1 %></td>
+              </tr>
+              <tr>
+                <td>
+                  <%= _('To') %>:
+                </td>
+                <td colspan="2">
+                  <%= select_datetime(Time.mktime(session[:year_till], session[:month_till], session[:day_till], session[:hour_till], session[:minute_till]), :end_year => Date.today.year+1, :prefix => "date_till", :use_month_numbers => false) %>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <%= _("Source") %>:
+                </td>
+                <td>
+                 <%= text_field_tag 's_source', @search_source, "class" => "input", :size => "20", :maxlength => "50" %>
+                </td>
+                <td>
+                  <%= _("Destination") %>:
+                </td>
+                <td>
+                 <%= text_field_tag 's_destination', @search_destination, "class" => "input", :size => "20", :maxlength => "50" %>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div style="float: left">
+                    <%= _("User") %>:
+                  </div>
+                </td>
+                <td style="padding-left: -2px">
+                  <div style="float: left">
+                    <%= render 'shared/live_search_field',
+                          object: @options[:s_user].to_s,
+                          object_id: @options[:s_user_id].to_s,
+                          object_name: 'User',
+                          action_url: {
+                            controller: :users,
+                            action: :get_users_map,
+                            options: {
+                              user_owner: correct_owner_id,
+                              show_admin: true,
+                              include_owner: false,
+                              responsible_accountant_id: (accountant_show_assigned_users? ? current_user_id : '')
+                            }
+                          },
+                          style: {
+                            class: 'input'
+                          }
+                    %>
+                  </div>
+                </td>
+                <td>
+                  <%= _("Device") %>:
+                </td>
+                <td>
+                  <span id="device_list_span">
+                    <%= select_tag("s_device", options_for_select([[_('All'), 'all']] +@devices.map { |d| [nice_device_no_pic(d), d.id.to_s] }, @device.to_s ||= 'all'), :style => "max-width:100px") %>
+                  </span>
+                </td>
+              </tr>
+              <tr>
+                <td height="10px"></td>
+              </tr>
+              <tr>
+                <td align="left"><%= submit_tag _('Search'), :disable_with=>_('Processing..')%></td>
+              </tr>
+            </table>
+          </div>
+        </td>
+      </tr>
+    </table>
+<% end %>
+
+<br/>
+<% if can_write %>
+<table width="100%">
+  <tr>
+    <td align="left">
+      <div class="nb"><%= link_to b_edit + _('Bulk_management'), :action => 'bulk_management' %></div>
+    </td>
+  </tr>
+</table>
+<% end %>
+<br>
+<%= render 'recordings_list', page: @page, total_pages: @total_pages, page_select_params: @page_select_params, size: @size, recordings: @recordings, show_recordings_with_zero_billsec: @show_recordings_with_zero_billsec, remote_server_path: @remote_server_path, options: @options %>
+
+<script type="text/javascript">
+  new Form.Element.EventObserver('s_user', function(element, value) {new Ajax.Updater('device_list_span', '<%= Web_Dir %>/devices/ajax_get_user_devices', {asynchronous:true, evalScripts:true, onComplete:function(request){Element.hide('spinner');}, onLoading:function(request){Element.show('spinner');}, parameters:'user_id=' + encodeURIComponent($('s_user_id').value) + '&default=<%= @search_device.to_i.to_s %>' + '&all=true&fax=false&no_server=true&no_provider=true'})})
+</script>

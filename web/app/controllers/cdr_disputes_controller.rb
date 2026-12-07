@@ -110,7 +110,6 @@ class CdrDisputesController < ApplicationController
   protected
 
   def set_help_link
-    @help_link = 'http://wiki.kolmisoft.com/index.php/CDR_Disputes'
   end
 
   # Check messages from the script

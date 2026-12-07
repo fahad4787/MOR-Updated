@@ -27,7 +27,6 @@ class CallsController < ApplicationController
     end
 
     @page_title = _('Aggregate')
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Last_Calls#Call_information_representation'
     change_date
     @searching = params[:search_on].to_i == 1
 
@@ -393,7 +392,6 @@ class CallsController < ApplicationController
   def call_info
     @page_title = _('Call_info')
     @page_icon = 'information.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Call_Info'
 
     @did = nil
     @did = Did.where(['id = ?', @call.did_id.to_i]).first if @call.did_id.to_i > 0
@@ -460,8 +458,7 @@ class CallsController < ApplicationController
     end
     # Script could not generate a PCAP file
     unless CallDetail.where(call_id: @call.id).first.try(:pcap)
-      info_link = 'http://wiki.kolmisoft.com/index.php/How_to_capture_packets_using_wireshark'
-      flash[:notice] = notice_with_info_help(_('PCAP_file_does_not_exist_because_of_software_limitation_please_use_manual_method_to_capture_PCAP'), info_link)
+      flash[:notice] = _('PCAP_file_does_not_exist_because_of_software_limitation_please_use_manual_method_to_capture_PCAP')
     end
     (redirect_to(action: :call_info, id: params[:id])) && (return true)
   end

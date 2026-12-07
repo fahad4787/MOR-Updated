@@ -64,8 +64,8 @@ run_listen() {
 run_codes() {
   echo "== feature codes (forward number keyed in: 3456789#)"
   for c in '*72' '*52' '*90' '*73' '*53' '*91'; do
-    case "$c" in '*72'|'*52'|'*90') phone phone_keys.xml "$c" 3500 >/dev/null ;; *) phone phone_call.xml "$c" 3500 >/dev/null ;; esac
-    printf '%-4s %-40s %s\n' "$c" "$(alog 20s | grep -oE "mor/ivr_voices/[a-z_]+" | tail -1)" "$(flows)"
+    case "$c" in '*72'|'*52'|'*90') phone phone_keys.xml "$c" 3500 >/dev/null ;; *) phone phone_call.xml "$c" 5000 >/dev/null ;; esac
+    printf '%-4s %-40s %s\n' "$c" "$(alog 20s | grep -oE "Playing .(goodbye|call-fwd-unconditional|activated|de-activated|vm-enter-num-to-call)[^ ]*" | tail -1 | cut -c1-40)" "$(flows)"
   done
 }
 

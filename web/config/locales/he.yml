@@ -2125,7 +2125,6 @@ he:
     Must_set_either_ip_auth_either_dynamic_host: "חובה להגדיר אימות IP או מארח דינאמי"
     Must_specify_host_if_ip_authentication_and_not_dynamic: "חובה לפרט שם מארח תקין אם הוא דינאמי ואימות IP מופעל"
     Must_specify_host_if_ip_authentication_enabled: "חובה לפרט שם מארח תקין כאשר אימות IP מופעל"
-    MySQL_permission_problem_contact_Kolmisoft_to_solve_it: "תקלת הרשאות MySQL. נא ליצור קשר עם Kolmisoft לפתור את הבעיה."
     Mysql_On_Remote_Server: "SQL שלי נמצא על שרת מרחוק"
     NO_ANSWER: "שלא נענו"
     NO_ANSWER: "שלא נענו"
@@ -2404,7 +2403,6 @@ he:
     PayPal_Min_Amount: "סכום מינימלי"
     PayPal_Test: "נסה"
     PayPal_User_Pays_Transfer_Fee: "על המתשמש לשלם דמי העברה"
-    PayPal_Warning: 'השימוש ב-PayPal אינו בטוח! לפרטים נוספים ראה  <a href="http://wiki.kolmisoft.com/index.php/PayPal#WARNING" target="_blank">link</a>'
     Pay_sms_receiver: "שלם למקבל SMS"
     Payment_Confirmation: "אישור תשלום על ידכם"
     Payment_Details: "פרטי תשלום"

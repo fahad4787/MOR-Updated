@@ -1,5 +1,3 @@
-<%= link_to b_refresh + _('Update_currencies_from_web'), :action => 'update_currencies_rates', :all => 1 %>
-<br/>
 <br/><br/>
 <table width="100%" class="maintable">
   <tr>
@@ -8,7 +6,6 @@
     <th align="right"><%= _('Exchange_rate') %> (<%= session[:default_currency] %>/?)</th>
     <th align="center"><%= _('Last_update') %></th>
     <th align="center"><%= _('Active') %>?</th>
-    <th align="center"><%= _('Update') %>?</th>
     <th></th>
     <th></th>
   </tr>
@@ -21,8 +18,7 @@
             <td align="center"><%= nice_date_time curr.last_update %></td>
             <% if curr.id != 1 %>
                 <td align="center"><%= link_to curr.active ==0 ? b_cross({:title => _('Enable'), :id => 'curr_active_'+curr.id.to_s}) : b_check({:title => _('Disable'), :id => 'curr_disable_'+curr.id.to_s}), :action => 'currencies_change_status', :id => curr.id %></td>
-                <td align="center"><%= link_to curr.curr_update ==0 ? b_cross({:title => _('Enable'), :id => 'curr_upd_enable_'+curr.id.to_s}) : b_check({:title => _('Disable'), :id => 'curr_upd_disable_'+curr.id.to_s}), :action => 'currencies_change_update_status', :id => curr.id %></td>
-                <td align="center"><%= link_to curr.curr_update != 1 ? b_edit : _('Kolmisoft'), curr.curr_update != 1 ? {:action => 'edit', :id => curr.id} : {:action => 'update_currencies_rates', :id => curr.id}, :id => 'cur_edit_'+curr.id.to_s %></td>
+                <td align="center"><%= link_to b_edit, {:action => 'edit', :id => curr.id}, :id => 'cur_edit_'+curr.id.to_s %></td>
                 <% if curr.curr_edit != 1 %>
                     <td align="center"><%= link_to b_delete, {:action => 'destroy', :id => curr.id}, data: {confirm: _('are_you_sure')}, :method => :post, :id => 'destroy_'+curr.id.to_s if curr.id != 1 %><%= _('Default') if curr.id == 1 %></td>
                 <% else %>

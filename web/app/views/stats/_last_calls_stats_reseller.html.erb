@@ -362,7 +362,7 @@
                   <td id="card_<%= call.id %>" class="<%= text_class %>"><%= nice_card(card) %></td>
                 <% else %>
                   <td id="user_<%= call.id %>" class="<%= text_class %>">
-                    <%= if call.hangupcause.to_i != 200 then (nice_user(call_user) if call_user and [call_user.id, call_user.owner_id].include?(current_user.id)) else (_('Unauthenticated') + "<a href='http://wiki.kolmisoft.com/index.php/200_MOR_can%27t_determine_who_is_calling' target='_blank'><img alt='Help' src='#{Web_Dir}/images/icons/help.png'/></a>").html_safe end  %>
+                    <%= if call.hangupcause.to_i != 200 then (nice_user(call_user) if call_user and [call_user.id, call_user.owner_id].include?(current_user.id)) else _('Unauthenticated') end  %>
                   </td>
                 <% end %>
                 <% if options[:show_device_and_cid].to_i == 1 %>
@@ -383,7 +383,7 @@
                 <% end %>
                 <% if call.user and call.user.usertype.to_s == 'reseller' %>
                   <td id="profit_<%= call.id %>" class="<%= text_class %>" align="center">
-                    <a style="" href="http://wiki.kolmisoft.com/index.php/Deprecated_functionality" target="_blank"><%= image_tag('icons/exclamation.png', :title => _('Deprecated_functionality')) %></a>
+                    <%= image_tag('icons/exclamation.png', :title => _('Deprecated_functionality')) %>
                   </td>
                 <% else %>
                   <td id="profit_<%= call.id %>" class="<%= text_class %>" align="left">

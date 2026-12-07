@@ -29,7 +29,9 @@ const PORT = 9333 + Math.floor(Math.random() * 500);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, '--no-first-run',
-  '--no-default-browser-check', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'morchk-'))}`, 'about:blank'],
+  '--no-default-browser-check',
+  // CHROME_EXTRA='--ignore-certificate-errors' for the HTTPS test copy (Caddy's local certificate)
+  ...(process.env.CHROME_EXTRA || '').split(' ').filter(Boolean), `--user-data-dir=${mkdtempSync(join(tmpdir(), 'morchk-'))}`, 'about:blank'],
 { stdio: 'ignore' });
 process.on('exit', () => chrome.kill());
 

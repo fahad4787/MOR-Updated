@@ -289,6 +289,7 @@ func main() {
 			log.Fatal(err)
 		}
 		go e.pjsipLoop()
+		go e.sipGuardLoop()
 		e.loadDIDNumbers()
 		go e.didLoop(3 * time.Second)
 		go e.cleanupLoop(time.Minute)

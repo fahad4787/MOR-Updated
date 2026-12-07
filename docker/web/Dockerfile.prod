@@ -1,0 +1,38 @@
+# Live (production) image of the web interface: the app's code and gems are built in, page files
+# (CSS, JavaScript, images) are prepared once at build time, and it runs in production mode.
+# Used by compose.prod.yaml. The development image (Dockerfile) mounts ./web instead.
+ARG RUBY=ruby:3.3-slim
+
+FROM ${RUBY} AS build
+RUN apt-get update -qq && apt-get install -y --no-install-recommends \
+      build-essential pkg-config git default-libmysqlclient-dev libyaml-dev \
+    && rm -rf /var/lib/apt/lists/*
+ENV BUNDLE_PATH=/bundle BUNDLE_WITHOUT=development:test BUNDLE_DEPLOYMENT=1 RAILS_ENV=production
+WORKDIR /app
+COPY Gemfile Gemfile.lock ./
+RUN bundle install -j"$(nproc)" && rm -rf /bundle/ruby/*/cache
+COPY . .
+# Page files are compiled without a database or real secret.
+RUN SECRET_KEY_BASE_DUMMY=1 bundle exec rails assets:precompile \
+ && rm -rf tmp/cache
+
+FROM ${RUBY}
+RUN apt-get update -qq && apt-get install -y --no-install-recommends \
+      libmariadb3 libyaml-0-2 default-mysql-client bzip2 curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 999 --create-home --home /home/mor --shell /usr/sbin/nologin mor
+ENV BUNDLE_PATH=/bundle BUNDLE_WITHOUT=development:test BUNDLE_DEPLOYMENT=1 \
+    RAILS_ENV=production RAILS_SERVE_STATIC_FILES=1 RAILS_LOG_TO_STDOUT=1 TZ=UTC
+WORKDIR /app
+COPY --from=build /bundle /bundle
+COPY --from=build --chown=mor:mor /app /app
+# Folders the app writes to (logo uploads, invoice templates, saved emails, backups, logs).
+# uid 999 = the asterisk user of the Asterisk image: both write the shared mail folder.
+RUN mkdir -p tmp/mail tmp/pids log /usr/local/mor/backups \
+ && chown -R mor:mor tmp log public/images/logo public/invoice_templates /usr/local/mor/backups
+USER mor
+EXPOSE 3000
+HEALTHCHECK --interval=10s --timeout=5s --start-period=40s --retries=5 \
+  CMD curl -fsS -o /dev/null http://127.0.0.1:3000/callc/login || exit 1
+# Several processes with several threads each (like the old Passenger setup).
+CMD ["sh", "-c", "rm -f tmp/pids/server.pid && exec bundle exec puma -b tcp://0.0.0.0:3000 -w ${WEB_PROCESSES:-2} -t ${WEB_THREADS:-5}:${WEB_THREADS:-5} --preload"]

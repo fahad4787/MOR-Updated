@@ -13,7 +13,6 @@ class DeviceRulesController < ApplicationController
   def list
     @page_title = _('Device_rules')
     @page_icon = 'page_white_gear.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Device_Rules'
     @rules = @device.devicerules
     device_id = @device.id
     devicerulegroup_id = @device.devicerulegroup_id

@@ -552,7 +552,6 @@ module Rami
 # Should only be called via Client
     def send_action(action=nil, t=3)
 
-# http://trac.kolmisoft.com/trac/ticket/14779
 # Ši bibiolteka nepritaikyta Asterisk 15 versijos Response apdorojimui (parse'inimui), bet komandas į jį siunčia tvarkingai.
 # Dėl šios priežasties, žemiau esantis ciklas niekada nesibaigia ir užtrunka tiek, kiek yra nurodytas Timeout.
 # Šiuo metu MOR kode niekur nėra naudojamas Asterisk atsakymo atvaizdavimas, todėl buvo nuspręsta tiesiog užkomentuoti žemiau esantį kodo bloką.

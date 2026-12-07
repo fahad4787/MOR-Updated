@@ -1,7 +1,6 @@
 # -*- encoding : utf-8 -*-
 # Organized list of known CallerIDs.
 class PhonebooksController < ApplicationController
-  WIKI_HELP_LINK = 'http://wiki.kolmisoft.com/index.php/PhoneBook'
   layout 'callc'
 
   before_action :access_denied, only: [:list, :add_new, :edit, :destroy], if: -> { !(user? || admin? || accountant?) }
@@ -16,7 +15,6 @@ class PhonebooksController < ApplicationController
   def list
     @page_title = _('PhoneBook')
     @page_icon = 'book.png'
-    @help_link = WIKI_HELP_LINK
     current_user.id = current_user.correct_id
     @phonebooks = Phonebook.user_phonebooks(current_user)
   end
@@ -37,7 +35,6 @@ class PhonebooksController < ApplicationController
   def edit
     @page_title = _('Edit_PhoneBook')
     @page_icon = 'edit.png'
-    @help_link = WIKI_HELP_LINK
   end
 
   def update

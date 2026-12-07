@@ -51,6 +51,12 @@ Needs from the owner: Docker Desktop running; `/usr` from the old server and `as
    - **D. Screen by screen, most used first:** login and start page, users, devices, tariffs and
      rates, call history, payments, DIDs, providers and LCR, then the customer screens, then the rest.
      Each screen loses its old Prototype/jQuery code, gets Stimulus, and is checked with real data.
+     **Add-ons guide (owner, 2026-12-07):** the start page's ADDONS box keeps showing every add-on
+     with its ON/OFF status, and the skipped add-ons (Auto Dialer, Callback, Calling Cards, Call Shop,
+     SMS, Resellers, Reseller PRO, Multi-Level Resellers; see `docs/SKIPPED.md`) stay in the menu for
+     now. With the start page redesign, add a guide window (modal) that explains each add-on: what it
+     does, whether it is in use in this product, and where to find it. Decide then whether the
+     skipped ones are hidden from the menu.
    - **E. Remove the old libraries** (Prototype, script.aculo.us, jQuery 1.4/1.8, jqWidgets, Flash)
      once no screen uses them.
 6. Pilot with a few customers, then move over. The old server keeps running until then.

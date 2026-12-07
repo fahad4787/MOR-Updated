@@ -1,4 +1,3 @@
-config/database.yml
 gui_upgrade.sh
 last_bundle_revision
 gui_upgrade_light.sh

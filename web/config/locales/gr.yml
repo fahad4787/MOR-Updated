@@ -231,7 +231,7 @@ gr:
     Authorization_by_PIN: "Πιστοποίηση μέσω PIN"
     Authorization_by_pin_dialplan: "Σχέδιο Κλήσης Πιστοποίησης μέσω PIN"
     Auto_Dialer: "Αυτόματη κλήση"
-    Auto_assign_destinations_to_dg_warning: "This step is dangerous! Make sure you know what you are doing.<br><br>As system can NOT always guess correctly which Destination belongs to which Destination Group, it is great risk that some Destinations will not be assigned correctly.<br><br>There is no real correct way to assign Destinations to Destination Groups. All depends on situation.<br><br> Incorrect assignment can lead to billing errors. <br><br>More info: http://wiki.kolmisoft.com/index.php/Integrity_Check"
+    Auto_assign_destinations_to_dg_warning: "This step is dangerous! Make sure you know what you are doing.<br><br>As system can NOT always guess correctly which Destination belongs to which Destination Group, it is great risk that some Destinations will not be assigned correctly.<br><br>There is no real correct way to assign Destinations to Destination Groups. All depends on situation.<br><br> Incorrect assignment can lead to billing errors. "
     Automatic_Number_Identification: "Αυτόματη Αναγνώριση Αριθμού"
     Available_variables: "Διαθέσιμες μεταβλητές"
     Average_call_duration: "Μέση διάρκεια κλήσης"

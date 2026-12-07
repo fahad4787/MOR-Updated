@@ -30,7 +30,6 @@ class AlertsController < ApplicationController
   def list
     @page_title = _('Alerts')
     @page_icon = 'bell.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Alerts'
 
     items_per_page = session[:items_per_page]
 
@@ -99,7 +98,6 @@ class AlertsController < ApplicationController
   def alert_new
     @page_title = _('New_Alert')
     @page_icon  = 'add.png'
-    @help_link  = 'http://wiki.kolmisoft.com/index.php/Alerts'
     @action_link = 'alert_add'
 
     @check_types = %w[user provider device destination destination_group system]
@@ -120,7 +118,6 @@ class AlertsController < ApplicationController
   def alert_edit
     @page_title = _('Alert_edit')
     @page_icon  = 'edit.png'
-    @help_link  = 'http://wiki.kolmisoft.com/index.php/Alerts'
     @action_link = 'alert_update'
 
     @lcrs   = Lcr.all
@@ -265,7 +262,6 @@ class AlertsController < ApplicationController
   def contacts
     @page_title = _('alert_contacts')
     @page_icon = 'vcard.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Alert_Contacts'
 
     @cache = session[:alerts_new_contact]
     session.try(:delete, :alerts_new_contact)
@@ -356,7 +352,6 @@ class AlertsController < ApplicationController
   def schedule_edit
     @page_title = _('alert_schedule_edit') + ': ' + @schedule.name
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Alert_Schedules'
 
     @cache = session[:alerts_edit_schedule]
     session.try(:delete, :alerts_edit_schedule)
@@ -369,7 +364,6 @@ class AlertsController < ApplicationController
   def contact_edit
     @page_title = _('alert_contact_edit')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Alert_Contacts'
 
     @cache = session[:alerts_edit_contact]
     session.try(:delete, :alerts_edit_contact)
@@ -415,7 +409,6 @@ class AlertsController < ApplicationController
   def schedules
     @page_title	= _('alert_schedules')
     @page_icon	= 'clock.png'
-    @help_link	= 'http://wiki.kolmisoft.com/index.php/Alert_Schedules'
 
     @options = params.reject { |key, _| %w[controller action].member? key.to_s }
 
@@ -459,7 +452,6 @@ class AlertsController < ApplicationController
   def groups
     @page_title = _('alert_groups')
     @page_icon = 'groups.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Alert_Groups'
 
     @cache = session[:alerts_new_group]
     session.try(:delete, :alerts_new_group)
@@ -517,7 +509,6 @@ class AlertsController < ApplicationController
   def group_contacts
     @page_title = _('Add_New_Contact')
     @page_icon = 'vcard.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Alert_Contacts'
     id_attributes = params[:id]
     @group_contacts = AlertContactGroup.select('alert_contact_groups.*, alert_contacts.name, alert_contacts.email')
         .where(['alert_contact_groups.alert_group_id = ?', id_attributes])
@@ -570,7 +561,6 @@ class AlertsController < ApplicationController
   def group_edit
     @page_title = _('alert_group_edit') + ': ' + @group.name
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Alert_Groups'
 
     @schedules = AlertSchedule.order('name ASC').all
 
@@ -587,7 +577,6 @@ class AlertsController < ApplicationController
   def group_update
     @page_title = _('alert_groups')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Alert_Groups'
 
     form_fields = params[:group]
     form_fields.try(:each) do |key, value|

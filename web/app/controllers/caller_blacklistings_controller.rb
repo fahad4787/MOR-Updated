@@ -20,7 +20,6 @@ class CallerBlacklistingsController < BlacklistingsCsvController
   def source_number_list
     @page_title = _('CallerIDs_src')
     @page_icon = 'details.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Dynamic_Blacklist_Functionality'
 
     @options = session[:number_source_list] || {}
     search_params(params)
@@ -101,7 +100,6 @@ class CallerBlacklistingsController < BlacklistingsCsvController
   def source_prefix_list
     @page_title = _('Source_prefix_scores')
     @page_icon = 'details.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Dynamic_Blacklist_Functionality'
 
     @options = session[:source_prefix_list] || {}
     search_params(params)

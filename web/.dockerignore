@@ -1,0 +1,11 @@
+# Files left out of the live web image (docker/web/Dockerfile.prod).
+.git
+.gitignore
+.project
+.rspec
+log/*
+tmp/*
+public/assets
+spec
+config/database.yml.*
+*.swp

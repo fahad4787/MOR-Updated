@@ -59,7 +59,6 @@ class PbxFunctionsController < ApplicationController
   def pbx_pools_list
     @page_title = _('Pbx_pools')
     @page_icon = 'details.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/PBX_Pools'
 
     # Ordering
     session_pbx_pools = session[:pbx_pools_order_by_options]
@@ -129,7 +128,6 @@ class PbxFunctionsController < ApplicationController
   def pbx_pool_new
     @page_title = _('pbx_pool_new')
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/PBX_Pools'
 
     @pbx_pool = PbxPool.new
   end
@@ -151,7 +149,6 @@ class PbxFunctionsController < ApplicationController
   def pbx_pool_edit
     @page_title = _('pbx_pool_edit')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/PBX_Pools'
   end
 
   def pbx_pool_update
@@ -176,7 +173,6 @@ class PbxFunctionsController < ApplicationController
   def pbx_pool_users
     @page_title = _('pbx_pool_users')
     @page_icon = 'details.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/PBX_Pools'
     params_page = params[:page]
     @options = {page: 1, total_pages: 0}
     @options[:page] = params_page.to_i if params_page.present?
@@ -192,7 +188,6 @@ class PbxFunctionsController < ApplicationController
   def extensions
     @page_title = _('Extensions')
     @page_icon = 'details.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/PBX_Pools'
 
     @options = pagination_opts(@pbx_pool.numbers_count).merge(sort_opts)
     @extensions = @pbx_pool.extensions(@options)

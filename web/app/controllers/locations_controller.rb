@@ -383,7 +383,6 @@ class LocationsController < ApplicationController
   end
 
   def set_help_link
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Number_Manipulation'
   end
 
   def fields_from_parameters

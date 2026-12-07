@@ -418,8 +418,7 @@ class Server < ActiveRecord::Base
       result = `#{command}`
     else
       begin
-        # Before doing this, connection between servers should be established using:
-        #   http://wiki.kolmisoft.com/index.php/Configure_SSH_connection_between_servers
+        # Needs an SSH key connection between the servers (set up beforehand).
         Net::SSH.start(
           server_ip.to_s, ssh_username.to_s, port: ssh_port.to_i, timeout: 10,
           keys: %w[/var/www/.ssh/id_rsa], auth_methods: %w[publickey]
@@ -481,8 +480,7 @@ class Server < ActiveRecord::Base
       result = `#{options[:command]}`
     else
       begin
-        # Before doing this, connection between servers should be established using:
-        #   http://wiki.kolmisoft.com/index.php/Configure_SSH_connection_between_servers
+        # Needs an SSH key connection between the servers (set up beforehand).
         MorLog.my_debug 'Elasticsearch synchronization started on remote server'
         MorLog.my_debug "server_ip: #{options[:server_ip]}"
         MorLog.my_debug "ssh_username: #{options[:ssh_username]}"

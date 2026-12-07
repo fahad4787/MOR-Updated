@@ -17,7 +17,6 @@ class IvrTimePeriodsController < ApplicationController
   def index
     @page_title = _('IVR_Timeperiods')
     @page_icon = 'play.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/IVR_system#Time_Periods'
 
     # order
     session[:ivr_timeperiods_order_by_options] ? @options = session[:ivr_timeperiods_order_by_options] : @options = {}
@@ -43,13 +42,11 @@ class IvrTimePeriodsController < ApplicationController
   def new
     @page_title = _('New_IVR_Timeperiod')
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/IVR_system#Time_Periods'
   end
 
   def create
     @page_title = _('New_IVR_Timeperiod')
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/IVR_system#Time_Periods'
     @period = IvrTimeperiod.new(params[:period])
     @period.update_by(params)
 
@@ -80,7 +77,6 @@ class IvrTimePeriodsController < ApplicationController
 
     @page_title = _('Edit_IVR_Timeperiod')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/IVR_system#Time_Periods'
 
     @start_date = {}
     @end_date = {}

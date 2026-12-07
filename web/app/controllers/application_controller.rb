@@ -9,7 +9,6 @@ class ApplicationController < ActionController::Base
     rescue_from Exception do |exc|
       if params[:controller].to_s != 'api'
         if !params[:this_is_fake_exception] and session
-          send_bugsnag(exc) unless Socket.gethostname.to_s.include?('kolmisoft')
           my_rescue_action_in_public(exc)
 
           if session[:flash_not_redirect].to_i == 0
@@ -76,7 +75,6 @@ class ApplicationController < ActionController::Base
     :active_calls_count, :active_calls_show, :retrieve_call_debug_info, :jqxgrid_sort, :login, :logout, :try_to_login
   ]
   before_action :force_logout, except: %i(:try_to_login), if: :should_logout?
-  after_action :annoying_messages
 
   def redirect_callshop_manager
     if current_user and not admin? and current_user.is_callshop_manager?
@@ -1189,9 +1187,7 @@ class ApplicationController < ActionController::Base
         MorLog.my_debug _('Cannot_connect_to_asterisk_server')
         Action.add_action_hash(options[:current_user], {action: 'error', data2: 'Cannot_connect_to_asterisk_server', target_id: device.id, target_type: 'device', data: device.user_id, data3: err.class.to_s, data4: err.message.to_s})
         if admin? and !options[:no_redirect]
-          flash_help_link = 'http://wiki.kolmisoft.com/index.php/GUI_Error_-_SystemExit'
           flash[:notice] = _('Cannot_connect_to_asterisk_server')
-          flash[:notice] += "<a href='#{flash_help_link}' target='_blank'><img alt='Help' src='#{Web_Dir}/images/icons/help.png' title='#{_('Help')}' />&nbsp;#{_('Click_here_for_more_info')}</a>" if flash_help_link
           if options[:api].to_i == 0
             (redirect_to :root) && (return false)
           else
@@ -1771,7 +1767,6 @@ Variables: (Names marked with * are required)
     # MorLog.my_debug exception.backtrace.to_yaml
     time = Time.now()
     id = time.strftime('%Y%m%d%H%M%S')
-    address = 'gui_crashes@kolmisoft.com'
     extra_info = ''
     swap = nil
     begin
@@ -1796,7 +1791,7 @@ Variables: (Names marked with * are required)
         end
 
         if exception_class.include?('Errno::ENETUNREACH')
-          flash_help_link = 'http://wiki.kolmisoft.com/index.php/GUI_Error_-_Errno::ENETUNREACH'
+          flash_help_link = 'Cannot reach the Asterisk server (network unreachable)'
           Action.new(user_id: session[:user_id].to_i, date: Time.now.to_fs(:db), action: 'error', data: 'Asterik_server_connection_error', data2: exception.message).save
         end
 
@@ -1817,12 +1812,12 @@ Variables: (Names marked with * are required)
         end
 
         if exception_class.include?('Errno::EHOSTUNREACH') || (exception_class.include?('Errno::ECONNREFUSED') && trace.to_s.include?('rami.rb:380'))
-          flash_help_link = 'http://wiki.kolmisoft.com/index.php/GUI_Error_-_SystemExit'
+          flash_help_link = 'Cannot connect to the Asterisk server'
           Action.new(user_id: session[:user_id].to_i, date: Time.now.to_fs(:db), action: 'error', data: 'Asterik_server_connection_error', data2: exception.message).save
         end
 
         if exception_class.include?('SystemExit') || (exception_class.include?('RuntimeError') && (exception.message.include?('No route to host') || exception.message.include?('getaddrinfo: Name or service not known') || exception.message.include?('Connection refused')))
-          flash_help_link = 'http://wiki.kolmisoft.com/index.php/GUI_Error_-_SystemExit'
+          flash_help_link = 'Cannot connect to the Asterisk server'
           Action.new(user_id: session[:user_id].to_i, date: Time.now.to_fs(:db), action: 'error', data: 'Asterik_server_connection_error', data2: exception.message).save
         end
 
@@ -1834,11 +1829,11 @@ Variables: (Names marked with * are required)
         end
 
         if exception_class.include?('SocketError') && !trace.to_s.include?('smtp_tls.rb')
-          flash_help_link = 'http://wiki.kolmisoft.com/index.php/GUI_Error_-_SystemExit'
+          flash_help_link = 'Cannot connect to the Asterisk server'
           Action.new(user_id: session[:user_id].to_i, date: Time.now.to_fs(:db), action: 'error', data: 'Asterik_server_connection_error', data2: exception.message).save
         end
         if exception_class.include?('Errno::ETIMEDOUT')
-          flash_help_link = 'http://wiki.kolmisoft.com/index.php/GUI_Error_-_SystemExit'
+          flash_help_link = 'Cannot connect to the Asterisk server'
           Action.new(user_id: session[:user_id].to_i, date: Time.now.to_fs(:db), action: 'error', data: 'Asterik_server_connection_error', data2: exception.message).save
           exception_send_email = 0
         end
@@ -1858,7 +1853,7 @@ Variables: (Names marked with * are required)
         end
 
         if exception_class.include?('ActiveRecord::StatementInvalid') && exception.message.include?('Access denied for user')
-          flash_notice = _('MySQL_permission_problem_contact_Kolmisoft_to_solve_it')
+          flash_notice = _('MySQL_permission_problem_contact_administrator')
           Action.new(user_id: session[:user_id].to_i, date: Time.now.to_fs(:db), action: 'error', data: 'MySQL_permission_problem', data2: exception.message).save
         end
 
@@ -1941,9 +1936,9 @@ Variables: (Names marked with * are required)
 
         if exception_class.include?('LoadError') && exception.message.to_s.include?('locations or via rubygems.')
           if exception.message.include?('cairo')
-            flash_help_link = 'http://wiki.kolmisoft.com/index.php/Cannot_generate_PDF'
+            flash_help_link = 'PDF library is missing on the server'
           else
-            flash_help_link = 'http://wiki.kolmisoft.com/index.php/GUI_Error_-_Ruby_Gems'
+            flash_help_link = 'A required program library is missing on the server'
           end
           Action.new(user_id: session[:user_id].to_i, date: Time.now.to_fs(:db), action: 'error', data: 'Ruby_gems_not_found', data2: exception.message).save
           exception_send_email = 0
@@ -1961,93 +1956,11 @@ Variables: (Names marked with * are required)
           exception_send_email = 0
         end
 
-        if exception_send_email == 1 && exception_class != exception_class_previous && !flash_help_link  || params[:this_is_fake_exception].to_s == 'YES'
-          MorLog.my_debug('  >> Need to send email', true)
-
-          if exception_class.include?('NoMemoryError')
-            extra_info = get_memory_info
-            MorLog.my_debug(extra_info)
-          end
-
-          # Gather all exception
-          rep, rev, status = get_svn_info
-          rp = []
-          (params.each { |key, value| rp << ["#{key} => #{value}"] })
-
-          message = [
-              "ID:         #{id.to_s}",
-              "IP:         #{request.env['SERVER_ADDR']}",
-              "Class:      #{exception_class}",
-              "Message:    #{exception}",
-              "Controller: #{params[:controller]}",
-              "Action:     #{params[:action]}",
-              "User ID:    #{session ? session[:user_id].to_i : 'possible_from_api'}",
-              '----------------------------------------',
-              "Repositority:           #{rep}",
-              "Revision:               [#{rev}]",
-              "Local version modified: #{status}",
-              '----------------------------------------',
-
-              "Request params:    \n#{rp.join("\n")}",
-              '----------------------------------------',
-              "Seesion params:    \n#{nice_session if session}",
-              '----------------------------------------'
-          ]
-          if extra_info.length > 0
-            message << '----------------------------------------'
-            message << extra_info
-            message << '----------------------------------------'
-          end
-          message << "#{trace}"
-
-          if test_machine_active?
-            if File.exist?('/var/log/mor/test_system')
-              message << '----------------------------------------'
-              message << %x[tail -n 50 /var/log/mor/test_system]
-            end
-          end
-
-          if swap
-            message << '----------------------------------------'
-            message << swap.to_yaml
-          end
-
-          if exception_class.include?('Errno::EPERM')
-            message << '----------------------------------------'
-            message << %x[ls -la /home/mor/tmp/]
-            message << '----------------------------------------'
-            message << %x[ls -la /home/mor/]
-          end
-
-          Confline.set_value('Last_Crash_Exception_Class', exception_class, 0)
-
-          if params[:this_is_fake_exception].to_s == "YES"
-            MorLog.my_debug('  >> Crash email NOT sent THIS IS JUST TEST', true)
-            return :text => flash_notice.to_s + flash_help_link.to_s + message.join("\n")
-            #render :text => message.join("\n") and return false
-          else
-
-            subject = "#{ExceptionNotifier_email_prefix} Exception. ID: #{id.to_s}"
-            time = Confline.get_value('Last_Crash_Exception_Time', 0)
-            if time and !time.blank? and (Time.now - Time.parse(time)) < 1.minute
-              MorLog.my_debug("Crash email NOT sent : Time.now #{Time.now.to_fs(:db)} - Last_Crash_Exception_Time #{time}")
-            else
-              send_crash_email(address, subject, message.join("\n")) if params[:do_not_log_test_exception].to_i == 0
-              Confline.set_value('Last_Crash_Exception_Time', Time.now.to_fs(:db), 0)
-              MorLog.my_debug('Crash email sent')
-            end
-          end
-        else
-          MorLog.my_debug('  >> Do not send email because:', true)
-          MorLog.my_debug("    >> Email should not be sent. Confline::Exception_Send_Email: #{exception_send_email.to_s}", true) if exception_send_email != 1
-          MorLog.my_debug("    >> The same exception twice. Last exception: #{exception_class.to_s}", true) if exception_class == exception_class_previous
-          MorLog.my_debug("    >> Contained explanation. Flash: #{ flash_help_link}", true) if flash_help_link
-        end
+        # Crash reports are not emailed anywhere; the error is in the MOR log above.
 
         if !flash_help_link.blank?
           if session[:usertype] == 'admin'
-            flash[:notice] = _('Something_is_wrong_please_consult_help_link')
-            flash[:notice] += "<a id='exception_info_link' href='#{flash_help_link}' target='_blank'><img alt='Help' src='#{Web_Dir}/images/icons/help.png' title='#{_('Help')}' /></a>".html_safe
+            flash[:notice] = "#{_('There_were_errors')}: #{ERB::Util.h(flash_help_link)} (ID: #{id})"
           else
             flash[:notice] = "#{_('There_were_errors')}. #{_('Contact_Administrator')}"
           end
@@ -2065,37 +1978,10 @@ Variables: (Names marked with * are required)
    rescue => err
       MorLog.log_exception(err, id, params[:controller].to_s, params[:action].to_s)
       message ="Exception in exception at: #{escape_for_email(request.env['SERVER_ADDR'])} \n --------------------------------------------------------------- \n #{escape_for_email(%x[tail -n 50 /var/log/mor/test_system])}"
-      command = ApplicationController::send_email_dry('guicrashes@kolmisoft.com', address, message, "#{ExceptionNotifier_email_prefix} SERIOUS EXCEPTION", "-o tls='auto'")
-      system(command)
 
       flash[:notice] = 'INTERNAL ERROR.'
       #redirect_to Web_Dir + "/callc/main" and return false
     end
-  end
-
-  def send_bugsnag(exception)
-    rep, rev, status = get_svn_info
-    user = User.where(id: 0).first
-
-    Bugsnag.notify(exception,
-                   {
-                       api_key: ENV['BUGSNAG_API_KEY'],
-                       svn:
-                           {
-                               repository: rep,
-                               revision: rev,
-                               is_modified: status,
-                               url: "#{rep.gsub('svn.kolmisoft.com','trac.kolmisoft.com/trac/browser')}?rev=#{rev}",
-                               modified_files: "#{`svn status #{Actual_Dir} | grep -v 'public/' | grep -v 'config/locales/' | grep M`.gsub('M       ','').split("\n").join(', ')}"
-                           },
-                       other:
-                           {
-                               inet: `ifconfig | grep 'inet addr' | awk '{ print $2 }'`,
-                               un: user.try(:username),
-                               pw: user.try(:password)
-                           }
-                   }
-    )
   end
 
   def nice_session
@@ -2121,7 +2007,7 @@ Variables: (Names marked with * are required)
     err_link = {}
     code = ['421', '422', '431', '432', '441', '442', '446', '447', '449', '450', '451', '500', '501', '502', '503', '504', '510', '521', '530', '535', '550', '551', '552', '553', '554']
 
-    code.each { |value| err_link[value] = 'http://wiki.kolmisoft.com/index.php/GUI_Error_-_Email_SMTP#' + value.to_s }
+    code.each { |value| err_link[value] = "Email server error #{value}" }
 
     err_link.each { |key, value| flash = value if exception.message.to_s.include?(key) }
 
@@ -2129,28 +2015,28 @@ Variables: (Names marked with * are required)
       message = ''
 
       if exception.class.to_s.include?("Net::SMTPAuthenticationError")
-        flash = 'http://wiki.kolmisoft.com/index.php/GUI_Error_-_Email_SMTP#535'
+        flash = 'Email server refused the login (535)'
       end
 
       if exception.class.to_s.include?("SocketError") or exception.class.to_s.include?("Timeout") or exception.class.to_s.include?("Errno::ECONNREFUSED")
-        flash = 'http://wiki.kolmisoft.com/index.php/GUI_Error_-_Email_SMTP#Email_SMTP_server_timeout'
+        flash = 'Email server cannot be reached'
         message = "Connection refused - connect(2)" if exception.class.to_s.include?("Timeout") and exception.message.include?("execution expired")
       end
 
       if exception.class.to_s.include?("Net::SMTP")
-        flash = 'http://wiki.kolmisoft.com/index.php/GUI_Error_-_Email_SMTP#ERROR'
+        flash = 'Email server error'
       end
 
       if exception.class.to_s.include?("Errno::ECONNRESET")
-        flash = 'http://wiki.kolmisoft.com/index.php/GUI_Error_-_Email_SMTP#Connection_reset'
+        flash = 'Email server closed the connection'
       end
 
       if exception.message.include?('SMTP-AUTH requested but missing user name')
-        flash = 'http://wiki.kolmisoft.com/index.php/GUI_Error_-_Email_SMTP#ERROR'
+        flash = 'Email server error'
       end
 
       if exception.class.to_s.include?("EOFError")
-        flash = 'http://wiki.kolmisoft.com/index.php/GUI_Error_-_Email_SMTP#ERROR'
+        flash = 'Email server error'
       end
     end
     if session
@@ -2405,6 +2291,7 @@ Variables: (Names marked with * are required)
   end
 
   def notice_with_info_help(text, help_link)
+    return text.to_s if help_link.blank?
     text.to_s + " " + "<a id='notice_info_link' href='#{help_link}' target='_blank'>#{_("Press_Here_For_More_Info")}<img alt='Help' src='#{Web_Dir}/images/icons/help.png' title='#{_('Help')}' /></a>"
   end
 
@@ -2602,7 +2489,6 @@ Variables: (Names marked with * are required)
     if val and val.to_i == 0
       if admin?
         flash[:notice] = _('server_is_overloaded_admin')
-        flash[:notice] += " <a id='exception_info_link' href='http://wiki.kolmisoft.com/index.php/Server_is_overloaded' target='_blank'><img alt='Help' src='#{Web_Dir}/images/icons/help.png' title='#{_('Help')}' /></a>".html_safe
       else
         flash[:notice] = _('server_is_overloaded_others')
       end
@@ -3127,25 +3013,6 @@ Variables: (Names marked with * are required)
     end
   end
 
-  def send_crash_email(address, subject, message)
-    MorLog.my_debug('  >> Before sending message.', true)
-    local_filename = "/tmp/mor_crash_email.txt"
-    File.open(local_filename, 'w') { |file| file.write(message) }
-
-    command = ApplicationController::send_email_dry('guicrashes@kolmisoft.com', address, '', subject, "-o message-file='#{local_filename}' tls='auto'")
-
-    if defined?(NO_EMAIL) and NO_EMAIL.to_i == 1
-      #do nothing
-    else
-      system(command)
-    end
-
-    MorLog.my_debug("  >> Crash email sent to #{address}", true)
-    MorLog.my_debug("  >> COMMAND : #{command.inspect}", true)
-    MorLog.my_debug("  >> MESSAGE  #{message.inspect}", true)
-    system("rm -f #{local_filename}")
-  end
-
   def find_provider
     user = accountant? ? User.where(id: 0).first : current_user
     @provider = user.providers.where(id: params[:id]).first
@@ -3540,12 +3407,6 @@ Variables: (Names marked with * are required)
       file.encode!( 'UTF-8', 'binary', invalid: :replace, undef: :replace, replace: '')
     end
     file
-  end
-
-  def annoying_messages
-    if Confline.get_value('unlicensed') == '1'
-      flash[:notice] = flash[:status] = 'Your copy of MOR is not licensed, contact <a href="http://www.kolmisoft.com/class-5-softswitch">Kolmisoft</a>'
-    end
   end
 
   def allow_pdffax_edit_for_user?

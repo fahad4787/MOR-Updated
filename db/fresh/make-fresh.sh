@@ -22,7 +22,7 @@ my < db/fresh/build.sql
 echo "3. Checks"
 # Nothing of the old company may be left (names, web address, mail box).
 leaks=$(dump --no-create-info --skip-comments --set-gtid-purged=OFF mor_fresh_build \
-  | grep -aoiE 'teleform|genie|switch\.teleform[a-z.]*|titan\.email' | sort | uniq -c || true)
+  | grep -aoiE 'kolmisoft|teleform|genie|switch\.teleform[a-z.]*|titan\.email' | sort | uniq -c || true)
 [ -z "$leaks" ] || { echo "STOP: old company details found:"; echo "$leaks"; exit 1; }
 # Customer tables must be empty.
 for t in users devices providers dids rates tariffs payments invoices calls voicemail_boxes addresses; do

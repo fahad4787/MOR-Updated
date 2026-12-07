@@ -35,7 +35,7 @@ class MonitoringsController < ApplicationController
       params[key] = params[key].to_i
     end
 
-    session[:ma_setting_options] = params
+    session[:ma_setting_options] = params.to_unsafe_h  # plain copy: Rails 7.2 params hold the request and cannot be saved
 
     if params['default_src_score']
       src_score = Src_new_score.where(value: 'default').first
@@ -120,7 +120,6 @@ class MonitoringsController < ApplicationController
   def blocked_countries
     @page_title = _('Blocked_Countries')
     @page_icon = 'world_delete.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Blocked_Countries'
 
     @countries = BlockedCountries.list
   end
@@ -142,7 +141,6 @@ class MonitoringsController < ApplicationController
   def blocked_numbers
     @page_title = _('Blocked_Numbers')
     @page_icon = 'world_delete.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Blocked_Numbers'
 
     @number_pools = NumberPool.where(owner_id: current_user_id).order(:name).all.collect { |pool| [pool.name, pool.id] }
     @src_list = Confline.get_value('Monitorings_global_src_list').to_s

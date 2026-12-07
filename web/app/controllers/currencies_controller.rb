@@ -7,7 +7,7 @@ class CurrenciesController < ApplicationController
   before_action :check_post_method, only: [:destroy, :create, :update]
   before_action :check_localization, except: [:calculate, :calculate_min_max_notice]
   before_action :authorize, except: [:calculate, :calculate_min_max_notice]
-  before_action :find_currecy, only: [:currencies_change_update_status, :currencies_change_status,
+  before_action :find_currecy, only: [:currencies_change_status,
                                         :currencies_change_default, :edit, :update, :destroy]
 
   def calculate
@@ -71,16 +71,6 @@ class CurrenciesController < ApplicationController
   end
 
 
-  def currencies_change_update_status
-    @currency.curr_update = @currency.curr_update == 1 ? 0 : 1
-    if @currency.save
-      flash[:status] = @currency.curr_update == 1 ? _('Currency_update_enabled') : _('Currency_update_disabled')
-    else
-      flash_errors_for(_('Currency_not_updated'), @currency)
-    end
-    redirect_to action: 'currencies'
-  end
-
   def currencies_change_status
     @currency.active = @currency.active == 1 ? 0 : 1
 
@@ -107,40 +97,6 @@ class CurrenciesController < ApplicationController
       flash[:notice] = _('Error_Please_Try_Again_Later')
     end
     redirect_to action: :change_default
-  end
-
-  def update_currencies_rates
-    updated = true
-    if params[:all].to_i == 1
-      begin
-        Currency.transaction do
-          updated = Currency.update_currency_rates
-        end
-      rescue
-        updated = false
-      end
-    else
-      currency = Currency.where(id: params[:id]).first
-      unless currency
-        flash[:notice] = _('Currency_was_not_found')
-        redirect_back_or_default('/currencies/currencies')
-      end
-
-      updated = currency.update_rate
-    end
-
-    if updated
-      # Update/Create daily currencies
-      daily_currencies = DailyCurrency.where(added: Time.now.strftime('%F')).first || DailyCurrency.new
-      daily_currencies.currencies_update
-      daily_currencies.save
-      flash[:status] = params[:all].to_i == 1 ? _('Currencies_rates_updated') :
-          _('Currency_exchange_rate_successfully_updated')
-    else
-      # In this block 'updated' is either nil or false
-      flash[:notice] = (updated == false ? _('Error_Please_Try_Again_Later') : _('Currency_not_updated_not_authenticated_server'))
-    end
-    redirect_to(action: :currencies)
   end
 
   def edit

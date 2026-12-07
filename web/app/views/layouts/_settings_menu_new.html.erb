@@ -60,9 +60,7 @@
     settings_menu.add(<%= i %>, <%= i-19 %>, '<%= _('Payments_Settings') %>', '<%= Web_Dir %>/functions/settings_payments');
       <% i += 1 %>
 	     <% else %>
-    settings_menu.add(<%= i %>, <%= i-18 %>, '<%= _('Payment_Gateways') %>', 'http://wiki.kolmisoft.com/index.php/Payment_Gateway_Addon','','_blank');
       <% i += 1 %>
-    settings_menu.add(<%= i %>, <%= i-19 %>, '<%= _('Payments_Settings') %>', 'http://wiki.kolmisoft.com/index.php/Payment_Gateway_Addon','','_blank');
       <% i += 1 %>
 
     <% end %>
@@ -71,7 +69,6 @@
 	settings_menu.add(<%= i %>, <%= i-20 %>, '<%= _('Recording') %>', '<%= Web_Dir %>/functions/recordings_settings');
 	 <% i += 1 %>
 	     <% else %>
-	settings_menu.add(<%= i %>, <%= i-20 %>, '<%= _('Recording') %>','http://wiki.kolmisoft.com/index.php/Recordings_Addon','','_blank');
 	  <% i += 1 %>
 	<% end %>
 	settings_menu.add(<%= i %>, <%= i-21 %>, '<%= _('Reseller') %>', '<%= Web_Dir %>/resellers/settings');
@@ -105,7 +102,6 @@
             <% if provider_billing_active? %>
     settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Provider_billing') %>', '<%= Web_Dir %>/providers/billing');
             <% else %>
-    settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Provider_billing') %>', 'http://wiki.kolmisoft.com/index.php/Provider_Billing_Addon','','_blank');
         <% end %>
 		<% i += 1 %>
     settings_menu.add(<%= i %>, <%= i-3 %>, '<%= _('Terminators') %>', '<%= Web_Dir %>/terminators/list');
@@ -172,9 +168,6 @@
     settings_menu.add(<%= i %>, <%= i-30 %>, '<%= _('Rates') %>');
 		<% i += 1 %>
     settings_menu.add(<%= i %>, <%= i-1 %>, '<%= _('Tariffs') %>', '<%= Web_Dir %>/tariffs/list');
-    <% if admin? %>
-    settings_menu.add(1000, <%= i-1 %>, '<%= _('Tariff_Conversion') %>', '<%= Web_Dir %>/tariffs/conversion');
-    <% end %>
         <% i += 1 %>
     settings_menu.add(<%= i %>, <%= i-2 %>, '<%= _('Day_setup') %>', '<%= Web_Dir %>/tariffs/day_setup');
 		<% i += 1 %>

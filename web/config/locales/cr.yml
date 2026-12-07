@@ -2245,7 +2245,6 @@ cr:
     Must_set_either_ip_auth_either_dynamic_host: "Mora se postaviti IP Auth. ili dynamic host"
     Must_specify_host_if_ip_authentication_and_not_dynamic: "Morate navesti valjano Host ime u slučaju da se koristi Dinamička i IP autentifikacija"
     Must_specify_host_if_ip_authentication_enabled: "Morate odrediti odgovorajuće ime Hosta u slučaju kada je IP autentičnost u uporabi"
-    MySQL_permission_problem_contact_Kolmisoft_to_solve_it: "MySQL problem dopuštenja. Kontaktirajte vendora za rješenje."
     Mysql_On_Remote_Server: "MySQL se nalazi na udaljenom Serveru"
     NO_ANSWER: "NEODGOVORENO"
     NO_ANSWER: "NEODGOVORENO"
@@ -2535,7 +2534,6 @@ cr:
     PayPal_Min_Amount: "PayPal minimalni iznos"
     PayPal_Test: "PayPal TEST"
     PayPal_User_Pays_Transfer_Fee: "PayPal korisnik plaća proviziju"
-    PayPal_Warning: 'PayPal nije siguran za korištenje! Za više detalja kliknite na <a href="http://wiki.kolmisoft.com/index.php/PayPal#WARNING" target="_blank">link</a>'
     Pay_sms_receiver: "Pay SMS prijemnik"
     Payment_Confirmation: "Potvrda uplate"
     Payment_Details: "Detalji plaćanja"

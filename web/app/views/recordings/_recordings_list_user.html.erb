@@ -1,0 +1,148 @@
+<% if total_pages > 1 %>
+<%= page_select_header(options[:page], total_pages, options) %>
+<br>
+<% end %>
+
+<% if size > 0 %>
+  <%= form_tag action: :recordings_checkboxes do %>
+    <table width="100%" class="maintable">
+      <tr>
+        <th align="center" rowspan="2"><%= check_box_tag('CheckAll', 0, false, onchange: 'toggleCheckBoxes(this);') %></th>
+        <th align="center" rowspan="2"><%= _('Date') %></th>
+        <th align="left" rowspan="2"><%= _('Comment') %></th>
+        <th align="center" rowspan="2"><%= _('Duration') %></th>
+        <th align="center" colspan="3"><%= _('Source') %></th>
+        <th align="center" colspan="3"><%= _('Destination') %></th>
+        <th align="center" rowspan="2"><%= _('Play') %></th>
+        <th align="center" rowspan="2"><%= _('Download') %></th>
+        <th align="center" rowspan="2"><%= _('Edit') %></th>
+        <% if recordings_delete %>
+          <th align="center" rowspan="2"><%= _('Delete') %></th>
+        <% end %>
+      </tr>
+      <tr>
+       <th align="left"><%=  _('Number') %></th>
+            <th align="left"><%= _('Extension') %></th>
+            <th align="left"><%=  _('Username') %></th>
+            <th align="left"><%= _('Number') %></th>
+            <th align="left"><%= _('Extension') %></th>
+            <th align="left"><%= _('Username') %></th>
+      </tr>
+      <% recordings.each_with_index { |recording, i| %>
+          <tr class="row<%= (i % 2 + 1).to_s %> <%= recording.played == 1 ? 'rec-played' : '' %>">
+          <td id="rec_checkbox_<%= recording.id %>" align="center" <%= check_recording_file(recording) %>><%= check_box_tag 'recording_ids[]', recording.id, false, onchange: 'setCheckboxState();' %></td>
+            <td id="calldate_<%= recording.id %>" align="center"><%= nice_date_time(recording.datetime) %></td>
+            <td id="comment_<%= recording.id %>" align="left"><%= h(session[:usertype] == 'user' ? recording.user_comment : recording.comment) %></td>
+            <td id="billsec_<%= recording.id %>" align="center"><%= nice_time(recording.real_billsec) if recording.real_call_id.to_i != 0 %></td>
+            <td id="recording_<%= recording.id %>" align="left"><%= recording.call_src.to_s %></td>
+            <td id="rec_src_ext<%= recording.id %>" align="left"><%= recording.src_extension.to_s if recording.src_userid.to_i > 0 %></td>
+            <td id="rec_src_us<%= recording.id %>" align="left"><%= recording.src_username.to_s if recording.src_userid.to_i > 0 %></td>
+             <td id="rec_dst_num_<%= recording.id %>" align="left"><%= hide_dst_for_user(current_user, "gui", recording.call_dst.to_s) %></td>
+            <td id="rec_dst_ext<%= recording.id %>" align="left"><%= hide_dst_for_user(current_user, "gui",recording.dst_extension.to_s) if recording.dst_userid.to_i > 0 %></td>
+            <td id="rec_dst_us<%= recording.id %>" align="left"><%= hide_dst_for_user(current_user, "gui",recording.dst_username.to_s) if recording.dst_userid.to_i > 0 %></td>
+
+            <% if recording.file_present? && (recording.real_billsec.to_f > 0.0 || show_recordings_with_zero_billsec) %>
+                <td id="play_<%= recording.id %>" align="center">
+                  <div id="play_div" style="display: none;" >
+                    <%= link_to(b_play, { action: :play_recording, id: recording.id }, onclick: 'markAsPlayed(this);return false;') %>
+                  </div>
+                  <div id='spinner3' <%= tooltip(_('Preparing'), _('Asterisk_and_GUI_synchronize_recordings_every_15_minutes')) %>> <%= image_tag("indicator.gif", :border => 0) %> </div>
+                </td>
+                <td id="failed_<%= recording.id %>" style="display: none;" align="center"; colspan=2> <div id='failed' ><%=  b_exclamation + _('Recording_file_was_not_found_locally') %></div></td>
+                <td id="download_<%= recording.id %>" align="center">
+                <div id="download_div" style="display: none;" >
+                  <% if recording.local.to_i == 1 %>
+                    <%= link_to(b_download, action: :get_recording, rec: recording.id) %>
+                  <% else %>
+                    <%= link_to(b_download, remote_server_path.to_s + recording.mp3) %>
+                  <% end %>
+                </div>
+                <div id='spinner3' <%= tooltip(_('Preparing'), _('Asterisk_and_GUI_synchronize_recordings_every_15_minutes')) %>> <%= image_tag("indicator.gif", :border => 0) %> </div>
+                </td>
+
+            <% else %>
+                <td id="fail_<%= recording.id %>" align="center" colspan=2>
+                  <%= b_exclamation + _("Recording_failed") if recording.size.to_i == 0 || recording.real_billsec.to_f == 0.0 %>
+                  &nbsp;&nbsp;
+                  <% if recording.disposition.to_s != 'ANSWERED' %>
+                      <%= _('Call_status') %>: <%= recording.disposition %>
+                  <% end %>
+                </td>
+            <% end %>
+            <td id="rec_edit_<%= recording.id %>" align="center"><%= link_to(b_edit, { action: :edit_recording, id: recording.id }, id: "rec_edit_link_#{recording.id}") %></td>
+            <% if recordings_delete %>
+              <td id="delete_<%= recording.id %>" align="center"><%= link_to b_delete, {action: :destroy, id: recording.id}, data: {confirm: _('are_you_sure')}, method: 'post' %></td>
+            <% end %>
+          </tr>
+      <% } %>
+    </table>
+    </br>
+    <%= submit_tag _('Delete_Selected'), onclick: "return confirm('#{_('Are_you_sure')}');", disable_with: _('Processing..')  if recordings_delete %>
+    <%= submit_tag _('Download_Selected'), disable_with: _('Processing..') %>
+  <% end %>
+<% else %>
+  <%= _('No_Recordings') %>
+<% end %>
+<br>
+<%= page_select_header(options[:page], total_pages, options) %>
+<br>
+
+<script type="text/javascript">
+    function toggleCheckBoxes(defItem) {
+        items = $$('#recording_ids_');
+        items.each(function(item) {
+            item.checked = defItem.checked;
+        });
+    }
+
+    function setCheckboxState() {
+        $('CheckAll').checked = false;
+    }
+    function markAsPlayed(rec) {
+      // Show player in a new window
+      window.open(rec.href, 'new_window', 'height = 200, width = 400');
+      // Add the color class to a parent row
+      jQuery(rec).parent().parent().parent().addClass('rec-played');
+    }
+     function reCheck(data){
+       data.forEach(function(item, i){
+        if(item.action == 'failed')
+        {
+          jQuery('#download_' + item.id).hide();
+          jQuery('#play_' + item.id).hide();
+          jQuery('#failed_' + item.id).show();
+        }
+        else if (item.action == 'view')
+        {
+          jQuery('#download_' + item.id).show();
+          jQuery('#play_' + item.id).show();
+          jQuery('#failed_' + item.id).hide();
+          jQuery('#play_' + item.id).children('#play_div').show();
+          jQuery('#play_' + item.id).children('#spinner3').hide();
+          jQuery('#download_' + item.id).children('#download_div').show();
+          jQuery('#download_' + item.id).children('#spinner3').hide();
+        }
+
+       })
+
+    }
+    function getDataFromAjax ()
+     {
+      jQuery.ajax({
+       type: "POST",
+       url: "<%= Web_Dir %>/recordings/check_play_download",
+       data: {"id" : <%= recordings.map { |e| e.id } %>},
+       dataType: "json",
+       beforeSend: function (xhr) {
+          // Security concerns
+          xhr.setRequestHeader("X-CSRF-Token", jQuery("meta[name='csrf-token']").attr("content"));
+        },
+        success: function(data, status, xhrs) {
+          reCheck(data.data);
+        }
+      });
+
+   }
+   getDataFromAjax();
+  new PeriodicalExecuter(getDataFromAjax , 30);
+</script>

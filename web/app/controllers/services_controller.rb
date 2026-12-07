@@ -53,7 +53,6 @@ class ServicesController < ApplicationController
 
   def list
     @page_title = _('Services')
-    @help_link  = 'http://wiki.kolmisoft.com/index.php/Services'
 
     @options = session[:services_list_options] || {}
 
@@ -267,8 +266,6 @@ class ServicesController < ApplicationController
   # =============== Subscriptions groups =================
   def subscriptions
     @page_title, @page_icon = _('Subscriptions'), 'layers.png'
-    @help_link =
-      'http://wiki.kolmisoft.com/index.php/Subscriptions'
     @options = session[:subscriptions_list] || {}
 
     change_date
@@ -412,7 +409,6 @@ class ServicesController < ApplicationController
   def subscription_new
     @page_title = _('New_subscription')
     @page_icon = 'add.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Subscriptions'
     @until_canceled = 1
 
     if @user.try(:is_accountant?)
@@ -452,7 +448,6 @@ class ServicesController < ApplicationController
   def subscription_edit
     @page_title = _('Edit')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Subscriptions'
 
     # form cache
     session[:subscription_edit].try(:each) do |key, val|

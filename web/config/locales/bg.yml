@@ -231,7 +231,7 @@ bg:
     Authorization_by_PIN: "Authorization by PIN"
     Authorization_by_pin_dialplan: "Authorization by PIN Dial Plan"
     Auto_Dialer: "Автоматично избиране"
-    Auto_assign_destinations_to_dg_warning: "This step is dangerous! Make sure you know what you are doing.<br><br>As system can NOT always guess correctly which Destination belongs to which Destination Group, it is great risk that some Destinations will not be assigned correctly.<br><br>There is no real correct way to assign Destinations to Destination Groups. All depends on situation.<br><br> Incorrect assignment can lead to billing errors. <br><br>More info: http://wiki.kolmisoft.com/index.php/Integrity_Check"
+    Auto_assign_destinations_to_dg_warning: "This step is dangerous! Make sure you know what you are doing.<br><br>As system can NOT always guess correctly which Destination belongs to which Destination Group, it is great risk that some Destinations will not be assigned correctly.<br><br>There is no real correct way to assign Destinations to Destination Groups. All depends on situation.<br><br> Incorrect assignment can lead to billing errors. "
     Automatic_Number_Identification: "Automatic Number Identification"
     Available_variables: "Available variables"
     Average_call_duration: "Average call duration"

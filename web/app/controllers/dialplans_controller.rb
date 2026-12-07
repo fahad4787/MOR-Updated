@@ -58,7 +58,6 @@ class DialplansController < ApplicationController
   def edit
     @page_title = _('Dial_Plan_edit')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Calling_Card_Dial_Plan'
 
     check_pbx_addon(@dp.dptype)
 #    @cbdids = Did.find_by_sql("SELECT dids.* FROM dids JOIN dialplans ON (dids.dialplan_id = dialplans.id) WHERE dialplans.dptype != 'callback' AND reseller_id = #{current_user.id}")
@@ -72,12 +71,10 @@ class DialplansController < ApplicationController
                  ' OR ivrs_users.user_id = ?', corrected_user_id, current_user_id)
                  .order('name ASC').uniq
       @timeperiods = corrected_current_user.ivr_timeperiods.order('name ASC').all
-      @help_link = 'http://wiki.kolmisoft.com/index.php/IVR_system'
     end
 
     if @dp.dptype == 'callback'
       @free_dids = Did.where(['status = "free" AND reseller_id = ?', current_user.id]).order('did ASC')
-      @help_link = 'http://wiki.kolmisoft.com/index.php/Callback'
       @initial_device = Device.where(id: @dp.data3.to_i).first
       @initial_device_user = User.where(id: @initial_device.try(:user_id)).first
     end

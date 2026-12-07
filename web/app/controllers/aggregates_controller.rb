@@ -96,7 +96,6 @@ class AggregatesController < ApplicationController
 
   def agg_page_setup
     @page_title = _('calls_aggregate')
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Aggregate'
     @show_currency_selector = 1
     @clean = params[:clean].to_i == 1
     @options = session[:aggregate_options] ||= {}

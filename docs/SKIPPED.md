@@ -30,3 +30,15 @@ still open; only the call handling behind them is not built:
 
 The menus for these are not ported. To bring one back: trace it in the old system with the
 `mor-trace` skill, then add it as a normal step in `docs/PLAN.md`.
+
+Removed on 2026-12-07 (owner: the product must not depend on Kolmisoft or the old project). These were
+services of the old vendor, Kolmisoft, that only work with a Kolmisoft licence:
+
+| Feature | Why removed |
+|---|---|
+| Tariff conversion (Tariffs → Conversion) | Paid Kolmisoft service. Rates are imported from the provider's file instead. |
+| Automatic currency rates | Asked Kolmisoft's server every day (failed on the old server too). Rates are typed in by hand; only USD is in use. |
+| Crash reports by email and Bugsnag | Sent every web app crash to Kolmisoft. Crashes stay in our own log. |
+| "?" help links and "Manual" link | Pointed to Kolmisoft's online manual (about 160 links). Error messages now say the reason in plain words. |
+| Licence messages | "Contact Kolmisoft" notices and the old engine's licence hang-up reason (205). The new engine has no licence. |
+| Kolmisoft voice prompts for feature codes | Replaced with Asterisk's own free prompts ("call forwarding activated / de-activated", "goodbye"). |

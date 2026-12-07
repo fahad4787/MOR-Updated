@@ -719,7 +719,7 @@ class Device < ActiveRecord::Base
     dv_name = name if dv_name.blank?
     serverid = server_id if serverid.blank?
     err= []
-    # clean Realtime mess http://trac.kolmisoft.com/trac/ticket/5092
+    # clean Realtime mess
     server = Server.where(id: serverid).first
     begin
       server.prune_peer(dv_name, reload, sip, iax2, self.id) if server
@@ -817,11 +817,6 @@ class Device < ActiveRecord::Base
         end
       end
 
-      message << " <a id='exception_info_link' href='http://wiki."\
-              "kolmisoft.com/index.php/Authentication' target='_blank'><"\
-              "img alt='Help' src='#{Web_Dir}/images/icons/help.png'"\
-              "title='#{_('Help')}' /></a>"
-
       errors.add(:username, message)
 
       return false
@@ -838,10 +833,7 @@ class Device < ActiveRecord::Base
 
   def ip_must_be_unique_on_save
     idi = self.id
-    help_link = "<a id='exception_info_link' href='http://wiki."\
-              "kolmisoft.com/index.php/Authentication' target='_blank'><"\
-              "img alt='Help' src='#{Web_Dir}/images/icons/help.png'"\
-              "title='#{_('Help')}' /></a>"
+    help_link = ''
     message = if admin?
                 "#{_('IP_Port_combination_used_by')} #{_('User')}: "
               else
@@ -1604,10 +1596,6 @@ class Device < ActiveRecord::Base
             else
               message << "#{_('Device_ip_used_by_other_user')}."
             end
-            message << " <a id='exception_info_link' href='http://wiki."\
-              "kolmisoft.com/index.php/Authentication' target='_blank'><"\
-              "img alt='Help' src='#{Web_Dir}/images/icons/help.png'"\
-              "title='#{_('Help')}' /></a>"
 
             device.errors.add(
               :ip_authentication_error,

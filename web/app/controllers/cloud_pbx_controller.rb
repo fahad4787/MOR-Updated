@@ -16,7 +16,6 @@ class CloudPbxController < ApplicationController
   def pbx_servers_list
     @page_title = _('PBX_Servers')
     @page_icon = 'server.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Multi_Server_support'
     @pbx_servers = Server.where(server_type: :pbx)
   end
 
@@ -33,7 +32,6 @@ class CloudPbxController < ApplicationController
   def pbx_servers_edit
     @page_title = _('PBX_Server_edit')
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Multi_Server_support'
   end
 
   def pbx_server_update
@@ -56,7 +54,6 @@ class CloudPbxController < ApplicationController
   def acl
     @page_title = _('ACL')
     @page_icon = 'details.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Configure_SSH_connection_between_servers'
     @acl_summary = acl_summary.split("\n")
     @server_id = @server.id
   end
@@ -129,7 +126,6 @@ class CloudPbxController < ApplicationController
         MorLog.my_debug "error: #{error.message}"
         result = 'error'
         flash[:notice] = _('Something_is_wrong_please_consult_help_link')
-        flash[:notice] += "<a id='exception_info_link' href='http://wiki.kolmisoft.com/index.php/Configure_SSH_connection_between_servers' target='_blank'><img alt='Help' src='#{Web_Dir}/images/icons/help.png' title='#{_('Help')}' /></a>".html_safe
       end
     end
     result.to_s

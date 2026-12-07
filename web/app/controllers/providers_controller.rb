@@ -44,9 +44,11 @@ class ProvidersController < ApplicationController
     user = accountant? ? User.where(id: 0).first : current_user
     params[:real_current_user] = current_user
     @options, @total_pages, @providers, @provider_used_by_resellers, @servers, @search, @provtypes, @admin_providers, @n_class = Provider.list(params, session, user)
+    # the user record cannot be stored in the session (whole session was not saved: "can't dump IO")
+    params.delete(:real_current_user)
 
     session[:providers_list_options] = @options
-    session[:back] = params
+    session[:back] = params.to_unsafe_h  # plain copy: Rails 7.2 params hold the request and cannot be saved
 
     @unhide_providers_test_icon = (Confline.get_value('unhide_providers_test_icon').to_i == 1)
 
@@ -177,7 +179,6 @@ class ProvidersController < ApplicationController
   def edit
     @page_title = _('Provider_edit') + ': ' + @provider.name
     @page_icon = 'edit.png'
-    @help_link = 'http://wiki.kolmisoft.com/index.php/Providers#General'
 
     @device, @is_common_use_used, @serverproviders, @locations,
         @tariffs, @video_codecs, @audio_codecs, @curr,
@@ -630,7 +631,6 @@ class ProvidersController < ApplicationController
   def provider_rules
     @page_title = _('Provider_rules')
     @page_icon = 'page_white_gear.png'
-    @help_link = "http://wiki.kolmisoft.com/index.php/Provider_Rules"
     @rules = @provider.providerrules
     @rules_dst = Providerrule.where(provider_id: @provider.id, pr_type: 'dst').all
     @rules_src = Providerrule.where(provider_id: @provider.id, pr_type: 'src').all
@@ -785,7 +785,7 @@ class ProvidersController < ApplicationController
     @curr, @options, @total_pages, @providers, @n_class = Provider.billing(current_user, params, session)
 
     session[:providers_list_options] = @options
-    session[:back] = params
+    session[:back] = params.to_unsafe_h  # plain copy: Rails 7.2 params hold the request and cannot be saved
 
     store_location
   end

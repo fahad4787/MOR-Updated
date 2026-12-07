@@ -63,46 +63,11 @@ module AWS
         system("rm -rf #{dmp}")
       end
 
-      # Returns locally found Aurora DB configuration if present.
-      #   Otherwise downloads a new one from CRM and stores locally.
-      #   Retruns nil on failure.
+      # Aurora DB configuration entered in settings (AWS_DB_*), or nil. The old system could also
+      # download it from its vendor; that is not used.
       def config
         cfg = current_conf
-        return cfg if cfg && active?(cfg)
-
-        # mor-next: the cloud call archive is a Kolmisoft-hosted service this server never used (no
-        # AWS_DB_* settings in the old data). Asking Kolmisoft's CRM for credentials made the Old calls
-        # page wait 60 s for a timeout, so only ask when AWS_DB_Host_read has been set by hand.
-        return if Confline.get_value('AWS_DB_Host_read').blank?
-        return unless query_crm?
-        Confline.set_value('AWS_DB_creds_last_check', Time.now.strftime('%Y-%m-%d %H:%M:%S'))
-
-        begin
-          rsp = Net::HTTP.get_response(URI('https://support.kolmisoft.com/api/aws_aurora_credentials'))
-        rescue => error
-          MorLog.my_debug("AWS Aurora config sync error when requesting data from CRM:\n#{error}")
-          return
-        end
-        return unless Net::HTTPSuccess
-
-        cfg = JSON.parse(rsp.body).symbolize_keys
-        return if cfg[:error_message]
-
-        # Defensive check against no config
-        return if cfg.slice(:host, :write_host, :port, :username, :password, :database).size != 6
-        return if cfg.values.any?(&:blank?)
-
-        Confline.set_aurora_confs(cfg.merge(adapter: 'mysql2'))
-      rescue JSON::JSONError
-        nil
-      end
-
-      # Checks if cooldown time between CRM checks has passed. It is 30 min.
-      def query_crm?
-        curr_time = Time.now
-        last_sync = Time.parse(Confline.get_value('AWS_DB_creds_last_check')) rescue 0
-        cool_down = (Confline.get('AWS_DB_creds_check_cooldown').try(:value) || 30).to_i * 60
-        curr_time.to_i - last_sync.to_i >= cool_down
+        cfg if cfg && active?(cfg)
       end
 
       # Configuration for a remote Aurora DB found locally

@@ -28,6 +28,7 @@ UPDATE users SET password = SHA1('$(sq "$ADMIN_PASSWORD")') WHERE id = 0 AND use
 UPDATE conflines SET value = '$(sq "$COMPANY")' WHERE name = 'Company' AND owner_id = 0;
 UPDATE conflines SET value = '$(sq "$PRODUCT")' WHERE name = 'Admin_Browser_Title' AND owner_id = 0;
 UPDATE conflines SET value = ' by $(sq "$COMPANY")' WHERE name = 'Copyright_Title' AND owner_id = 0;
+UPDATE conflines SET value = '$(sq "$PRODUCT")' WHERE name = 'Version' AND owner_id = 0;
 UPDATE conflines SET value = '$(sq "$AMI_SECRET")' WHERE name = 'AMI_Secret' AND owner_id = 0;
 UPDATE servers SET ami_secret = '$(sq "$AMI_SECRET")' WHERE id = 1;
 UPDATE conflines SET value = '$(sq "${SIP_PUBLIC_ADDRESS:-127.0.0.1}")' WHERE name = 'Asterisk_Server_IP' AND owner_id = 0;
