@@ -1,0 +1,46 @@
+#!/bin/bash
+# Mail program for voicemail emails (voicemail.conf mailcmd). Asterisk pipes a whole email to it,
+# like "sendmail -t" on the old server. Same rules as the web app's bin/sendEmail:
+#   MOR_MAIL_MODE=file (default) - saved in MOR_MAIL_DIR as a .eml file, nothing sent
+#                 test           - sent only when every recipient is in MOR_MAIL_TEST_TO, else saved
+#                 smtp           - sent (live server)
+# Sending uses msmtp with the account from .env: MOR_SMTP_SERVER, MOR_SMTP_PORT (587 STARTTLS or
+# 465 TLS), MOR_SMTP_LOGIN, MOR_SMTP_PASSWORD, MOR_SMTP_FROM.
+set -u
+dir=${MOR_MAIL_DIR:-/var/spool/mor-mail}
+msg=$(mktemp) || exit 1
+trap 'rm -f "$msg"' EXIT
+cat >"$msg"
+
+# Recipients: To, Cc, Bcc headers (header lines and their continuation lines, until the blank line).
+rcpts=$(awk '/^\r?$/{exit} /^[^ \t]/{h=tolower($0)} h ~ /^(to|cc|bcc):/{print}' "$msg" \
+  | sed -E 's/^(to|cc|bcc)://I' | grep -oE '[A-Za-z0-9._%+=-]+@[A-Za-z0-9.-]+' | tr 'A-Z' 'a-z' | sort -u)
+
+mode=${MOR_MAIL_MODE:-file}
+if [ "$mode" = test ]; then
+  mode=file
+  if [ -n "$rcpts" ] && [ -n "${MOR_MAIL_TEST_TO:-}" ]; then
+    mode=smtp
+    allowed=$(printf '%s' "$MOR_MAIL_TEST_TO" | tr ',' '\n' | tr -d ' ' | tr 'A-Z' 'a-z')
+    for r in $rcpts; do printf '%s\n' "$allowed" | grep -qxF "$r" || mode=file; done
+  fi
+fi
+
+if [ "$mode" != smtp ] || [ -z "$rcpts" ]; then
+  mkdir -p "$dir" && f="$dir/$(date +%Y%m%d-%H%M%S)-voicemail-$$.eml" && cp "$msg" "$f" \
+    && echo "mor-sendmail: saved to $f (MOR_MAIL_MODE=${MOR_MAIL_MODE:-file})" >&2
+  exit $?
+fi
+
+tls=on starttls=on
+[ "${MOR_SMTP_PORT:-587}" = 465 ] && starttls=off
+# shellcheck disable=SC2086
+# Not "exec": the trap must still delete the temporary copy. msmtp's log line (smtpstatus=250 = sent)
+# goes to the Asterisk container log.
+msmtp --host="${MOR_SMTP_SERVER:?}" --port="${MOR_SMTP_PORT:-587}" --tls=$tls --tls-starttls=$starttls \
+  --tls-trust-file=/etc/ssl/certs/ca-certificates.crt --auth=on --user="${MOR_SMTP_LOGIN:?}" \
+  --passwordeval='printenv MOR_SMTP_PASSWORD' --from="${MOR_SMTP_FROM:-$MOR_SMTP_LOGIN}" \
+  --syslog=off --logfile=- $rcpts <"$msg" >&2
+rc=$?
+[ $rc -eq 0 ] || echo "mor-sendmail: sending failed (msmtp exit $rc)" >&2
+exit $rc

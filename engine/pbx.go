@@ -271,6 +271,9 @@ func (e *engine) syncPBX() {
 	}
 }
 
+// vmEmailBody: the old server's voicemail email text up to the signature (\n = new line for Asterisk).
+const vmEmailBody = `Dear ${VM_NAME},\n\nYou have received a new voicemail message:\n\nDate/Time: ${VM_DATE}\nFrom: ${VM_CALLERID}\nDuration: ${VM_DUR}\nMailbox: ${VM_MAILBOX}\nMessage Number: ${VM_MSGNUM}\n\nTo listen to this message, please dial *97 from your phone or log in to your voicemail portal.\n\nThank you,\n`
+
 // writeVoicemailGeneral: the sender of voicemail emails, from settings (VOICEMAIL_FROM_EMAIL,
 // VOICEMAIL_FROM_NAME). Included in the [general] section of asterisk/voicemail.conf.
 func (e *engine) writeVoicemailGeneral() error {
@@ -281,6 +284,8 @@ func (e *engine) writeVoicemailGeneral() error {
 	}
 	if v := confValue(os.Getenv("VOICEMAIL_FROM_NAME")); v != "" {
 		fmt.Fprintf(&b, "fromstring=%s\n", v)
+		// Email text of the old server (voicemail.conf emailbody), signed with the sender name.
+		fmt.Fprintf(&b, "emailbody=%s%s\n", vmEmailBody, strings.ReplaceAll(v, "$", ""))
 	}
 	path := filepath.Join(filepath.Dir(e.pjsipPath), "voicemail_general.conf")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

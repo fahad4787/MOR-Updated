@@ -21,6 +21,7 @@ Status: ✅ done · 🔵 in progress · ⏳ to do · 👤 owner to get or decide
 | 6 | Crash reports that went to Kolmisoft | 👤 | Recommended: keep off, or send to our own address |
 | 7 | Who looks after the server after go-live (updates, monitoring, alerts) | 👤 | |
 | 8 | IP place lookup and currency rates (old Kolmisoft / ip-adress.com) | 👤 | Only USD is in use; see `docs/JOBS.md` "Before going live" |
+| 13 | Name on voicemail emails (sender name and the signature under the email text) | 👤 | Now the test name "Voicemail Service"; the old server used the Teleform Genie name. Set `VOICEMAIL_FROM_NAME` (and `VOICEMAIL_FROM_EMAIL`, the sending address from item 1) in `.env`. Added 2026-12-07 |
 
 ## Checks before go-live
 
@@ -33,7 +34,7 @@ Status: ✅ done · 🔵 in progress · ⏳ to do · 👤 owner to get or decide
 
 ## Settings to switch on at go-live (no work, only settings)
 
-`MOR_MAIL_MODE=smtp` (and a new SMTP password), `ARCHIVE_OLD_CALLS=on`, `LOADSTATS_DELETE` on,
+`MOR_MAIL_MODE=smtp` (and a new SMTP password), `VOICEMAIL_FROM_EMAIL` / `VOICEMAIL_FROM_NAME` (sender and signature of voicemail emails; now a test name), `ARCHIVE_OLD_CALLS=on`, `LOADSTATS_DELETE` on,
 `SIP_PUBLIC_ADDRESS`, `SIP_LOCAL_NETS`, `RTP_PORTS`, web app in production mode behind HTTPS,
 strong admin passwords, firewall on. Details: `docs/JOBS.md`, `docs/ENGINE.md`.
 

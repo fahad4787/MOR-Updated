@@ -169,6 +169,16 @@ services:
       # Asterisk 24 looks for "mor/ivr_voices/x" in en/mor/ivr_voices/ (1.8 also tried mor/ivr_voices/en/)
       - ./asterisk/sounds/mor/ivr_voices/en:/var/lib/asterisk/sounds/en/mor/ivr_voices:ro
       - voicemail:/var/spool/asterisk/voicemail                 # voicemail messages and greetings
+      - ./web/tmp/mail:/var/spool/mor-mail                      # voicemail emails not sent (file / test mode)
+    environment:
+      # Voicemail emails (docker/asterisk/mor-sendmail): same mode and account as the web app's emails.
+      MOR_MAIL_MODE: ${MOR_MAIL_MODE:-file}
+      MOR_MAIL_TEST_TO: ${MOR_MAIL_TEST_TO:-}
+      MOR_SMTP_SERVER: ${MOR_SMTP_SERVER:-}
+      MOR_SMTP_PORT: ${MOR_SMTP_PORT:-587}
+      MOR_SMTP_LOGIN: ${MOR_SMTP_LOGIN:-}
+      MOR_SMTP_FROM: ${MOR_SMTP_FROM:-}
+      MOR_SMTP_PASSWORD: ${MOR_SMTP_PASSWORD:-}
     ports:
       - "127.0.0.1:5060:5060/udp"                 # SIP, for a softphone on this Mac
       - "127.0.0.1:10000-10099:10000-10099/udp"   # RTP (call audio)

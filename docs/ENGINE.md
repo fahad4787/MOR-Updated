@@ -144,6 +144,16 @@ Provider failures and hang-ups: `scripts/test-failover.sh [failover|nofailover|n
 - **Feature codes** (`engine/pbx.go`): `*72/*73` forward all calls on/off, `*52/*53` forward on no
   answer / failure, `*90/*91` forward on busy, `*97` own voicemail, `*89` any voicemail box.
   Same rows and prompts as the old `mor_feature_codes` helper; "off" deletes the rows.
+- **Voicemail by email** (2026-12-07): a new message is emailed with the recording attached (old
+  `attach=yes`) to the box's email address, with the old server's email text, signed with
+  `VOICEMAIL_FROM_NAME`; sender `VOICEMAIL_FROM_EMAIL`. Asterisk hands the email to
+  `docker/asterisk/mor-sendmail` (msmtp), which uses the same account (`MOR_SMTP_*` in `.env`) and
+  the same `MOR_MAIL_MODE` as the web app: `file` saves it in `web/tmp/mail`, `test` sends only to
+  `MOR_MAIL_TEST_TO`, `smtp` sends. Each send is logged in the Asterisk container log
+  (`smtpstatus=250` = accepted). 230 of the 257 boxes have an email address.
+  Checked: a voicemail to test box 900001 (Gmail) arrived via Gmail (250 OK, 100 KB with the
+  recording); a voicemail to 900003 (other address) and a mixed Gmail + customer email were saved
+  as files; a failed send is logged and leaves no temporary file.
 
 ## Deliberate differences from the old system
 
@@ -161,7 +171,6 @@ Provider failures and hang-ups: `scripts/test-failover.sh [failover|nofailover|n
 | Old "70 s for ringing" safety cut on the time limit (not needed: the new limit starts at answer) | — |
 | Connection fee in the loss-call check (only per-minute rates are compared) | After the prototype |
 | IVR menus, queues, "quick forward DIDs": not used on the old server (1 IVR attached to nothing, 0 queues, 1 quick forward on an inactive DID) | Skipped by the owner, 2026-12-05 (`docs/SKIPPED.md`) |
-| Voicemail by email: needs a mail program in the Asterisk container and `VOICEMAIL_FROM_EMAIL` / name settings | At go-live |
 | LCR order by percent (load sharing; no LCR uses it), source-number provider rules | After the prototype |
 | Calls-per-second limits (per-user and per-phone call limits are done) | Later; the load test (2026-12-04) showed the switch itself handles 100 calls/s |
 | G.729 codec (needs a licence-free codec module) | After the prototype |

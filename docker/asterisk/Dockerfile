@@ -38,9 +38,12 @@ RUN apt-get update -qq && apt-get install -y --no-install-recommends \
       ca-certificates libedit2 libjansson4 libxml2 libsqlite3-0 libuuid1 libssl3t64 libcurl4t64 \
       libsrtp2-1 libspeex1 libspeexdsp1 libogg0 libvorbis0a libvorbisenc2 libvorbisfile3 libopus0 \
       libgsm1 libunbound8 libspandsp2t64 libtiff6 libodbc2 sngrep \
+      msmtp \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --home /var/lib/asterisk --shell /usr/sbin/nologin asterisk
 COPY --from=build /staging/ /
+# Mail program for voicemail emails (voicemail.conf mailcmd), with the same safety modes as the web app.
+COPY mor-sendmail /usr/local/bin/mor-sendmail
 # Sample configs stay in /etc/asterisk-samples for reference; the real config is mounted from ./asterisk.
 RUN mv /etc/asterisk /etc/asterisk-samples && mkdir -p /etc/asterisk \
  && mkdir -p /var/run/asterisk /var/log/asterisk /var/spool/asterisk /var/lib/asterisk \

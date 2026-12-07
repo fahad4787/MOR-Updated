@@ -425,3 +425,11 @@
   - Safe test mode on this Mac (`MOR_MAIL_MODE=test`): emails go out only when every recipient is the
     Gmail itself; anything to a customer is saved as a file. Checked both ways.
   - Gmail App password in `.env`; a real test email went out through smtp.gmail.com and arrived in the inbox (not spam), checked by the owner.
+- 2026-12-07: Voicemail to email works.
+  - A new voicemail is emailed with the recording attached, with the old server's email text
+    (signed with the sender name; for now "Voicemail Service", set at go-live).
+  - Same safety as the web app's emails: on this Mac only the owner's Gmail gets real email; the
+    230 customer boxes with an email address get files in `web/tmp/mail` instead.
+  - Checked with real test voicemails: Gmail accepted the email to the test box; the other box's
+    email was saved as a file.
+
