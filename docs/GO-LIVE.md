@@ -24,7 +24,7 @@ Status: ✅ done · 🔵 in progress · ⏳ to do · 👤 owner to get or decide
 | 4 | Server name for phones, e.g. `sip.<product domain>` | 👤 | New customers' phones connect to this name (better than a bare IP: the server can move later without changing every phone). Not needed from the old server: nothing moves (decision 2026-12-07) |
 | 5 | Provider account(s) for outgoing calls and numbers (DIDs) for incoming calls | 👤 | Signed up fresh for the new product; the provider gets the new server's IP |
 | 6 | Crash reports that went to Kolmisoft | ✅ | Removed 2026-12-07: crashes are only written to the web app log. An alert to our own address can be added later if wanted |
-| 7 | Who looks after the server after go-live (updates, monitoring, alerts) | 👤 | |
+| 7 | Who looks after the server after go-live (updates, monitoring, alerts) | 👤 | Alerts are built (`docs/INSTALL.md`, section 6): which address gets them (`ALERT_EMAIL`)? |
 | 8 | IP place lookup (ip-adress.com) | 👤 | Off by default (`MOR_IP_LOOKUP`). Currency rates: the Kolmisoft update was removed 2026-12-07; rates are typed in by hand (only USD is in use) |
 | 13 | Name on voicemail emails (sender name and the signature under the email text) | 👤 | Likely "Ring.Guru" (product name decided 2026-12-07), to confirm. Now the test name "Voicemail Service". Set `VOICEMAIL_FROM_NAME` (and `VOICEMAIL_FROM_EMAIL`, the sending address from item 1) in `.env`. Added 2026-12-07 |
 
@@ -41,7 +41,7 @@ Status: ✅ done · 🔵 in progress · ⏳ to do · 👤 owner to get or decide
 
 `MOR_MAIL_MODE=smtp` (and a new SMTP password), `VOICEMAIL_FROM_EMAIL` / `VOICEMAIL_FROM_NAME` (sender and signature of voicemail emails; now a test name), `ARCHIVE_OLD_CALLS=on`, `LOADSTATS_DELETE` on,
 `SIP_PUBLIC_ADDRESS`, `SIP_LOCAL_NETS`, `RTP_PORTS`, `MOR_WEB_HOST`, `SECRET_KEY_BASE` (start with `compose.prod.yaml`: production mode and HTTPS are built in; most of these are already its defaults),
-strong admin passwords, firewall on, `BACKUP_REMOTE` (outside backup place, `docker/backup/rclone/README.md`). Details: `docs/JOBS.md`, `docs/ENGINE.md`.
+strong admin passwords, firewall on, `ALERT_EMAIL` and `sudo scripts/server-alerts.sh test` (alert email arrives), `BACKUP_REMOTE` (outside backup place, `docker/backup/rclone/README.md`). Details: `docs/JOBS.md`, `docs/ENGINE.md`.
 
 ## After go-live (optional)
 

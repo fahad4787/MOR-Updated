@@ -42,3 +42,12 @@ services of the old vendor, Kolmisoft, that only work with a Kolmisoft licence:
 | "?" help links and "Manual" link | Pointed to Kolmisoft's online manual (about 160 links). Error messages now say the reason in plain words. |
 | Licence messages | "Contact Kolmisoft" notices and the old engine's licence hang-up reason (205). The new engine has no licence. |
 | Kolmisoft voice prompts for feature codes | Replaced with Asterisk's own free prompts ("call forwarding activated / de-activated", "goodbye"). |
+
+Set aside on 2026-12-08 (owner: "skip, list them"). Never used on the old server; their pages stay and
+say "not available yet", so menus look the same:
+
+| Feature | What it is | Why skipped |
+|---|---|---|
+| Period invoices (Billing → Invoices → Generate / Recalculate, old program `mor_invoices`) | Makes invoices for all customers for a month from their calls. | The old server only made invoices from manual payments, and those work as before. |
+| CDR rerating (CDR → Rerating) | Prices old calls again after a rate was changed. | Never run on the old server. A wrong rate can still be fixed for new calls; old calls keep their price. |
+| Frozen balance while a call rings | The old engine held some money aside while a call was ringing. | The new engine checks every customer's balance every second and hangs up when the money runs out, which covers the same risk. |

@@ -14,11 +14,12 @@
 #   4. db        empty database with the first admin, only if the database is still empty
 #   5. start     starts everything and waits until all parts are healthy
 #   6. firewall  offers to switch on the server firewall (scripts/server-firewall.sh)
-# Answers can be given ahead (no questions asked): MOR_WEB_HOST, SIP_PUBLIC_ADDRESS, ADMIN_PASSWORD
-# (else made up and shown once), FIREWALL=on|skip. STEPS="env stack db start" runs only some steps.
+#   7. alerts    checks every 5 minutes and emails ALERT_EMAIL when something is wrong (scripts/server-alerts.sh)
+# Answers can be given ahead (no questions asked): MOR_WEB_HOST, SIP_PUBLIC_ADDRESS, ALERT_EMAIL,
+# ADMIN_PASSWORD (else made up and shown once), FIREWALL=on|skip. STEPS="env stack db start" runs only some steps.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-STEPS=${STEPS:-system env stack db start firewall}
+STEPS=${STEPS:-system env stack db start firewall alerts}
 DC=(docker compose -f compose.prod.yaml)
 say()  { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 die()  { echo "STOP: $*" >&2; exit 1; }
@@ -27,7 +28,7 @@ tty_in() { [ -t 0 ] && [ "${YES:-}" != 1 ]; }
 rand() { openssl rand -hex "${1:-24}"; }
 envget() { [ -f .env ] && sed -n "s/^$1=//p" .env | tail -1 || true; }
 
-if step system || step firewall; then [ "$(id -u)" = 0 ] || die "run as root: sudo $0"; fi
+if step system || step firewall || step alerts; then [ "$(id -u)" = 0 ] || die "run as root: sudo $0"; fi
 [ -f compose.prod.yaml ] && [ -f db/fresh/fresh-install.sql.gz ] \
   || die "project files incomplete; copy them with scripts/copy-to-server.sh from the Mac"
 
@@ -92,6 +93,10 @@ if step env; then
     ip=$(ask SIP_PUBLIC_ADDRESS "Public IP address of this server (phones and providers connect to it)" "$guess")
     [ -n "$ip" ] || die "SIP_PUBLIC_ADDRESS is needed (public IP of this server)"
     add SIP_PUBLIC_ADDRESS "$ip"
+  fi
+  if ! grep -q '^ALERT_EMAIL=' .env; then
+    a=$(ask ALERT_EMAIL "Email address for alerts (disk full, a part stopped, backup failed); empty = later" "")
+    add ALERT_EMAIL "$a"
   fi
   for k in MYSQL_ROOT_PASSWORD MYSQL_PASSWORD AMI_SECRET; do [ -n "$(envget $k)" ] || add $k "$(rand 24)"; done
   [ -n "$(envget SECRET_KEY_BASE)" ] || add SECRET_KEY_BASE "$(rand 64)"
@@ -176,6 +181,12 @@ if step firewall; then
     if [ "$fw" = on ]; then scripts/server-firewall.sh on
     else echo "Skipped. Later: sudo scripts/server-firewall.sh on"; fi
   fi
+fi
+
+# 7. alerts -----------------------------------------------------------------------------------------
+if step alerts; then
+  say "7. Alerts"
+  scripts/server-alerts.sh on
 fi
 
 say "Done"

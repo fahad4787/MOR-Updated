@@ -7,7 +7,6 @@ class PermissionsController < ApplicationController
   before_action -> { accountant_access_denied('', %w(acc_permissions_save accountant create destory update), 'manage_resellers') }
   before_action :check_group_type, except: [:acc_permissions_save, :accountant]
   before_action :find_permissions_group, only: [:destory, :edit, :update, :accountant, :acc_permissions_save]
-  before_action :help_link, only: [:edit, :accountant, :list]
 
   def index
     redirect_to :root
@@ -171,14 +170,6 @@ class PermissionsController < ApplicationController
     unless ['reseller', 'accountant'].include?(params[:group_type])
       flash[:notice] = _('Group_was_not_found')
       redirect_to(:root) && (return false)
-    end
-  end
-
-  def help_link
-    if params[:group_type].to_s == 'reseller'
-      @help_link << 'Reseller_permissions'
-    else
-      @help_link << 'Accountant_permissions'
     end
   end
 end

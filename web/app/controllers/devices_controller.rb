@@ -2473,7 +2473,7 @@ class DevicesController < ApplicationController
         end
       end
 
-      params[:item].each_with_index do |elem, index|
+      Array(params[:item]).each_with_index do |elem, index|
         item = Devicecodec.where(device_id: params_id, codec_id: elem).first
         if item
           item.priority = index
@@ -2486,7 +2486,7 @@ class DevicesController < ApplicationController
       val = (params_val == 'true') ? 1 : 0
       codec_to_add = Codec.find(codec_id) if codec_id
       Confline.set_value("Default_device_codec_#{codec_to_add.name}", val, session_user_id) if params_val && codec_to_add
-      params[:item].each_with_index do |elem, index|
+      Array(params[:item]).each_with_index do |elem, index|
         codec = Codec.where(id: elem).first
         if codec
           codec_name = codec.name

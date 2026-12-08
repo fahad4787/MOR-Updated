@@ -2070,7 +2070,7 @@ al:
     Server_marked_as_not_gateway: "Server marked as not Gateway"
     Server_new: "New Server"
     Server_not_found: "Server not found"
-    Server_notice: "These are servers which belong to MOR system. <u>DO NOT ADD</u> your Providers here!"
+    Server_notice: "These are servers which belong to Ring.Guru system. <u>DO NOT ADD</u> your Providers here!"
     Server_providers: "Server providers"
     Server_to_use_for_call_center: "Server to use for Call Center"
     Server_update: "Server updated"

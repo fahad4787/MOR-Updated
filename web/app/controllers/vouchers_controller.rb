@@ -406,7 +406,7 @@ class VouchersController < ApplicationController
     cond << " ISNULL(use_date) AND active_till >= '#{today}' " if @active == 'yes'
     cond << " NOT (ISNULL(use_date) AND active_till >= '#{today}') " if @active == 'no'
 
-    tag_length = @tag.length > 0
+    tag_length = @tag.to_s.length > 0
     cond << ' AND ' if cond.length > 0 && tag_length
     cond << " tag = '#{@tag}' " if tag_length
 

@@ -2252,8 +2252,10 @@ LEFT JOIN directions ON (directions.code = destinations.direction_code)
       left join (SELECT COUNT(dids.id) AS 'dids', reseller_id FROM dids GROUP BY dids.reseller_id) AS s_dids ON(s_dids.reseller_id = users.id)
       where (users.usertype = 'reseller' OR users.usertype = 'partner') and users.hidden = 0 AND users.owner_id = #{correct_owner_id} #{cond}
       #{conditions}"
-    @calls_by_reseller = EsCallsResellers.get_data
     @resellers = User.find_by_sql(sql)
+    # Calls per reseller groups every call ever made (seconds on a big calls table); the page only
+    # shows it next to listed resellers, so with none listed it is not counted at all.
+    @calls_by_reseller = @resellers.empty? ? [] : EsCallsResellers.get_data
   end
 
   def calls_per_day

@@ -33,7 +33,7 @@ he:
     ANSWERED: "שנענו"
     ANSWERED: "שנענו"
     API: "API"
-    API_Login_Redirect_Explanation: "אם הכניסה הצליחה יכוון הלקוח לאתר חשבונאות MOR ראשי"
+    API_Login_Redirect_Explanation: "אם הכניסה הצליחה יכוון הלקוח לאתר חשבונאות Ring.Guru ראשי"
     API_Login_Redirect_to_Main: "הרשה כיוון מחדש בכניסת API"
     API_Payment_Confirmation: "אישור תשלום API"
     API_Payment_Confirmation_Explanation: "התשלומים מצריכים אישור מנהל"
@@ -997,7 +997,7 @@ he:
     DID_Number: "מספר חיפ"
     DID_Price: "מחיר חיפ"
     DID_Provider: "ספק חיפ'"
-    DID_Provider_Explanation: 'ספק חיפ מוצג<b><u> למטרות מידע בלבד</b></u><br><br>אם אינך יודע איזה ספק להקצות -צור ספק דמה לייצג את החברה שברצונך לרכוש ממנה חיפ. <br> אם חיפ זה אינו אמיתי -הקצה ספק כבחירתך.<br>אם לספק החיפים שלך יש כמה כתובות IP (כמו DIDWW) והקצית כמה ספקים ב-MOR -הקצה כל ספק שהוגדר.'
+    DID_Provider_Explanation: 'ספק חיפ מוצג<b><u> למטרות מידע בלבד</b></u><br><br>אם אינך יודע איזה ספק להקצות -צור ספק דמה לייצג את החברה שברצונך לרכוש ממנה חיפ. <br> אם חיפ זה אינו אמיתי -הקצה ספק כבחירתך.<br>אם לספק החיפים שלך יש כמה כתובות IP (כמו DIDWW) והקצית כמה ספקים ב-Ring.Guru -הקצה כל ספק שהוגדר.'
     DID_Provider_rate_explained: "תעריף לספק. התעריף שעל פיו נקבע התשלום לספק או מספק עבור שימוש בחיפ זה."
     DID_add_extended: "כאן ניתן להוסיף חיפ אחד"
     DID_assigned: "החיפ הוקצה"
@@ -3006,7 +3006,7 @@ he:
     Server_not_created: "לא נוצר שרת"
     Server_not_found: "לא נמצא שרת"
     Server_not_updated: "שרת לא עודכן"
-    Server_notice: "!ספקים שלך כאן<u>אין להוסיף</u>MOR שרתים אלו שייכים למערכת"
+    Server_notice: "!ספקים שלך כאן<u>אין להוסיף</u>Ring.Guru שרתים אלו שייכים למערכת"
     Server_providers: "ספקי שרת"
     Server_to_use_for_call_center: "שרת לשימוש עבור מרכז השיחות"
     Server_update: "השרת עודכן"

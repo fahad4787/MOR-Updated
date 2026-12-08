@@ -256,6 +256,8 @@ After the install:
    with no price, one with balance 0), checks the price, balance and call history, then removes
    everything again. Takes about 30 s; ends with "All test calls worked."
 5. Add the provider, then make the first test calls (`docs/GO-LIVE.md` item 12).
+6. Alerts: the install already switched them on. Run `sudo scripts/server-alerts.sh test` once email
+   works, to see that the alert email arrives (section 6).
 
 Tested on a fresh Ubuntu 24.04 test machine (steps 1–2):
 
@@ -286,3 +288,49 @@ Not tested yet: the full install on a real server (Docker on a real machine, the
 there, a real certificate, the firewall question over a real SSH login) and `set-email.sh` on the live
 stack. On the Mac, Asterisk needs about 3 minutes to start because of Docker's slow port handling there;
 on Linux with `userland-proxy: false` it should start in seconds.
+
+## 6. Alerts ✅ (built and tested here 2026-12-08)
+
+The live server checks itself every 5 minutes and sends an email when something is wrong, and one
+more when it is fine again. The install (section 5, step 7) switches this on and asks for the address.
+
+**Setting** in `.env`: `ALERT_EMAIL=you@example.com` (several addresses: comma separated). Optional:
+`ALERT_DISK_PERCENT` (default 85) and `ALERT_REPEAT_HOURS` (default 12). The emails go out like all
+others (`MOR_MAIL_MODE`, `MOR_SMTP_*`); with `MOR_MAIL_MODE=file` they are only saved in
+`/var/lib/ringguru-alerts/mail`.
+
+What is checked:
+
+| Check | Email when |
+|---|---|
+| Disk | the server disk or the backup folder is fuller than 85 % |
+| Parts | a part of the system (database, web, Asterisk, call engine, backup, ...) has stopped or is unhealthy |
+| Web | the login page does not answer |
+| Backup | the last nightly backup failed, or there was no backup in the last 26 hours |
+
+A problem must be seen at 2 checks in a row (about 10 minutes) before an email goes out, so a short
+restart or update does not wake anybody. While a problem lasts, the email is repeated every 12 hours.
+
+Commands (on the server, in `/opt/ringguru`):
+
+```bash
+sudo scripts/server-alerts.sh test
+```
+
+sends a test alert now. Others: `on` (check every 5 minutes, also after a reboot), `off`, `check` (check
+once and print what was found), `status` (problems at the last check). Log: `/var/log/ringguru-alerts.log`.
+
+What to do when an alert comes:
+
+- **Disk almost full**: old backups are in `/var/backups/ringguru` (kept 14 days); `docker system prune`
+  removes old images after updates.
+- **Part stopped**: `docker compose -f compose.prod.yaml ps` shows which; `docker compose -f
+  compose.prod.yaml up -d` starts it again; its log: `docker compose -f compose.prod.yaml logs <part>`.
+- **Web not answering**: the same, for the `web` and `proxy` parts.
+- **Backup failed**: the reason is in the email; section 3.
+
+Tested on this Mac against the live setup (mail mode `file`): a nearly full disk, a stopped part, the
+web page not answering, and a failed backup each gave one email after the second check and nothing
+after the first; the "OK again" email came after each was fixed; the test alert works. Not tested yet:
+the 5-minute timer (cron) on the real server, a real email through the mail account, the "no backup in
+26 hours" case and the 12-hour repeat (both only by reading the script).

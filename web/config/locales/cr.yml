@@ -3162,7 +3162,7 @@ cr:
     Server_not_created: "Server nije kreiran"
     Server_not_found: "Server nije pronađen"
     Server_not_updated: "Server nije ažuriran"
-    Server_notice: "To su serveri koji pripadaju MOR-u. <u>NE DODAJITE</u> Provajdere ovdje!"
+    Server_notice: "To su serveri koji pripadaju Ring.Guru-u. <u>NE DODAJITE</u> Provajdere ovdje!"
     Server_providers: "Serveri provajdera"
     Server_to_use_for_call_center: "Server za korištenje u CallCentru"
     Server_update: "Server je ažuriran"

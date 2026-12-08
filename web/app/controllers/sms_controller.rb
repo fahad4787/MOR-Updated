@@ -95,9 +95,9 @@ class SmsController < ApplicationController
 
   def try_to_add_provider
     prov_id = params[:select_prov]
+    @prov = SmsProvider.find_by(id: prov_id) if prov_id.to_s != '0'
 
-    if prov_id != '0'
-      @prov = SmsProvider.find_by(id: prov_id)
+    if @prov
       @lcr.add_sms_provider(@prov)
       flash[:status] = _('Provider_added')
     else
@@ -176,16 +176,13 @@ class SmsController < ApplicationController
     @items = @lcr.sms_providers('asc')
   end
 
+  # Saves the order after a drag and drop on SMS LCR → Change order (sortable.js sends item[]).
   def providers_sort_save
-    params_sortable_list = params[:sortable_list]
-    params_sortable_list.each_index do |index|
-      item = SmsLcrprovider.where(sms_provider_id: params_sortable_list[index], sms_lcr_id: params[:id]).first
-      item.priority = index
-      item.save
+    Array(params[:item]).each_with_index do |provider_id, index|
+      item = SmsLcrprovider.where(sms_provider_id: provider_id, sms_lcr_id: @lcr.id).first
+      item.update(priority: index) if item
     end
-    @page_title = "#{_('Change_Order')}: #{@lcr.name}"
-    @items = @lcr.sms_providers('asc')
-    render(layout: false, action: :providers_sort) && (return false)
+    head :ok
   end
 
   def edit_user

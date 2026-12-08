@@ -27,7 +27,7 @@ if [ "$mode" = test ]; then
 fi
 
 if [ "$mode" != smtp ] || [ -z "$rcpts" ]; then
-  mkdir -p "$dir" && f="$dir/$(date +%Y%m%d-%H%M%S)-voicemail-$$.eml" && cp "$msg" "$f" \
+  mkdir -p "$dir" && f="$dir/$(date +%Y%m%d-%H%M%S)-${MOR_MAIL_KIND:-voicemail}-$$.eml" && cp "$msg" "$f" \
     && echo "mor-sendmail: saved to $f (MOR_MAIL_MODE=${MOR_MAIL_MODE:-file})" >&2
   exit $?
 fi

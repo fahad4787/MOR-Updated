@@ -300,7 +300,9 @@ def update_rates
   end
 
   def directions_list
-    return dont_be_so_smart unless request.xhr?
+    unless request.xhr?  # opened as a normal page (e.g. in a new tab): back to the rates list
+      redirect_to(action: :rates_list, id: params[:tariff_id], st: params[:st]) and return
+    end
     respond_to do |format|
       format.js
     end
@@ -346,7 +348,7 @@ def update_rates
   def rate_new_quick
     @page = params[:page].to_i > 0 ?  params[:page].to_i : 1
     params[:price] = -1 if params[:price].to_s.downcase == 'blocked'
-    @prefix = params[:prefix].strip
+    @prefix = params[:prefix].to_s.strip
     @price = nice_input_separator(params[:price])
     destination_id = params[:destination]
     params_effective_date = params[:effective_date]

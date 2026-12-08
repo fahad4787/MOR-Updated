@@ -216,9 +216,11 @@ class RinggroupsController < ApplicationController
 
   def device_sort
     ringgroup_id = @ringgroup.id
-    params[:item].each_index do |index|
-      item = RinggroupsDevice.where(device_id: params[:item][index], ringgroup_id: ringgroup_id).first
-      item.update(priority: index)
+    # Saved by drag and drop (Ajax); opened as a normal page: back to the ring group's edit page.
+    redirect_to(action: :edit, id: ringgroup_id) and return unless request.xhr?
+    Array(params[:item]).each_with_index do |device_id, index|
+      item = RinggroupsDevice.where(device_id: device_id, ringgroup_id: ringgroup_id).first
+      item.update(priority: index) if item
     end
     @devices, @users, @dids, @free_dids, @dialplan, @extlines = @ringgroup.device_sort_variables(current_user)
     @pbx_pool_dropdown = PbxPool.where("owner_id = #{corrected_user_id} OR id = 1").order(:name).all

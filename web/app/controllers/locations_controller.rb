@@ -87,12 +87,13 @@ class LocationsController < ApplicationController
     # find current users lcr with check what type reseller
     @lcrs = corrected_current_user.load_lcrs({order: 'name ASC'})
 
-    @grules_dst = Locationrule.where(['location_id =? and lr_type =?', 1, 'dst']).order('name ASC')
-    @grules_src = Locationrule.where(['location_id =? and lr_type =?', 1, 'src']).order('name ASC')
-    @grules_combined = Locationrule.where(['location_id =? and lr_type =?', 1, 'combined']).order('name ASC')
-    @rules_dst = Locationrule.where(['location_id =? and lr_type =?', location_id, 'dst']).order('name ASC')
-    @rules_src = Locationrule.where(['location_id =? and lr_type =?', location_id, 'src']).order('name ASC')
-    @rules_combined = Locationrule.where(['location_id =? and lr_type =?', location_id, 'combined']).order('name ASC')
+    # Rules are listed with their tariff, LCR and phone owner: load those with the rules (was 600 queries).
+    @grules_dst = Locationrule.where(['location_id =? and lr_type =?', 1, 'dst']).order('name ASC').includes(:tariff, :lcr, device: [:user, :provider])
+    @grules_src = Locationrule.where(['location_id =? and lr_type =?', 1, 'src']).order('name ASC').includes(:tariff, :lcr, device: [:user, :provider])
+    @grules_combined = Locationrule.where(['location_id =? and lr_type =?', 1, 'combined']).order('name ASC').includes(:tariff, :lcr, device: [:user, :provider])
+    @rules_dst = Locationrule.where(['location_id =? and lr_type =?', location_id, 'dst']).order('name ASC').includes(:tariff, :lcr, device: [:user, :provider])
+    @rules_src = Locationrule.where(['location_id =? and lr_type =?', location_id, 'src']).order('name ASC').includes(:tariff, :lcr, device: [:user, :provider])
+    @rules_combined = Locationrule.where(['location_id =? and lr_type =?', location_id, 'combined']).order('name ASC').includes(:tariff, :lcr, device: [:user, :provider])
     cond = ['dids.id > 0']
     var = []
     cond << 'dids.reseller_id = ?' and var << corrected_user_id if corrected_current_user.is_reseller?
@@ -282,12 +283,12 @@ class LocationsController < ApplicationController
       @location = Location.where(id: params[:id]).first
       @rules = @location.locationrules
       location_id = @location.id
-      @grules_dst = Locationrule.where(['location_id =? and lr_type =?', 1, 'dst']).order('name ASC')
-      @grules_src = Locationrule.where(['location_id =? and lr_type =?', 1, 'src']).order('name ASC')
-      @grules_combined = Locationrule.where(['location_id =? and lr_type =?', 1, 'combined']).order('name ASC')
-      @rules_dst = Locationrule.where(['location_id =? and lr_type =?', location_id, 'dst']).order('name ASC')
-      @rules_src = Locationrule.where(['location_id =? and lr_type =?', location_id, 'src']).order('name ASC')
-      @rules_combined = Locationrule.where(['location_id =? and lr_type =?', location_id, 'combined']).order('name ASC')
+      @grules_dst = Locationrule.where(['location_id =? and lr_type =?', 1, 'dst']).order('name ASC').includes(:tariff, :lcr, device: [:user, :provider])
+      @grules_src = Locationrule.where(['location_id =? and lr_type =?', 1, 'src']).order('name ASC').includes(:tariff, :lcr, device: [:user, :provider])
+      @grules_combined = Locationrule.where(['location_id =? and lr_type =?', 1, 'combined']).order('name ASC').includes(:tariff, :lcr, device: [:user, :provider])
+      @rules_dst = Locationrule.where(['location_id =? and lr_type =?', location_id, 'dst']).order('name ASC').includes(:tariff, :lcr, device: [:user, :provider])
+      @rules_src = Locationrule.where(['location_id =? and lr_type =?', location_id, 'src']).order('name ASC').includes(:tariff, :lcr, device: [:user, :provider])
+      @rules_combined = Locationrule.where(['location_id =? and lr_type =?', location_id, 'combined']).order('name ASC').includes(:tariff, :lcr, device: [:user, :provider])
       @hide_edit_mode = 1
       render :location_rules
     else

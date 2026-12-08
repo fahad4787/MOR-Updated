@@ -313,3 +313,30 @@ The engine now also listens to Asterisk's security events (one extra AMI connect
 until an address reaches the limit). Call decision (`bench-route`, 500 runs) with the guard running:
 median 1.95 ms, p95 2.46 ms (before: about 2.0 ms). The server firewall (nftables, a few rules on
 incoming packets) is in the Linux kernel and adds no measurable time.
+
+### Two slow all-time reports, 2026-12-08
+
+Both were 1.6–2.3 s (rows 63–64 above). No index added; the pages now skip work they did not need.
+Timings: development mode, copy of the old data (1.5 M calls), 3 loads each.
+
+| Page | Before | After | Change |
+|---|---|---|---|
+| Statistics → First activity | 1.6–2.1 s | 0.27–0.43 s | The page first counted every customer who ever called (3.7 s query when not cached) only to see whether any "first call" date was missing. Now it asks "is one missing?", which stops at the first one: 0.009 s, all three tables read by index (`EXPLAIN`: users, `actions.user_id_index`, `calls.user_id_index`). The page shows the same list. |
+| Statistics → Resellers | 1.7–2.3 s | 0.26–0.30 s | Calls per reseller (all 1.5 M calls grouped) is only shown next to listed resellers; with no resellers (as now) it is not counted. **With resellers it is still about 1.7 s**, as before. |
+
+### Location rules page, 2026-12-08
+
+Found by timing every page after the rebrand (dev mode, real old data):
+
+| Page | Before | After |
+|---|---|---|
+| Settings → Locations → rules (`/locations/location_rules`) | 1.44 s, 619 database queries | 0.47–0.59 s, 33 queries |
+
+Each rule loaded its rate, LCR and phone owner one by one; they are now loaded together with the rules.
+The page shows exactly the same content (compared before and after).
+
+Left as they are:
+
+- Location rules → bulk edit: about 1.5 s in dev mode. A rarely used edit form (1.2 MB of HTML,
+  one phone list per rule); production mode is faster.
+- DIDs list: 1.2–1.3 s in dev mode only; 0.37–0.50 s in production mode (measured 2026-12-07).

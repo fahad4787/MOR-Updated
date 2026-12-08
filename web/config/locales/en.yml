@@ -36,7 +36,7 @@ en:
     ANI_Explanation: "When the call comes the information about who is calling is found in CallerID field. This field is used to determine who is calling. When the call comes through PRI/SS7 channels - then additional information is available who is calling in ANI field (in call\\'s data channel) so sometimes CallerID might be empty or anonymous, but the caller can be found in ANI field. This option allows to use ANI field as CallerID to determine and recognize who is calling."
     ANSWERED: ANSWERED
     API: API
-    API_Login_Redirect_Explanation: "If login is successful then the customer will be redirected to MOR Billing main site."
+    API_Login_Redirect_Explanation: "If login is successful then the customer will be redirected to Ring.Guru Billing main site."
     API_Login_Redirect_to_Main: "Allow API Login Redirect"
     API_Payment_Confirmation: "API Payment Confirmation"
     API_Payment_Confirmation_Explanation: "Payments will request confirmation from admin"
@@ -1166,7 +1166,7 @@ en:
     DID_Number: "DID Number"
     DID_Price: "DID Price"
     DID_Provider: "DID Provider"
-    DID_Provider_Explanation: "DID Provider is <b><u>ONLY for informational purposes</u></b>.<br><br>If you do not know which Provider to assign - create dummy Provider to represent company from which you buy DID.<br>If this is fake DID - assign any Provider you want.<br>If your DID Provider has several IP addresses (as DIDWW) and you configured several Providers in MOR - assign ANY configured Provider."
+    DID_Provider_Explanation: "DID Provider is <b><u>ONLY for informational purposes</u></b>.<br><br>If you do not know which Provider to assign - create dummy Provider to represent company from which you buy DID.<br>If this is fake DID - assign any Provider you want.<br>If your DID Provider has several IP addresses (as DIDWW) and you configured several Providers in Ring.Guru - assign ANY configured Provider."
     DID_Provider_rate: "Provider's Rate"
     DID_Provider_rate_explained: "This Rate is paid to or by Provider for using this DID"
     DID_Range: "DID Range"
@@ -3128,7 +3128,7 @@ en:
     Purpose: Purpose
     Qty: Qty
     Qualify: Qualify
-    Qualify_option_explained: 'If option is enabled, MOR will send OPTION packets to Provider. If Provider will not respond to these packets, MOR will not send call to this Provider and call will fail with HGC 20'
+    Qualify_option_explained: 'If option is enabled, Ring.Guru will send OPTION packets to Provider. If Provider will not respond to these packets, Ring.Guru will not send call to this Provider and call will fail with HGC 20'
     Quality: Quality
     Quantity: Quantity
     Quantity_invoice: Quantity
@@ -3528,7 +3528,7 @@ en:
     Server_not_created: "Server was not created"
     Server_not_found: "Server was not found"
     Server_not_updated: "Server was not updated"
-    Server_notice: "These are servers which belong to MOR system. <u>DO NOT ADD</u> your Providers here!"
+    Server_notice: "These are servers which belong to Ring.Guru system. <u>DO NOT ADD</u> your Providers here!"
     Server_providers: "Server providers"
     Server_to_use_for_call_center: "Server to use for Call Center"
     Server_update: "Server updated"
@@ -6267,7 +6267,7 @@ en:
     Payments_Gateways: 'Payments gateways'
     ml_reseller: 'Multi-Level Resellers'
     reseller_pro: 'Reseller PRO'
-    MOR_X11: 'MOR X11'
+    MOR_X11: 'Ring.Guru X11'
     Global_Settings: 'Global Settings'
     Payments_Settings: 'Payments Settings'
     Management_Billing: 'Management (Billing)'
@@ -6776,7 +6776,7 @@ en:
     Allow_duplicate_calls_device_advanced_info: "Sometimes, devices have poorly implemented SIP protocols and try to initiate the same call twice at the same time.<br/>The \"Duplicate call prevention\" option is implemented to avoid such situation.<br/>It kills both calls and prevents the malfunctioning device from dialing."
     Incoming_Call_CallerID_Presentation_device_advanced_info: "Sets CallerID Presentation. Please note that this setting applies only for incoming calls."
     Forward_DID_device_advanced_info: "It allows to forward call to DID which is assigned to Authorization by PIN or Calling Cards dial plan. After user enters PIN of any device or card, call gets connected with destination."
-    Anti_resale_auto_answer_device_advanced_info: "When option is set to YES, MOR answers the call before sending it to provider in order to generate FAS. This does not affect billing in MOR (User is not billed for extra time)."
+    Anti_resale_auto_answer_device_advanced_info: "When option is set to YES, Ring.Guru answers the call before sending it to provider in order to generate FAS. This does not affect billing in Ring.Guru (User is not billed for extra time)."
     Time_limit_per_day_device_advanced_info: "Set Device time limit per day for outgoing calls. Limit will be reset on the following day."
     Transport_device_advanced_info: "Lets you choose protocol(s) for data transfer. Appears only if device is SIP and when Asterisk 1.8 is enabled. Default value: <i>udp</i>. If TCP is used, it has to be enabled in Asterisk."
     T_38_support_device_advanced_info: "Should T.38 pass-through be supported."
@@ -6791,7 +6791,7 @@ en:
     Limit_up_to__numbser__calls_during__number__seconds_device_advanced_info: "Allows to set calls per second limit in some period."
     Outbound_proxy_device_advanced_info: "Send outbound signaling to this proxy, not directly to the peer (Internal Asterisk option)."
     Hangup_Call_if_PDD_is_more_than_device_advanced_info: "Set maximum PDD time (in seconds) before call ir hangup. Note that failover providers will not be used in this case. Call will be hanged up completely and will not be passed to other provider in LCR."
-    Localize_PAI_device_advanced_info: "If set to 'yes' then MOR will localize originator's number from PAI (P-Asserted-Identity) by CallerID Localization Rules. Works only if <b>pass_pai</b> is set in mor.conf."
+    Localize_PAI_device_advanced_info: "If set to 'yes' then Ring.Guru will localize originator's number from PAI (P-Asserted-Identity) by CallerID Localization Rules. Works only if <b>pass_pai</b> is set in mor.conf."
     Pass_PAI_device_advanced_info: "Available options are 'Global', 'Yes', 'No'. Global (default value) means use value from pass_pai in mor.conf file."
     Use_random_Number_when_CallerID_is_invalid_device_advanced_info: "If set to Yes then when CallerID is NOT found in a Number Pool set in <b>Number Pool with valid CallerIDs</b> it is changed to a random CallerID from Number Pool set in <b>Random Number from a Number Pool</b>."
     Emergency_CallerID_device_advanced_info: "Number from this field will be used as CallerID if Destination number matches any number from <b>Emergency CallerID Number Pool</b>. Localization rules will be applied before checking Destination number in Number Pool. P-Asserted and/or Remote-party-ID will be overwritten with the same as CallerID. If Destination number (after localization applied) does not match any number in <b>Emergency CallerID Number Pool</b>, then CallerID is handled as usual."

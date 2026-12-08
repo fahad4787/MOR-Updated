@@ -53,6 +53,8 @@ class AggregatesController < ApplicationController
   end
 
   def calls_per_hour_data_expand
+    # Only called by the Calls per hour page, with the row's day; opened on its own: back to that page.
+    redirect_to(action: :calls_per_hour) and return if params[:day].blank?
     data = EsCallsPerHour.get_data(calls_per_hour_data_expand_params.merge(current_user: current_user))
     output = calls_per_hour_data_expand_rows(data, params)
     render(text: output)

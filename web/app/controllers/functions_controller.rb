@@ -527,6 +527,8 @@ class FunctionsController < ApplicationController
   end
 
   def call_tracing_ajax
+    # Part of the Call Tracing page, loaded by it (Ajax); opened as a normal page: back to Call Tracing.
+    redirect_to(action: :call_tracing) and return unless request.xhr?
     if admin?
       @user = User.where(id: params[:id]).first
       render layout: false
@@ -1838,7 +1840,9 @@ class FunctionsController < ApplicationController
   end
 
   def translations_sort
-    params[:item].each_with_index do |param, index|
+    # Saved by drag and drop (Ajax); opened as a normal page it would show a bare list: back to Translations.
+    redirect_to(action: :translations) and return unless request.xhr?
+    Array(params[:item]).each_with_index do |param, index|
       item = UserTranslation.find(param)
       item.update(position: index)
     end

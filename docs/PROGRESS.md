@@ -535,3 +535,24 @@
   left behind; the test call also showed in the web app's Last calls page (0.65 s). Found on the way: the
   test tool (SIPp) repeated its SIP message ids in fresh containers, so Asterisk mixed up two calls; the
   script now avoids that (real phones do not do this). Not tested: real audio, a real provider, a real server.
+- 2026-12-08: **Five open points closed** (owner: "fix these 5"):
+  - **Alerts** (`docs/INSTALL.md`, section 6). `scripts/server-alerts.sh` checks the live server every
+    5 minutes: disk, all parts running, login page answering, nightly backup. It emails `ALERT_EMAIL`
+    after 2 bad checks in a row, again every 12 hours while it lasts, and once more when it is fixed.
+    The install switches it on. Tested on the live setup here with the email saved to a file.
+  - **Rebrand to Ring.Guru** everywhere it is visible: page titles, menu texts in all 46 languages,
+    hang-up reason texts and the payment notification emails (`db/migrations/010_ringguru_texts.sql`,
+    also in the rebuilt empty database). Menus and screens stay where they were. Checked by opening all
+    237 pages of the fresh live setup: no "MOR" or "Kolmisoft" left on screen.
+  - **Two slow reports** (Statistics → First activity and Resellers): about 2 s → 0.3–0.4 s.
+  - **Never-used extras** (period invoices, CDR rerating, frozen balance while ringing): set aside
+    with the reason in `docs/SKIPPED.md`.
+  - **Click-through**: every admin page (303 on the old data, 237 on the empty live setup) was
+    opened automatically. Fixed on the way: Settings → Permissions for accountants/resellers crashed;
+    SMS LCR → Change order was broken (drag and drop works again); the location rules page went from
+    1.4 s to 0.5 s; 7 small crashes when a page was opened without the expected details now give a
+    normal answer; 4 page parts that only work inside their page (drag-and-drop saves, Call Tracing,
+    Calls per hour rows) now lead back to that page when opened on their own. All 303 pages were then
+    opened in Chrome: no JavaScript errors left, except a Google Maps notice on the set-aside maps page.
+    All pages load in under 1 s except two noted in `docs/PERFORMANCE.md`.
+    Not done: the owner's own click-through and the boss review (`docs/GO-LIVE.md` item 9).

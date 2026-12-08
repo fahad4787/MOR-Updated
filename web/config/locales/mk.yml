@@ -2071,7 +2071,7 @@ mk:
     Server_marked_as_not_gateway: "Серверот не е означен како Gateway"
     Server_new: "Нов Сервер"
     Server_not_found: "Server not found"
-    Server_notice: "Постојат сервери кој што припаѓаат на MOR системот."
+    Server_notice: "Постојат сервери кој што припаѓаат на Ring.Guru системот."
     Server_providers: "Сервер провајдери"
     Server_to_use_for_call_center: "Сервер за употреба за Call Center"
     Server_update: "Променет Сервер"

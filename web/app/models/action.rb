@@ -198,10 +198,15 @@ class Action < ActiveRecord::Base
   end
 
   def Action.set_first_call_for_user(from, till)
-    calls = Call.select("distinct(user_id)").where(["calls.calldate <= '#{till}' AND user_id >= 0"]).count
-
-    actions = Action.select("distinct(user_id)").where(["action='first_call' AND date <= '#{till}'"]).count
-    if calls.to_i > actions.to_i
+    # Is there a customer with calls but no "first call" note yet? The old check counted every
+    # distinct caller in the whole calls table on each page view (seconds); this asks per customer
+    # with the calls.user_id index and stops at the first one found. Same notes are added as before.
+    missing = ActiveRecord::Base.connection.select_value(
+      "SELECT 1 FROM users LEFT JOIN actions ON (actions.user_id = users.id AND actions.action = 'first_call')
+        WHERE actions.id IS NULL
+          AND EXISTS (SELECT 1 FROM calls WHERE calls.user_id = users.id AND calls.calldate <= #{ActiveRecord::Base.connection.quote(till.to_s)})
+        LIMIT 1")
+    if missing
       sql = "select calls.id, calldate, card_id, user_id from calls
                   JOIN (SELECT users.id FROM users
                         LEFT OUTER JOIN actions ON(users.id = actions.user_id AND actions.action = 'first_call')
