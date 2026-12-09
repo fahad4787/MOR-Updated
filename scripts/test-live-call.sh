@@ -50,7 +50,8 @@ echo "== Test tool (SIPp)"
 docker image inspect "$SIPP_IMAGE" >/dev/null 2>&1 || docker build -q -t "$SIPP_IMAGE" docker/sipp >/dev/null
 echo "  ready ($SIPP_IMAGE)"
 
-loaded() { docker exec "$ast" asterisk -rx "pjsip show endpoint test_phone" 2>/dev/null | grep -q "Endpoint:  test_phone"; }
+# (no "| grep -q": grep stops reading early, Asterisk then fails on the closed pipe and pipefail counts that as "not loaded")
+loaded() { docker exec "$ast" asterisk -rx "pjsip show endpoint test_phone" 2>/dev/null | grep -c "Endpoint:  test_phone" >/dev/null; }
 gone() {  # the engine refreshes Asterisk's phone list every 10 s: wait until an old test phone is gone
   for _ in $(seq 30); do loaded || return 0; sleep 1; done; return 1
 }

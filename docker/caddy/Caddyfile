@@ -2,6 +2,12 @@
 # Caddy gets and renews a free HTTPS certificate (Let's Encrypt) for MOR_WEB_HOST by itself; the
 # domain's DNS must point at this server and ports 80 and 443 must be open. http:// is sent on to https://.
 # MOR_WEB_HOST=localhost (test on this Mac): Caddy makes its own local certificate instead.
+# MOR_WEB_HOST can also be the server's IP until there is a web address (own certificate, browser warning).
+{
+	# Browsers send no name when they open a bare IP: then use the certificate for MOR_WEB_HOST.
+	default_sni {$MOR_WEB_HOST}
+}
+
 {$MOR_WEB_HOST} {
 	encode zstd gzip
 

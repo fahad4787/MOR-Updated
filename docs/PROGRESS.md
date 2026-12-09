@@ -556,3 +556,9 @@
     opened in Chrome: no JavaScript errors left, except a Google Maps notice on the set-aside maps page.
     All pages load in under 1 s except two noted in `docs/PERFORMANCE.md`.
     Not done: the owner's own click-through and the boss review (`docs/GO-LIVE.md` item 9).
+- 2026-12-09: **Installed on the live server** (`5.75.244.191`, Ubuntu 24.04). With two commands from
+  this Mac, in about 25 minutes. All parts are healthy, the web page opens over HTTPS (with a browser
+  warning until there is a web address), the firewall is on, alerts are on, a backup works, and the
+  test calls pass (6 runs in a row). Fixed on the way: HTTPS on a bare IP address, and a timing problem
+  in the test-call script. Details and how to log in: `docs/INSTALL.md`, section 5, "Live server". Still
+  needed: web address, email account, provider, alert address, outside backup place.

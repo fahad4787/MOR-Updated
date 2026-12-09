@@ -88,7 +88,7 @@ problems() {
       if [ "$st" = ok ]; then printf 'backup\tNo backup in the last 26 hours (last one: %s).\n' "$msg"
       else printf 'backup\tNo backup made yet, 26 hours after the start.\n'; fi
     fi
-  elif "${DC[@]}" config --services 2>/dev/null | grep -qx backup; then
+  elif "${DC[@]}" config --services 2>/dev/null | grep -cx backup >/dev/null; then
     printf 'backup\tNo backup status found in %s.\n' "$BACKUPS"
   fi
 }

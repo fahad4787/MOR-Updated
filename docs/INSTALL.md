@@ -289,6 +289,41 @@ there, a real certificate, the firewall question over a real SSH login) and `set
 stack. On the Mac, Asterisk needs about 3 minutes to start because of Docker's slow port handling there;
 on Linux with `userland-proxy: false` it should start in seconds.
 
+### Live server (installed 2026-12-09)
+
+- Server: `5.75.244.191`, Ubuntu 24.04.5, 2 CPUs, 3.7 GB memory, 38 GB disk. Project in `/opt/ringguru`.
+- Login: `ssh root@5.75.244.191`, with this Mac's SSH key (no password needed).
+- Web: https://5.75.244.191 for now. The browser warns once, because there is no web address yet:
+  click "Advanced" → "Proceed". Login `admin`. The first admin password is only on the server:
+  `ssh root@5.75.244.191 cat /root/ringguru-admin-password.txt`. Change it after the first login, then
+  delete that file.
+- When the web address exists (DNS A record → `5.75.244.191`): set `MOR_WEB_HOST=<address>` in
+  `/opt/ringguru/.env`, then `docker compose -f compose.prod.yaml up -d`. The real certificate comes
+  by itself within a minute.
+- Added by hand: a 2 GB swap file (`/swapfile`), so building Asterisk cannot run out of memory on 4 GB.
+
+What was done and checked:
+
+- Install took about 25 minutes, mostly compiling Asterisk. All 9 parts are running and healthy.
+- Firewall on, tested with a new SSH login (with an automatic undo after 3 minutes, cancelled once the
+  login worked). From outside, only SSH (22), web (80, 443) and SIP answer; the database and internal
+  ports are closed. SIP answers over UDP (phones and providers use UDP; TCP 5060 is reserved but
+  unused).
+- Test calls: `scripts/test-live-call.sh` passed 6 times in a row (13 checks each, nothing left behind).
+- Admin login over HTTPS works. Main pages open in 0.10–0.36 s.
+- Alerts: checked every 5 minutes, all checks pass (no `ALERT_EMAIL` yet, so problems only go to the
+  log).
+- Backup made by hand: OK in 2 s. The nightly one runs by itself.
+- Within minutes, internet robots were trying SIP passwords; the SIP guard blocked 2 addresses by
+  itself.
+
+Fixed on the way (also in the project):
+
+- HTTPS did not answer on a bare IP, because browsers send no name then. `docker/caddy/Caddyfile` now
+  has `default_sni`.
+- `scripts/test-live-call.sh` sometimes stopped with "did not load the test phone" while the phone was
+  loaded: `grep -q` closed the pipe early. Fixed there and in the alerts and firewall scripts.
+
 ## 6. Alerts ✅ (built and tested here 2026-12-08)
 
 The live server checks itself every 5 minutes and sends an email when something is wrong, and one

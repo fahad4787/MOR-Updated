@@ -72,7 +72,7 @@ case "${1:-}" in
   on)
     [ "$(id -u)" = 0 ] || { echo "Run as root (sudo)."; exit 1; }
     command -v nft >/dev/null || apt-get install -y nftables
-    if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active"; then
+    if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -c "Status: active" >/dev/null; then
       echo "ufw is on: two firewalls would confuse each other. Switch it off first: ufw disable"; exit 1
     fi
     mkdir -p "$(dirname "$CONF")"
