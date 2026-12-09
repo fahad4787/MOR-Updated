@@ -566,3 +566,8 @@
   /home/mor/public/ivr_voices/" (the folder was missing in the web part). The folder now comes with the
   web part (`docker/web/Dockerfile.prod`, and `Dockerfile` for this Mac). Checked on the live server:
   Voices and New voice open.
+- 2026-12-10: Failed forms showed "User was not created" with empty "*" lines instead of the reason
+  (Rails 7 lists form errors differently). One compatibility file
+  (`web/config/initializers/legacy_errors_each.rb`) brings the reasons back in all about 40 places.
+  Checked on the live server: a 7-letter username now says "Username must be longer than 7 characters"
+  (minimum 8, same setting as the old server), and an 11-letter one creates the user.
