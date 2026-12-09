@@ -28,8 +28,9 @@ COPY --from=build /bundle /bundle
 COPY --from=build --chown=mor:mor /app /app
 # Folders the app writes to (logo uploads, invoice templates, saved emails, backups, logs).
 # uid 999 = the asterisk user of the Asterisk image: both write the shared mail folder.
-RUN mkdir -p tmp/mail tmp/pids log /usr/local/mor/backups \
- && chown -R mor:mor tmp log public/images/logo public/invoice_templates /usr/local/mor/backups
+# /home/mor/public/ivr_voices: Setup -> Voices only opens when this folder exists (IVR is skipped, it stays empty).
+RUN mkdir -p tmp/mail tmp/pids log /usr/local/mor/backups /home/mor/public/ivr_voices \
+ && chown -R mor:mor tmp log public/images/logo public/invoice_templates /usr/local/mor/backups /home/mor/public
 USER mor
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=40s --retries=5 \

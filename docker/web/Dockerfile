@@ -9,6 +9,8 @@ ENV BUNDLE_PATH=/bundle \
     BUNDLE_JOBS=8 \
     RAILS_ENV=development \
     TZ=UTC
+# Setup -> Voices only opens when this folder exists (IVR is skipped, it stays empty).
+RUN mkdir -p /home/mor/public/ivr_voices
 WORKDIR /app
 EXPOSE 3000
 CMD ["bash", "-c", "rm -f tmp/pids/server.pid && bundle exec rails server -b 0.0.0.0 -p 3000"]

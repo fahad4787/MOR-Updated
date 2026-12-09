@@ -562,3 +562,7 @@
   test calls pass (6 runs in a row). Fixed on the way: HTTPS on a bare IP address, and a timing problem
   in the test-call script. Details and how to log in: `docs/INSTALL.md`, section 5, "Live server". Still
   needed: web address, email account, provider, alert address, outside backup place.
+- 2026-12-09: Live server: Setup → Voices sent you back to the dashboard with "Cannot access:
+  /home/mor/public/ivr_voices/" (the folder was missing in the web part). The folder now comes with the
+  web part (`docker/web/Dockerfile.prod`, and `Dockerfile` for this Mac). Checked on the live server:
+  Voices and New voice open.
