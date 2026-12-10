@@ -42,8 +42,24 @@ DELETE FROM providers WHERE id BETWEEN 900001 AND 900099;
 DELETE FROM devices WHERE id BETWEEN 900001 AND 900099;
 DELETE FROM users WHERE id BETWEEN 900001 AND 900099;
 DELETE FROM tariffs WHERE id BETWEEN 900001 AND 900099;
+-- The test rows use ids 900001 and up; without this, the next real customer, phone or tariff would
+-- be numbered after them (900003 ...), inside the range this cleanup deletes. Back to "highest id + 1".
+ALTER TABLE users AUTO_INCREMENT = 1;
+ALTER TABLE devices AUTO_INCREMENT = 1;
+ALTER TABLE providers AUTO_INCREMENT = 1;
+ALTER TABLE tariffs AUTO_INCREMENT = 1;
+ALTER TABLE rates AUTO_INCREMENT = 1;
+ALTER TABLE lcrs AUTO_INCREMENT = 1;
 EOF
 }
+
+# Never delete real data: stop if anything that is not one of the test's own rows sits in its id range.
+real=$(sql < db/fixtures/test_ids_in_use.sql)
+if [ "$real" != "0" ]; then
+  echo "STOP: $real real customers, phones, tariffs or providers have ids 900001-900099, which this test"
+  echo "      deletes when it cleans up. Nothing was changed. Delete or move them first."
+  exit 1
+fi
 trap cleanup EXIT
 
 echo "== Test tool (SIPp)"

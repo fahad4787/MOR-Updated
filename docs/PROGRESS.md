@@ -571,3 +571,9 @@
   (`web/config/initializers/legacy_errors_each.rb`) brings the reasons back in all about 40 places.
   Checked on the live server: a 7-letter username now says "Username must be longer than 7 characters"
   (minimum 8, same setting as the old server), and an 11-letter one creates the user.
+- 2026-12-10: First real phone test on the live server: two phones (Linphone on the Mac and on a
+  mobile) called each other through Ring.Guru, answered, with sound; the call is in Local calls. Found
+  on the way: the test-call script's test rows (ids 900001 and up) made new customers and phones get
+  numbers right after them (900003 ...), and the script's cleanup deletes that range. It now stops
+  before changing anything when real data is in that range, and puts the numbering back after its
+  cleanup. Checked: with the owner's test customer present it stops and nothing is deleted.
