@@ -112,6 +112,10 @@ services:
     build: ./engine
     image: ringguru-engine
     restart: unless-stopped
+    # Each call uses several open files (sockets, timers, audio ports). Linux allows 1,024 by default,
+    # which stopped Asterisk at about 100 calls at once ("Too many open files"; live load test 2026-12-10).
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }
     logging: *logging
     depends_on:
       mysql:
@@ -120,9 +124,10 @@ services:
       <<: *db
       SERVER_ID: "1"
       SIP_PUBLIC_ADDRESS: ${SIP_PUBLIC_ADDRESS:?set in .env (public IP of this server)}
+      SIP_BIND: ${SIP_BIND:-0.0.0.0}:5060
       SIP_LOCAL_NETS: ${SIP_LOCAL_NETS:-172.30.0.0/24,127.0.0.0/8}
       RTP_PORTS: ${RTP_PORTS:-10000-12999}   # must match the Asterisk ports below
-      AMI_HOST: asterisk:5038
+      AMI_HOST: 172.30.0.1:5038   # Asterisk runs on the server's own network (see asterisk below)
       AMI_SECRET: ${AMI_SECRET:?set in .env}
       GLOBAL_CALL_TIMEOUT: "7200"
       BALANCE_CHECK_PERIOD: "1"
@@ -226,6 +231,10 @@ services:
         ASTERISK_VERSION: "24.0.0"
     image: ringguru-asterisk:24.0.0
     restart: unless-stopped
+    # Each call uses several open files (sockets, timers, audio ports). Linux allows 1,024 by default,
+    # which stopped Asterisk at about 100 calls at once ("Too many open files"; live load test 2026-12-10).
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }
     logging: *logging
     depends_on:
       engine:
@@ -243,19 +252,21 @@ services:
       MOR_SMTP_LOGIN: ${MOR_SMTP_LOGIN:-}
       MOR_SMTP_FROM: ${MOR_SMTP_FROM:-}
       MOR_SMTP_PASSWORD: ${MOR_SMTP_PASSWORD:-}
-    ports:
-      - "${SIP_BIND:-0.0.0.0}:5060:5060/udp"
-      - "${SIP_BIND:-0.0.0.0}:5060:5060/tcp"
-      - "${SIP_BIND:-0.0.0.0}:${RTP_PORTS:-10000-12999}:${RTP_PORTS:-10000-12999}/udp"   # call audio
-    networks:
-      voip:
-        ipv4_address: 172.30.0.10
+    # On the server's own network, not behind Docker: SIP (5060) and call audio (RTP_PORTS) are then
+    # open directly. Publishing 3,000 audio ports through Docker made every Asterisk start take about
+    # 10 minutes and a Docker restart about 20 (one rule per port). The server firewall
+    # (scripts/server-firewall.sh) lets in only SIP and audio; AMI (5038) only answers the engine.
+    # Asterisk reaches the engine at its fixed internal address; the engine reaches Asterisk at
+    # 172.30.0.1 (this server on the internal network).
+    network_mode: host
+    extra_hosts:
+      - "engine:172.30.0.11"
 
 networks:
   voip:
     ipam:
       config:
-        - subnet: 172.30.0.0/24
+        - subnet: 172.30.0.0/24   # Docker gives this server 172.30.0.1 on it; the engine reaches Asterisk there
 
 volumes:
   mysql-data:

@@ -24,7 +24,9 @@ fail=0
 
 ast=$("${DC[@]}" ps -q asterisk); my=$("${DC[@]}" ps -q mysql)
 [ -n "$ast" ] && [ -n "$my" ] || { echo "STOP: the live setup is not running (scripts/server-install.sh)"; exit 1; }
-net=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$ast" | tr ' ' '\n' | grep '_voip$')
+# Internal network of the engine (Asterisk itself runs on the server's own network, reached at 172.30.0.1 from it)
+net=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$("${DC[@]}" ps -q engine)" | tr ' ' '\n' | grep '_voip$')
+AST_IP=172.30.0.1
 sql() { docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" "$my" mysql -uroot -N "${DB_NAME:-mor}" "$@"; }
 check() { if [ "$2" = "$3" ]; then echo "  OK    $1: $2"; else echo "  WRONG $1: $2 (expected $3)"; fail=1; fi; }
 
@@ -90,7 +92,7 @@ loaded || { echo "STOP: Asterisk did not load the test phone (engine log: ${DC[*
 docker exec "$ast" asterisk -rx "dialplan reload" >/dev/null
 
 call() {  # number talk_ms -> runs one call from the test phone
-  docker exec "$PHONE" sipp 172.30.0.10:5060 -sf /scenarios/phone_call.xml -s test_phone -au test_phone -ap "$SECRET" \
+  docker exec "$PHONE" sipp "$AST_IP:5060" -sf /scenarios/phone_call.xml -s test_phone -au test_phone -ap "$SECRET" \
     -key dst "$1" -d "$2" -i 172.30.0.21 -p 5070 -m 1 -timeout 30s -timeout_error -nostdin >/dev/null 2>&1 || true
   for _ in $(seq 15); do  # until the engine has written the call to call history
     sleep 1

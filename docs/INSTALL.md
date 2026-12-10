@@ -188,7 +188,10 @@ sudo scripts/server-firewall.sh off      # switch off
 - `.env` settings (optional): `SSH_ALLOW_FROM="203.0.113.5, 198.51.100.0/24"` allows SSH only from these
   addresses (safest; empty = from everywhere); `SSH_PORT` if SSH is not on its usual port.
 - The web ports are published by Docker; `compose.prod.yaml` publishes only those, and MySQL only on the
-  server itself.
+  server itself. Asterisk runs on the server's own network (`network_mode: host`), so SIP and call
+  audio go straight to it (Docker publishing 3,000 audio ports made each Asterisk start take about
+  10 minutes). It also listens on its control port 5038 and reaches the engine on 4573 internally;
+  this firewall keeps both closed from the internet, so keep it on.
 - SIP guard settings in `.env`: `SIP_GUARD` (`on`/`off`), `SIP_GUARD_LIMIT` (20), `SIP_GUARD_MINUTES` (10),
   `SIP_GUARD_TRUST` (addresses never blocked; default private networks). The old server had no such
   protection (no fail2ban).

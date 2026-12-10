@@ -340,3 +340,46 @@ Left as they are:
 - Location rules → bulk edit: about 1.5 s in dev mode. A rarely used edit form (1.2 MB of HTML,
   one phone list per rule); production mode is faster.
 - DIDs list: 1.2–1.3 s in dev mode only; 0.37–0.50 s in production mode (measured 2026-12-07).
+
+## Load test on the live server, 2026-12-10
+
+`scripts/load-test-live.sh RATE TALK_MS SECONDS` on the live server (5.75.244.191: 2 cores Xeon
+2.0 GHz, 3.8 GB memory), same kind of calls as the 2026-12-04 laptop test: 50 test customers, full
+call with password, routing, ringing, answer, 10.5 s talk, hang-up, call history row, charging. The
+test phones and pretend provider run on the same server (about 0.4 of a core at 20 calls/s), and the
+test sends no audio, so real calls with audio cost Asterisk more.
+
+| Test | Calls | Most at once | Failed | Call setup median / p95 / p99 | Routing step median / p95 / max | Server CPU (2 cores) median / max | Peak CPU (% of one core): Asterisk, engine, MySQL |
+|---|---|---|---|---|---|---|---|
+| 20 calls/s, 60 s | 1,200 | **219** | 3 | 36 / 492 / 3,552 ms | 12 / 80 / 303 ms | 75 / 100 % | 60, 23, 45 |
+| Old peak: 26 calls/s, 60 s | 1,560 | 472 (calls ending late) | **118** | 648 ms / 31.6 s / 31.9 s | 24 / 169 / 492 ms | 79 / 100 % | 74, 26, 46 |
+| **After the network change below:** 20 calls/s, 60 s | 1,200 | 212 | **0** | 38 / 96 / 160 ms (max 245) | 14 / 40 / 93 ms | 66 / 87 % | 51, 24, 40 |
+| **After the network change:** old peak 26 calls/s, 60 s | 1,560 | **295** | **0** | 48 / 365 / 912 ms (max 1.3 s) | 16 / 118 / 367 ms | 80 / 100 % | 70, 28, 49 |
+
+Checked in every run: balances went down by exactly the sum of the call prices; no Asterisk channels
+left; every test row removed; the owner's own customer, phones and local calls unchanged.
+
+What it means:
+- **Asterisk on the server's own network (same day).** Docker published the 3,000 audio ports one
+  rule at a time, so every Asterisk start took about 10 minutes and a Docker restart about 20, and
+  every SIP and audio packet went through Docker's address translation. Asterisk now runs with
+  `network_mode: host` in `compose.prod.yaml` (development on the Mac keeps the Docker network).
+  Restart now takes **1 s**, rebuilding the container **11 s**. It also made calls cheaper: at
+  20 calls/s no call failed (3 before), p95 setup went from 492 to 96 ms, and Asterisk peaked at
+  51 % of a core instead of 60 %. The server firewall (`scripts/server-firewall.sh`) still lets in
+  only SIP and audio; the Asterisk control port (5038) and engine port (4573) were checked closed from
+  the internet. Test calls (`scripts/test-live-call.sh`) all pass after the change.
+- **This 2-core server now carries the old peak**: 26 new calls per second, 295 at once (old: 274),
+  no failures, billing exact. But the processor reaches 100 % at moments, so there is no spare room:
+  real calls with audio cost Asterisk more. The old server was much bigger (Asterisk at 161.6 % of a
+  core was 10.7 % of the whole machine, so about 16 cores) and used 1.6 cores for 274 calls; the new
+  Asterisk uses 0.7 of a core for 295. Before real traffic nears 200 calls at once, move to at least
+  4 cores and 8 GB memory (the laptop test showed 50 per second / 578 at once with enough processor,
+  twice the old peak).
+- Fixed on the way: Docker gives containers a limit of 1,024 open files; Asterisk stopped at about
+  100 calls at once ("Too many open files"). Asterisk and the engine now get 65,536 (`ulimits` in
+  `compose.prod.yaml` and `compose.yaml`).
+- The firewall (old MOR rule) rejects more than 20 SIP INVITEs per second from one IP address. A
+  call that needs a password sends 2, so one address (one customer PBX or one provider) can start at
+  most about 10 such calls per second, or 20 with IP login. Same as the old server. The test spreads
+  its calls over several internal test addresses for that reason.

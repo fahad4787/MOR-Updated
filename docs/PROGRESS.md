@@ -582,3 +582,16 @@
   owner's test customer present: all checks OK (answered call priced right, no-price and zero-balance
   calls refused), the owner's customer, phones and calls untouched. Checked the firewall (SIP 5060,
   audio 10000-12999 open) and the public address for audio. Meeting checklist: docs/PROVIDER-CHECKLIST.md.
+- 2026-12-10: Load test on the live server (`scripts/load-test-live.sh`). Limit of this 2-core server:
+  about 20 new calls per second and about 200 calls at once, with billing exactly right; at the old
+  peak (26 per second) 118 of 1,560 calls failed because the processor was full. Recommendation: at
+  least 4 cores / 8 GB before traffic nears 150 calls at once. Fixed: open-files limit that stopped
+  Asterisk at about 100 calls at once. Found: one IP can start at most about 10 calls per second with
+  password (20 with IP login), the old firewall rule; a Docker restart takes about 20 minutes because
+  of the 3,000 audio ports (to be improved). Details in `docs/PERFORMANCE.md`.
+- 2026-12-10: Asterisk on the live server now runs on the server's own network instead of behind
+  Docker's port forwarding. Restart: 1 second instead of about 10 minutes. Calls also got faster:
+  repeated load test, 20 calls per second with no failures, and the old peak (26 per second, 295 at
+  once) with no failures and billing exact, on the same 2-core server, though with no spare
+  processor. Test calls pass; control ports checked closed from the internet. Details in
+  `docs/PERFORMANCE.md`.

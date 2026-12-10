@@ -60,6 +60,10 @@ services:
     build: ./engine
     image: mor-next-engine
     restart: unless-stopped
+    # Each call uses several open files (sockets, timers, audio ports). Linux allows 1,024 by default,
+    # which stopped Asterisk at about 100 calls at once ("Too many open files"; live load test 2026-12-10).
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }
     depends_on:
       mysql:
         condition: service_healthy
@@ -165,6 +169,10 @@ services:
         ASTERISK_VERSION: "24.0.0"
     image: mor-next-asterisk:24.0.0
     restart: unless-stopped
+    # Each call uses several open files (sockets, timers, audio ports). Linux allows 1,024 by default,
+    # which stopped Asterisk at about 100 calls at once ("Too many open files"; live load test 2026-12-10).
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }
     depends_on:
       engine:
         condition: service_healthy
