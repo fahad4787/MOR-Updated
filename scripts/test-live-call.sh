@@ -4,7 +4,7 @@
 #
 #   sudo scripts/test-live-call.sh
 #
-# For a few seconds it adds a test customer, a test phone and a pretend provider (ids 900001+,
+# For a few seconds it adds a test customer, a test phone and a pretend provider (ids 900001/900002,
 # names starting with "TEST"), makes three calls through Asterisk and the engine, and then removes
 # everything it added again (also the test calls from call history). Real data is never touched.
 #   1. answered call to 37060000001 (5 s talk): customer charged 0.02 per minute, provider cost 0.01
@@ -33,17 +33,17 @@ cleanup() {
   sql <<'EOF' || true
 DELETE FROM calls WHERE src_device_id = 900001 OR user_id = 900001;
 DELETE FROM activecalls WHERE src_device_id = 900001;
-DELETE FROM ratedetails WHERE rate_id BETWEEN 900001 AND 900099;
-DELETE FROM rates WHERE id BETWEEN 900001 AND 900099;
-DELETE FROM lcrproviders WHERE lcr_id BETWEEN 900001 AND 900099;
-DELETE FROM lcr_timeperiods WHERE main_lcr_id BETWEEN 900001 AND 900099;
-DELETE FROM lcrs WHERE id BETWEEN 900001 AND 900099;
-DELETE FROM providers WHERE id BETWEEN 900001 AND 900099;
-DELETE FROM devices WHERE id BETWEEN 900001 AND 900099;
-DELETE FROM users WHERE id BETWEEN 900001 AND 900099;
-DELETE FROM tariffs WHERE id BETWEEN 900001 AND 900099;
+DELETE FROM ratedetails WHERE rate_id IN (900001, 900002);
+DELETE FROM rates       WHERE id IN (900001, 900002);
+DELETE FROM lcrproviders WHERE lcr_id = 900001;
+DELETE FROM lcr_timeperiods WHERE main_lcr_id = 900001;
+DELETE FROM lcrs        WHERE id = 900001;
+DELETE FROM providers   WHERE id = 900001;
+DELETE FROM devices     WHERE id IN (900001, 900002);
+DELETE FROM users       WHERE id = 900001;
+DELETE FROM tariffs     WHERE id IN (900001, 900002);
 -- The test rows use ids 900001 and up; without this, the next real customer, phone or tariff would
--- be numbered after them (900003 ...), inside the range this cleanup deletes. Back to "highest id + 1".
+-- be numbered after them (900003 ...), far from 1. Back to "highest id + 1".
 ALTER TABLE users AUTO_INCREMENT = 1;
 ALTER TABLE devices AUTO_INCREMENT = 1;
 ALTER TABLE providers AUTO_INCREMENT = 1;
@@ -53,11 +53,11 @@ ALTER TABLE lcrs AUTO_INCREMENT = 1;
 EOF
 }
 
-# Never delete real data: stop if anything that is not one of the test's own rows sits in its id range.
+# Never delete real data: stop if a real row sits on one of the exact ids the test uses.
 real=$(sql < db/fixtures/test_ids_in_use.sql)
 if [ "$real" != "0" ]; then
-  echo "STOP: $real real customers, phones, tariffs or providers have ids 900001-900099, which this test"
-  echo "      deletes when it cleans up. Nothing was changed. Delete or move them first."
+  echo "STOP: $real real customers, phones, tariffs or providers use the test ids 900001/900002, which this"
+  echo "      test deletes when it cleans up. Nothing was changed."
   exit 1
 fi
 trap cleanup EXIT
@@ -128,5 +128,5 @@ check "balance stays" "$(sql -e 'SELECT ROUND(balance, 6) FROM users WHERE id = 
 echo "== Removing the test data"
 cleanup; trap - EXIT
 gone || echo "  note: the test phone is still loaded in Asterisk; the engine removes it within a minute"
-check "test rows left" "$(sql -e 'SELECT (SELECT COUNT(*) FROM users WHERE id BETWEEN 900001 AND 900099) + (SELECT COUNT(*) FROM calls WHERE src_device_id = 900001)')" 0
+check "test rows left" "$(sql -e 'SELECT (SELECT COUNT(*) FROM users WHERE id = 900001) + (SELECT COUNT(*) FROM calls WHERE src_device_id = 900001)')" 0
 [ $fail = 0 ] && echo "All test calls worked." || { echo "Some checks were WRONG (above)."; exit 1; }

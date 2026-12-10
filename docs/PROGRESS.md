@@ -577,3 +577,8 @@
   numbers right after them (900003 ...), and the script's cleanup deletes that range. It now stops
   before changing anything when real data is in that range, and puts the numbering back after its
   cleanup. Checked: with the owner's test customer present it stops and nothing is deleted.
+- 2026-12-10: Before connecting the first real provider: the test-call script now deletes only its own
+  exact rows (ids 900001/900002), so it runs next to real data. Run on the live server with the
+  owner's test customer present: all checks OK (answered call priced right, no-price and zero-balance
+  calls refused), the owner's customer, phones and calls untouched. Checked the firewall (SIP 5060,
+  audio 10000-12999 open) and the public address for audio. Meeting checklist: docs/PROVIDER-CHECKLIST.md.

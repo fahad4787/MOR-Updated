@@ -1,18 +1,19 @@
--- Local test data for call tests (scripts/test-call.sh). Ids from 900001 up, never used by real data.
+-- Local test data for call tests (scripts/test-call.sh). Fixed ids 900001/900002 only;
+-- it deletes exactly these rows (never a range), so real data next to them is safe.
 -- Safe to run again: it removes and re-adds its own rows. The phone password comes in as @test_secret.
 --   test_caller (prepaid user, balance 1.00, pays 0.02 per minute to 370) -> device test_phone (registers, context mor_local)
 --   LCR "TEST LCR"      -> provider "TEST SIPp provider" (device prov_test = SIPp container 172.30.0.20)
 --   provider tariff: prefix 370 (Lithuania) only, so 37060000001 routes and 4930... gets "no provider" (204)
 
-DELETE FROM ratedetails WHERE rate_id BETWEEN 900001 AND 900099;
-DELETE FROM rates       WHERE id BETWEEN 900001 AND 900099;
-DELETE FROM lcrproviders WHERE lcr_id BETWEEN 900001 AND 900099;
-DELETE FROM lcr_timeperiods WHERE main_lcr_id BETWEEN 900001 AND 900099;
-DELETE FROM lcrs        WHERE id BETWEEN 900001 AND 900099;
-DELETE FROM providers   WHERE id BETWEEN 900001 AND 900099;
-DELETE FROM devices     WHERE id BETWEEN 900001 AND 900099;
-DELETE FROM users       WHERE id BETWEEN 900001 AND 900099;
-DELETE FROM tariffs     WHERE id BETWEEN 900001 AND 900099;
+DELETE FROM ratedetails WHERE rate_id IN (900001, 900002);
+DELETE FROM rates       WHERE id IN (900001, 900002);
+DELETE FROM lcrproviders WHERE lcr_id = 900001;
+DELETE FROM lcr_timeperiods WHERE main_lcr_id = 900001;
+DELETE FROM lcrs        WHERE id = 900001;
+DELETE FROM providers   WHERE id = 900001;
+DELETE FROM devices     WHERE id IN (900001, 900002);
+DELETE FROM users       WHERE id = 900001;
+DELETE FROM tariffs     WHERE id IN (900001, 900002);
 
 INSERT INTO tariffs (id, name, purpose, owner_id, currency) VALUES
   (900001, 'TEST provider tariff', 'provider', 0, 'USD'),
